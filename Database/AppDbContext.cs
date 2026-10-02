@@ -1,4 +1,5 @@
 using Application.Database;
+using Database.Auditing;
 using Database.Extensions;
 using Domain.Modules.Identity;
 using Domain.Modules.Notifications;
@@ -18,6 +19,7 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Permission> Permissions { get; set; }
     public DbSet<UserRole> UserRoles { get; set; }
     public DbSet<RolePermission> RolePermissions { get; set; }
+    public DbSet<AuditLog> AuditLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -2,7 +2,7 @@ using Domain.Common;
 
 namespace Database.Auditing;
 
-internal class AuditLog : IBaseEntity<Guid>
+public class AuditLog : IBaseEntity<Guid>
 {
     public Guid Id { get; init; }
     public string EntityName { get; set; } = string.Empty;
