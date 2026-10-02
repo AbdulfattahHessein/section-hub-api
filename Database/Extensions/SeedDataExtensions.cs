@@ -38,6 +38,7 @@ public static class SeedDataExtensions
     {
         await RoleSeedData.SeedAsync(context);
         await PermissionSeedData.SeedAsync(context);
+        await RolePermissionSeedData.SeedAsync(context);
         await AdminSeedData.SeedAsync(
             context,
             passwords,

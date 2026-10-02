@@ -1,33 +1,36 @@
 using Api.Common.Bases;
 using Application.Features.Sessions;
 using Domain.Common;
-using Domain.Modules.Identity;
+using Infrastructure.Authorization;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using static Domain.Modules.Identity.Permission;
 
 namespace Api.Controllers;
 
-[Authorize]
 [Route("api/sessions")]
 public sealed class SessionsController(IMediator mediator) : ApiController(mediator)
 {
+    [HasPermission(Permissions.Sessions.View)]
     [HttpGet]
     public async Task<ActionResult<List<GetAll.Response>>> GetSessions(
         [FromQuery] GetAll.Query query,
         CancellationToken ct
     ) => await HandleAsync(query, ct);
 
+    [HasPermission(Permissions.Sessions.View)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<GetAll.Response>> GetSession(Guid id, CancellationToken ct) =>
         await HandleAsync(new GetById.Query(id), ct);
 
+    [HasPermission(Permissions.Sessions.Create)]
     [HttpPost]
     public async Task<ActionResult<BaseResponse>> CreateSession(
         Create.Command command,
         CancellationToken ct
     ) => await HandleAsync(command, ct);
 
+    [HasPermission(Permissions.Sessions.Update)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<BaseResponse>> UpdateSession(
         Guid id,
@@ -35,12 +38,14 @@ public sealed class SessionsController(IMediator mediator) : ApiController(media
         CancellationToken ct
     ) => await HandleAsync(command with { Id = id }, ct);
 
+    [HasPermission(Permissions.Sessions.Create)]
     [HttpPost("makeup")]
     public async Task<ActionResult<BaseResponse>> CreateMakeup(
         Makeup.Command command,
         CancellationToken ct
     ) => await HandleAsync(command, ct);
 
+    [HasPermission(Permissions.Sessions.Update)]
     [HttpPut("{id:guid}/substitute")]
     public async Task<ActionResult<BaseResponse>> Substitute(
         Guid id,

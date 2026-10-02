@@ -1,23 +1,24 @@
 using Api.Common.Bases;
 using Application.Features.Enrollments;
 using Domain.Common;
-using Domain.Modules.Identity;
+using Infrastructure.Authorization;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using static Domain.Modules.Identity.Permission;
 
 namespace Api.Controllers;
 
-[Authorize(Roles = $"{Role.Names.Admin},{Role.Names.LeadInstructor}")]
 [Route("api/sections/{sectionId:guid}/enrollments")]
 public sealed class EnrollmentsController(IMediator mediator) : ApiController(mediator)
 {
+    [HasPermission(Permissions.Enrollments.View)]
     [HttpGet]
     public async Task<ActionResult<List<GetRoster.Response>>> GetRoster(
         Guid sectionId,
         CancellationToken ct
     ) => await HandleAsync(new GetRoster.Query(sectionId), ct);
 
+    [HasPermission(Permissions.Enrollments.Create)]
     [HttpPost]
     public async Task<ActionResult<Enroll.Response>> Enroll(
         Guid sectionId,
@@ -25,6 +26,7 @@ public sealed class EnrollmentsController(IMediator mediator) : ApiController(me
         CancellationToken ct
     ) => await HandleAsync(command with { SectionId = sectionId }, ct);
 
+    [HasPermission(Permissions.Enrollments.Delete)]
     [HttpDelete("{studentId:guid}")]
     public async Task<ActionResult<BaseResponse>> Unenroll(
         Guid sectionId,

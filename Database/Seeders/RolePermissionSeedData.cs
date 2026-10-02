@@ -1,0 +1,127 @@
+using Application.Database;
+using Domain.Modules.Identity;
+using Microsoft.EntityFrameworkCore;
+using static Domain.Modules.Identity.Permission.Permissions;
+
+namespace Database.Seeders;
+
+internal static class RolePermissionSeedData
+{
+    private static readonly IReadOnlyList<string> LeadInstructor = new[]
+    {
+        AcademicYears.View,
+        Terms.View,
+        Courses.View,
+        Offerings.View,
+        Venues.View,
+        Sections.View,
+        ScheduleSlots.View,
+        Sessions.View,
+        Enrollments.View,
+        CurriculumWeeks.Create,
+        CurriculumWeeks.View,
+        CurriculumWeeks.Update,
+        CurriculumWeeks.Delete,
+        CurriculumResources.Create,
+        CurriculumResources.View,
+        CurriculumResources.Update,
+        CurriculumResources.Delete,
+        SectionNotices.Create,
+        SectionNotices.View,
+        SectionNotices.Update,
+        SectionNotices.Delete,
+        Attendance.View,
+        AssessmentItems.Create,
+        AssessmentItems.View,
+        AssessmentItems.Update,
+        AssessmentItems.Delete,
+        GradeRecords.View,
+        GradeRecords.Update,
+        Bonus.Create,
+        Bonus.View,
+        Bonus.Delete,
+        Notifications.View,
+        Notifications.Update,
+    };
+
+    private static readonly IReadOnlyList<string> TA = new[]
+    {
+        Sections.View,
+        ScheduleSlots.View,
+        Sessions.View,
+        Enrollments.View,
+        CurriculumWeeks.View,
+        CurriculumResources.View,
+        SectionNotices.Create,
+        SectionNotices.View,
+        SectionNotices.Update,
+        SectionNotices.Delete,
+        Attendance.Create,
+        Attendance.View,
+        AssessmentItems.View,
+        GradeRecords.View,
+        GradeRecords.Update,
+        Bonus.Create,
+        Bonus.View,
+        Bonus.Delete,
+        Notifications.View,
+        Notifications.Update,
+    };
+
+    private static readonly IReadOnlyList<string> Student = new[]
+    {
+        CurriculumWeeks.View,
+        CurriculumResources.View,
+        SectionNotices.View,
+        GradeRecords.View,
+        Notifications.View,
+        Notifications.Update,
+    };
+
+    public static async Task SeedAsync(
+        IAppDbContext context,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var roles = await context.Roles.ToDictionaryAsync(x => x.Name, cancellationToken);
+        var permissions = await context.Permissions.ToDictionaryAsync(
+            x => x.Name,
+            cancellationToken
+        );
+
+        var defaults = new Dictionary<string, IReadOnlyList<string>>
+        {
+            [Role.Names.Admin] = PermissionSeedData.CatalogNames(),
+            [Role.Names.LeadInstructor] = LeadInstructor,
+            [Role.Names.TA] = TA,
+            [Role.Names.Student] = Student,
+        };
+
+        foreach (var (roleName, names) in defaults)
+        {
+            if (!roles.TryGetValue(roleName, out var role))
+                continue;
+
+            var existing = await context
+                .RolePermissions.Where(x => x.RoleId == role.Id)
+                .Select(x => x.PermissionId)
+                .ToListAsync(cancellationToken);
+            var existingSet = existing.ToHashSet();
+
+            foreach (var name in names.Distinct())
+            {
+                if (!permissions.TryGetValue(name, out var permission))
+                    continue;
+                if (existingSet.Contains(permission.Id))
+                    continue;
+
+                await context.RolePermissions.AddAsync(
+                    new RolePermission { RoleId = role.Id, PermissionId = permission.Id },
+                    cancellationToken
+                );
+            }
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+}

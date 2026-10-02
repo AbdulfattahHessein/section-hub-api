@@ -1,13 +1,15 @@
+using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 
 namespace Application.Features.Sessions;
 
-public sealed class GetAll(IAppDbContext context)
+public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
 {
     public sealed record Query(Guid? SectionId, int? WeekNumber, SessionStatus? Status)
@@ -58,6 +60,15 @@ public sealed class GetAll(IAppDbContext context)
             sessions = sessions.Where(x => x.WeekNumber == query.WeekNumber.Value);
         if (query.Status.HasValue)
             sessions = sessions.Where(x => x.Status == query.Status.Value);
+
+        if (
+            userContext.Roles.Contains(Role.Names.TA)
+            && !userContext.Roles.Contains(Role.Names.Admin)
+            && !userContext.Roles.Contains(Role.Names.LeadInstructor)
+        )
+            sessions = sessions.Where(x =>
+                x.Section.Staff.Any(s => s.TA_UserId == userContext.UserId)
+            );
 
         return await sessions
             .OrderBy(x => x.Date)

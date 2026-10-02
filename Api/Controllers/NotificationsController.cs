@@ -1,29 +1,33 @@
 using Api.Common.Bases;
 using Application.Common.Pagination;
 using Application.Features.Notifications;
+using Infrastructure.Authorization;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using static Domain.Modules.Identity.Permission;
 
 namespace Api.Controllers;
 
-[Authorize]
 [Route("api/notifications")]
 public sealed class NotificationsController(IMediator mediator) : ApiController(mediator)
 {
+    [HasPermission(Permissions.Notifications.View)]
     [HttpGet]
     public async Task<ActionResult<PagedList<GetMy.Response>>> GetMyNotifications(
         [FromQuery] GetMy.Query query
     ) => await HandleAsync(query);
 
+    [HasPermission(Permissions.Notifications.View)]
     [HttpGet("unread-count")]
     public async Task<ActionResult<int>> GetUnreadCount() =>
         await HandleAsync(new GetUnreadCount.Query());
 
+    [HasPermission(Permissions.Notifications.Update)]
     [HttpPut("{notificationId:guid}/read")]
     public async Task<ActionResult> MarkAsRead(Guid notificationId) =>
         await HandleAsync(new MarkAsRead.Command(notificationId));
 
+    [HasPermission(Permissions.Notifications.Update)]
     [HttpPut("read-all")]
     public async Task<ActionResult> MarkAllAsRead() =>
         await HandleAsync(new MarkAllAsRead.Command());

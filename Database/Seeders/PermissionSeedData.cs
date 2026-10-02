@@ -1,48 +1,99 @@
 using Application.Database;
 using Domain.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 
 namespace Database.Seeders;
 
 internal static class PermissionSeedData
 {
-    private static readonly (string Name, string DisplayName, string Resource, string Action)[] Defaults =
-    [
-        ("users.manage", "إدارة المستخدمين", "Users", "Manage"),
-        ("roles.manage", "إدارة الأدوار والصلاحيات", "Roles", "Manage"),
-        ("venues.manage", "إدارة المعامل والقاعات", "Venues", "Manage"),
-        ("curriculum.manage", "إدارة أسابيع المنهج", "Curriculum", "Manage"),
-        ("curriculum.view", "عرض الماتريال والمحتوى", "Curriculum", "View"),
-        ("sections.assign", "تعيين المعيدين والطلاب للسكاشن", "Sections", "Assign"),
-        ("attendance.mark", "رصد الحضور والغياب", "Attendance", "Mark"),
-        ("grades.enter", "رصد الدرجات", "Grades", "Enter"),
-        ("grades.view", "عرض الدرجات", "Grades", "View"),
-        ("bonus.grant", "منح درجات البونص", "Bonus", "Grant"),
-        ("notices.publish", "نشر إعلانات السكشن", "Notices", "Publish"),
-    ];
+    private static readonly Dictionary<string, string> ResourceAr = new()
+    {
+        ["users"] = "المستخدمين",
+        ["roles"] = "الأدوار",
+        ["permissions"] = "الصلاحيات",
+        ["notifications"] = "الإشعارات",
+        ["academic-years"] = "السنوات الأكاديمية",
+        ["terms"] = "الفصول الدراسية",
+        ["courses"] = "المقررات",
+        ["offerings"] = "طرح المقررات",
+        ["venues"] = "الأماكن",
+        ["sections"] = "السكاشن",
+        ["schedule-slots"] = "المواعيد المخططة",
+        ["sessions"] = "الجلسات",
+        ["calendar-exceptions"] = "استثناءات التقويم",
+        ["curriculum-weeks"] = "أسابيع المنهج",
+        ["curriculum-resources"] = "موارد المنهج",
+        ["section-notices"] = "إعلانات السكاشن",
+        ["enrollments"] = "التسكين",
+        ["attendance"] = "الحضور",
+        ["assessment-items"] = "بنود التقييم",
+        ["grade-records"] = "الدرجات",
+        ["bonus"] = "البونص",
+    };
+
+    private static readonly Dictionary<string, string> ActionAr = new()
+    {
+        ["create"] = "إنشاء",
+        ["view"] = "عرض",
+        ["update"] = "تعديل",
+        ["delete"] = "حذف",
+    };
+
+    public static IReadOnlyList<string> CatalogNames() =>
+        typeof(Permission.Permissions)
+            .GetNestedTypes()
+            .SelectMany(t =>
+                t.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+            )
+            .Where(f => f.IsLiteral && !f.IsInitOnly && f.FieldType == typeof(string))
+            .Select(f => (string)f.GetValue(null)!)
+            .ToList();
 
     public static async Task SeedAsync(
         IAppDbContext context,
         CancellationToken cancellationToken = default
     )
     {
-        var existing = await context.Permissions.Select(x => x.Name).ToListAsync(cancellationToken);
+        var existing = await context
+            .Permissions.Select(x => x.Name)
+            .ToListAsync(cancellationToken);
+        var existingSet = existing.ToHashSet();
 
-        var missing = Defaults
-            .Where(x => !existing.Contains(x.Name))
-            .Select(x => new Permission
-            {
-                Name = x.Name,
-                DisplayName = x.DisplayName,
-                Resource = x.Resource,
-                Action = x.Action,
-            })
-            .ToList();
+        foreach (var name in CatalogNames())
+        {
+            if (existingSet.Contains(name))
+                continue;
 
-        if (missing.Count == 0)
-            return;
+            var parts = name.Split(':');
+            var resource = parts[0];
+            var action = parts[1];
 
-        await context.Permissions.AddRangeAsync(missing, cancellationToken);
+            await context.Permissions.AddAsync(
+                new Permission
+                {
+                    Name = name,
+                    DisplayName =
+                        $"{ActionAr.GetValueOrDefault(action, action)} {ResourceAr.GetValueOrDefault(resource, resource)}",
+                    Resource = resource,
+                    Action = action,
+                },
+                cancellationToken
+            );
+        }
+
         await context.SaveChangesAsync(cancellationToken);
+
+        // تنظيف أي صلاحيات قديمة خارج الكتالوج الحالي.
+        var catalog = CatalogNames().ToHashSet();
+        var stale = await context
+            .Permissions.Where(x => !catalog.Contains(x.Name))
+            .ToListAsync(cancellationToken);
+
+        if (stale.Count != 0)
+        {
+            context.Permissions.RemoveRange(stale);
+            await context.SaveChangesAsync(cancellationToken);
+        }
     }
 }

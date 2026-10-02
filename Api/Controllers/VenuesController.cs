@@ -1,33 +1,36 @@
 using Api.Common.Bases;
 using Application.Features.Venues;
 using Domain.Common;
-using Domain.Modules.Identity;
+using Infrastructure.Authorization;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using static Domain.Modules.Identity.Permission;
 
 namespace Api.Controllers;
 
-[Authorize]
 [Route("api/venues")]
 public sealed class VenuesController(IMediator mediator) : ApiController(mediator)
 {
+    [HasPermission(Permissions.Venues.View)]
     [HttpGet]
     public async Task<ActionResult<List<GetAll.Response>>> GetVenues(
         [FromQuery] GetAll.Query query,
         CancellationToken ct
     ) => await HandleAsync(query, ct);
 
+    [HasPermission(Permissions.Venues.View)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<GetAll.Response>> GetVenue(Guid id, CancellationToken ct) =>
         await HandleAsync(new GetById.Query(id), ct);
 
+    [HasPermission(Permissions.Venues.Create)]
     [HttpPost]
     public async Task<ActionResult<BaseResponse>> CreateVenue(
         Create.Command command,
         CancellationToken ct
     ) => await HandleAsync(command, ct);
 
+    [HasPermission(Permissions.Venues.Update)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<BaseResponse>> UpdateVenue(
         Guid id,
@@ -35,6 +38,7 @@ public sealed class VenuesController(IMediator mediator) : ApiController(mediato
         CancellationToken ct
     ) => await HandleAsync(command with { Id = id }, ct);
 
+    [HasPermission(Permissions.Venues.Delete)]
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult<BaseResponse>> DeleteVenue(Guid id, CancellationToken ct) =>
         await HandleAsync(new Delete.Command(id), ct);

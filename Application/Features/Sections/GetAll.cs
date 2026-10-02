@@ -1,13 +1,15 @@
+using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 
 namespace Application.Features.Sections;
 
-public sealed class GetAll(IAppDbContext context)
+public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
 {
     public sealed record Query(Guid? CourseOfferingId) : IResultRequest<List<Response>>;
@@ -44,6 +46,14 @@ public sealed class GetAll(IAppDbContext context)
 
         if (query.CourseOfferingId.HasValue)
             sections = sections.Where(x => x.CourseOfferingId == query.CourseOfferingId.Value);
+
+        // المعيد يرى سكاشنه فقط.
+        if (
+            userContext.Roles.Contains(Role.Names.TA)
+            && !userContext.Roles.Contains(Role.Names.Admin)
+            && !userContext.Roles.Contains(Role.Names.LeadInstructor)
+        )
+            sections = sections.Where(x => x.Staff.Any(s => s.TA_UserId == userContext.UserId));
 
         return await sections
             .OrderBy(x => x.SectionNumber)
