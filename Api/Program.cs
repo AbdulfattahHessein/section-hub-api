@@ -15,13 +15,16 @@ builder
 
 var app = builder.Build();
 
+app.UseCors("AllowClientApp");
+
 app.UseExceptionHandler();
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseStaticFiles();
-
-app.UseCors("AllowClientApp");
 
 app.UseRateLimiter();
 
