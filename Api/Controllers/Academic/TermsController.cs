@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using static Domain.Modules.Identity.Permission;
 
-namespace Api.Controllers;
+namespace Api.Controllers.Academic;
 
 [Route("api/terms")]
 public sealed class TermsController(IMediator mediator) : ApiController(mediator)

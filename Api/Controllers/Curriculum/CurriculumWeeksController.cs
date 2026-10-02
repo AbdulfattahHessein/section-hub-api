@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using static Domain.Modules.Identity.Permission;
 
-namespace Api.Controllers;
+namespace Api.Controllers.Curriculum;
 
 [Route("api/curriculum-weeks")]
 public sealed class CurriculumWeeksController(IMediator mediator) : ApiController(mediator)

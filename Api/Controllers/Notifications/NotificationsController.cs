@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using static Domain.Modules.Identity.Permission;
 
-namespace Api.Controllers;
+namespace Api.Controllers.Notifications;
 
 [Route("api/notifications")]
 public sealed class NotificationsController(IMediator mediator) : ApiController(mediator)

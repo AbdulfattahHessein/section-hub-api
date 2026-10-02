@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using static Domain.Modules.Identity.Permission;
 
-namespace Api.Controllers;
+namespace Api.Controllers.Sections;
 
 [Route("api/sections/{sectionId:guid}/enrollments")]
 public sealed class EnrollmentsController(IMediator mediator) : ApiController(mediator)

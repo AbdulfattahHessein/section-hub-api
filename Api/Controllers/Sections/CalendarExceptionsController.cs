@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using static Domain.Modules.Identity.Permission;
 
-namespace Api.Controllers;
+namespace Api.Controllers.Sections;
 
 [Route("api/calendar-exceptions")]
 public sealed class CalendarExceptionsController(IMediator mediator) : ApiController(mediator)

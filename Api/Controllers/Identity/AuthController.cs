@@ -5,7 +5,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Api.Controllers;
+namespace Api.Controllers.Identity;
 
 [Route("api/auth")]
 public sealed class AuthController(IMediator mediator, ICookieService cookieService)

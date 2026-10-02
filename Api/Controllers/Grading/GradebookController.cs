@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using static Domain.Modules.Identity.Permission;
 
-namespace Api.Controllers;
+namespace Api.Controllers.Grading;
 
 [Route("api/gradebook")]
 public sealed class GradebookController(IMediator mediator) : ApiController(mediator)

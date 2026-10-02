@@ -8,7 +8,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using static Domain.Modules.Identity.Permission;
 
-namespace Api.Controllers;
+namespace Api.Controllers.Identity;
 
 [Route("api/users")]
 public sealed class UsersController(IMediator mediator) : ApiController(mediator)

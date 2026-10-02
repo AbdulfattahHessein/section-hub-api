@@ -6,7 +6,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using static Domain.Modules.Identity.Permission;
 
-namespace Api.Controllers;
+namespace Api.Controllers.Venues;
 
 [Route("api/venues")]
 public sealed class VenuesController(IMediator mediator) : ApiController(mediator)
