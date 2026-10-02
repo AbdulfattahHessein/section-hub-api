@@ -1,6 +1,5 @@
 ﻿using Domain.Modules.Identity;
 using Domain.Notifications;
-using Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -12,7 +11,11 @@ public interface IAppDbContext : IDisposable
     DbSet<TEntity> Set<TEntity>()
         where TEntity : class;
     DbSet<Notification> Notifications { get; }
-    DbSet<Department> Departments { get; }
+    DbSet<User> Users { get; }
+    DbSet<Role> Roles { get; }
+    DbSet<Permission> Permissions { get; }
+    DbSet<UserRole> UserRoles { get; }
+    DbSet<RolePermission> RolePermissions { get; }
 
     public DatabaseFacade Database { get; }
 }

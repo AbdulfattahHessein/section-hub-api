@@ -1,0 +1,45 @@
+using Application.Common.CQRS;
+using Application.Database;
+using Application.Database.Extensions;
+using Domain.Common;
+using Domain.Modules.Identity;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Users;
+
+public sealed class Update(IAppDbContext context)
+    : IResultRequestHandler<Update.Command, BaseResponse>
+{
+    public sealed record Command(Guid Id, string Name, string? UniversityCode)
+        : IResultRequest<BaseResponse>;
+
+    public sealed class Validator : AbstractValidator<Command>
+    {
+        public Validator()
+        {
+            RuleFor(x => x.Id).NotEmpty();
+            RuleFor(x => x.Name).NotEmpty().MaximumLength(256);
+            RuleFor(x => x.UniversityCode).MaximumLength(50);
+        }
+    }
+
+    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    {
+        var user = await context.Users.GetByIdAsync(command.Id, ct);
+
+        string? code = command.UniversityCode?.Trim();
+        if (!string.IsNullOrWhiteSpace(code) && code != user.UniversityCode)
+        {
+            if (await context.Users.AnyAsync(x => x.UniversityCode == code && x.Id != user.Id, ct))
+                return User.Errors.UniversityCodeExists(code);
+        }
+
+        user.Name = command.Name.Trim();
+        user.UniversityCode = string.IsNullOrWhiteSpace(code) ? null : code;
+
+        await context.SaveChangesAsync(ct);
+
+        return new BaseResponse(user.Id);
+    }
+}

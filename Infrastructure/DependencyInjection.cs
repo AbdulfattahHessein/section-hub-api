@@ -96,6 +96,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUserContext, UserContext>();
         services.AddScoped<ITokenProvider, JwtTokenProvider>();
+        services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IRequestFileProvider, HttpRequestFileProvider>();
         services.AddScoped<ICookieService, CookieService>();
         services.AddScoped(typeof(IPasswordHasher<>), typeof(PasswordHasher<>));
@@ -112,11 +113,7 @@ public static class DependencyInjection
                 policy =>
                 {
                     policy
-                        .WithOrigins([
-                            "http://localhost:4200",
-                            "https://new.ibtkar2025.com",
-                            "https://ibtikar-competitions-api.miskit.net",
-                        ])
+                        .WithOrigins(["http://localhost:4200"])
                         .AllowAnyMethod()
                         .AllowAnyHeader()
                         .AllowCredentials();

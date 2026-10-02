@@ -1,6 +1,8 @@
+using Application.Authentication;
 using Application.Database;
 using Database.Seeders;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -15,10 +17,12 @@ public static class SeedDataExtensions
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<IAppDbContext>>();
 
         var dbContext = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var passwords = scope.ServiceProvider.GetRequiredService<IPasswordService>();
+        var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
         try
         {
-            await SeedAsync(dbContext);
+            await SeedAsync(dbContext, passwords, configuration);
         }
         catch (Exception ex)
         {
@@ -26,8 +30,17 @@ public static class SeedDataExtensions
         }
     }
 
-    internal static async Task SeedAsync(IAppDbContext context)
+    internal static async Task SeedAsync(
+        IAppDbContext context,
+        IPasswordService passwords,
+        IConfiguration configuration
+    )
     {
-        await DepartmentSeedData.SeedAsync(context);
-    }
-}
+        await RoleSeedData.SeedAsync(context);
+        await AdminSeedData.SeedAsync(
+            context,
+            passwords,
+            configuration["AdminSeed:Email"] ?? AdminSeedData.DefaultEmail,
+            configuration["AdminSeed:Password"] ?? AdminSeedData.DefaultPassword
+        );
+    }}

@@ -5,6 +5,7 @@ namespace Domain.Modules.Identity;
 public sealed partial class Permission : Entity
 {
     public required string Name { get; set; }
+    public required string DisplayName { get; set; }
     public required string Resource { get; set; }
     public required string Action { get; set; }
 

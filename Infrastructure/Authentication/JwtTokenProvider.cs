@@ -37,4 +37,7 @@ public sealed class JwtTokenProvider(IOptions<JwtSettingsOptions> jwtOptions) : 
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+
+    public DateTimeOffset GetExpiresAt() =>
+        DateTimeOffset.UtcNow.AddMinutes(_jwtSettings.ExpiryMinutes);
 }

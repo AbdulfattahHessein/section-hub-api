@@ -1,8 +1,8 @@
 using Application.Database;
 using Database.Extensions;
+using Domain.Modules.Identity;
 using Domain.Modules.Notifications;
 using Domain.Notifications;
-using Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace Database;
@@ -13,7 +13,11 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<Notification> Notifications { get; set; }
     public DbSet<OutboxMessage> OutboxMessages { get; set; }
-    public DbSet<Department> Departments { get; set; }
+    public DbSet<User> Users { get; set; }
+    public DbSet<Role> Roles { get; set; }
+    public DbSet<Permission> Permissions { get; set; }
+    public DbSet<UserRole> UserRoles { get; set; }
+    public DbSet<RolePermission> RolePermissions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
