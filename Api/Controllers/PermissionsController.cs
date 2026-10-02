@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-[Authorize(Roles = Role.Names.Admin)]
-[Route("api/admin/permissions")]
+[Authorize]
+[Route("api/permissions")]
 public sealed class PermissionsController(IMediator mediator) : ApiController(mediator)
 {
     [HttpGet]
@@ -19,10 +19,8 @@ public sealed class PermissionsController(IMediator mediator) : ApiController(me
     ) => await HandleAsync(query, ct);
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<GetAll.Response>> GetPermission(
-        Guid id,
-        CancellationToken ct
-    ) => await HandleAsync(new GetById.Query(id), ct);
+    public async Task<ActionResult<GetAll.Response>> GetPermission(Guid id, CancellationToken ct) =>
+        await HandleAsync(new GetById.Query(id), ct);
 
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<BaseResponse>> UpdatePermission(

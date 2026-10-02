@@ -4,6 +4,8 @@ using Database.Extensions;
 using Domain.Modules.Academic;
 using Domain.Modules.Identity;
 using Domain.Modules.Notifications;
+using Domain.Modules.Sections;
+using Domain.Modules.Venues;
 using Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,6 +27,12 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Term> Terms { get; set; }
     public DbSet<Course> Courses { get; set; }
     public DbSet<CourseOffering> CourseOfferings { get; set; }
+    public DbSet<Venue> Venues { get; set; }
+    public DbSet<Section> Sections { get; set; }
+    public DbSet<SectionStaff> SectionStaff { get; set; }
+    public DbSet<SectionScheduleSlot> SectionScheduleSlots { get; set; }
+    public DbSet<ActualSectionSession> ActualSectionSessions { get; set; }
+    public DbSet<AcademicCalendarException> AcademicCalendarExceptions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

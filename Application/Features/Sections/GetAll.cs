@@ -1,0 +1,53 @@
+using Application.Common.CQRS;
+using Application.Database;
+using Domain.Common;
+using Domain.Modules.Sections;
+using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
+
+namespace Application.Features.Sections;
+
+public sealed class GetAll(IAppDbContext context)
+    : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
+{
+    public sealed record Query(Guid? CourseOfferingId) : IResultRequest<List<Response>>;
+
+    public sealed record StaffDto(Guid TA_UserId, string TA_Name, bool IsPrimary);
+
+    public sealed record Response
+    {
+        public required Guid Id { get; init; }
+        public required Guid CourseOfferingId { get; init; }
+        public required string CourseCode { get; init; }
+        public required string SectionNumber { get; init; }
+        public required int MaxCapacity { get; init; }
+        public List<StaffDto> Staff { get; init; } = [];
+        public int ScheduleSlotsCount { get; init; }
+    };
+
+    public static Expression<Func<Section, Response>> Selector =>
+        s => new Response
+        {
+            Id = s.Id,
+            CourseOfferingId = s.CourseOfferingId,
+            CourseCode = s.CourseOffering.Course.Code,
+            SectionNumber = s.SectionNumber,
+            MaxCapacity = s.MaxCapacity,
+            Staff = s.Staff.Select(st => new StaffDto(st.TA_UserId, st.TA.Name, st.IsPrimary))
+                .ToList(),
+            ScheduleSlotsCount = s.ScheduleSlots.Count,
+        };
+
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
+    {
+        var sections = context.Sections.AsQueryable();
+
+        if (query.CourseOfferingId.HasValue)
+            sections = sections.Where(x => x.CourseOfferingId == query.CourseOfferingId.Value);
+
+        return await sections
+            .OrderBy(x => x.SectionNumber)
+            .Select(Selector)
+            .ToListAsync(ct);
+    }
+}

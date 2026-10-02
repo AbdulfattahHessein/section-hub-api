@@ -1,5 +1,7 @@
 ﻿using Domain.Modules.Academic;
 using Domain.Modules.Identity;
+using Domain.Modules.Sections;
+using Domain.Modules.Venues;
 using Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -21,6 +23,12 @@ public interface IAppDbContext : IDisposable
     DbSet<Term> Terms { get; }
     DbSet<Course> Courses { get; }
     DbSet<CourseOffering> CourseOfferings { get; }
+    DbSet<Venue> Venues { get; }
+    DbSet<Section> Sections { get; }
+    DbSet<SectionStaff> SectionStaff { get; }
+    DbSet<SectionScheduleSlot> SectionScheduleSlots { get; }
+    DbSet<ActualSectionSession> ActualSectionSessions { get; }
+    DbSet<AcademicCalendarException> AcademicCalendarExceptions { get; }
 
     public DatabaseFacade Database { get; }
 }

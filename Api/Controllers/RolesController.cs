@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Api.Controllers;
 
-[Authorize(Roles = Role.Names.Admin)]
-[Route("api/admin/roles")]
+[Authorize]
+[Route("api/roles")]
 public sealed class RolesController(IMediator mediator) : ApiController(mediator)
 {
     [HttpGet]
