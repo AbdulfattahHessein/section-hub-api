@@ -1,0 +1,5 @@
+{
+    "entityframework.project": "Database",
+    "entityframework.startupProject": "Api",
+    "dotnet.defaultSolution": "SectionHub.slnx"
+}

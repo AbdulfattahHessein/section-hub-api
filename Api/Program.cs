@@ -1,0 +1,44 @@
+using Api;
+using Api.Extensions;
+using Application;
+using Database;
+using Infrastructure;
+using Infrastructure.Services.Notifications;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder
+    .Services.AddApplication()
+    .AddDatabase(builder.Configuration)
+    .AddInfrastructure(builder.Configuration, builder.Environment)
+    .AddApi();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+
+app.UseHttpsRedirection();
+
+app.UseStaticFiles();
+
+app.UseCors("AllowClientApp");
+
+app.UseRateLimiter();
+
+app.UseAuthentication();
+
+app.UseAuthorization();
+
+app.UseApiDocs();
+
+app.MapControllers();
+
+app.MapHub<NotificationHub>("/hubs/notifications");
+
+app.MapHealthChecks("/health");
+
+await app.ApplyDatabaseAutoMigrationAsync();
+
+await app.ApplySeedDataAsync();
+
+await app.RunAsync();
