@@ -254,6 +254,354 @@ namespace Database.Migrations
                     b.ToTable("Terms", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Modules.Attendance.AttendanceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<Guid>("ActualSectionSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ExcusedReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("HomeSectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsGuest")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HomeSectionId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("ActualSectionSessionId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("AttendanceRecords", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Modules.Curriculum.CurriculumResource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CurriculumWeekId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ResourceType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("TargetAudience")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurriculumWeekId");
+
+                    b.ToTable("CurriculumResources", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Modules.Curriculum.CurriculumWeek", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<Guid>("CourseOfferingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPublished")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Objectives")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("WeekNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseOfferingId", "WeekNumber")
+                        .IsUnique();
+
+                    b.ToTable("CurriculumWeeks", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Modules.Curriculum.SectionNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CurriculumWeekId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TA_Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurriculumWeekId");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("TA_Id");
+
+                    b.ToTable("SectionNotices", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Modules.Grading.AssessmentItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<Guid>("CourseOfferingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CurriculumWeekId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("MaxScore")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseOfferingId");
+
+                    b.HasIndex("CurriculumWeekId");
+
+                    b.ToTable("AssessmentItems", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Modules.Grading.StudentBonusRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<Guid?>("ActualSectionSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AwardedBy_TA_Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourseOfferingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Points")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActualSectionSessionId");
+
+                    b.HasIndex("AwardedBy_TA_Id");
+
+                    b.HasIndex("CourseOfferingId");
+
+                    b.HasIndex("StudentId", "CourseOfferingId");
+
+                    b.ToTable("StudentBonusRecords", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Modules.Grading.StudentGradeRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<Guid?>("ActualSectionSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AssessmentItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("RecordedBy_TA_Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Score")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActualSectionSessionId");
+
+                    b.HasIndex("RecordedBy_TA_Id");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("AssessmentItemId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("StudentGradeRecords", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Modules.Identity.Permission", b =>
                 {
                     b.Property<Guid>("Id")
@@ -613,6 +961,21 @@ namespace Database.Migrations
                     b.ToTable("Sections", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Modules.Sections.SectionEnrollment", b =>
+                {
+                    b.Property<Guid>("SectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("SectionId", "StudentId");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("SectionEnrollments", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Modules.Sections.SectionScheduleSlot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -823,6 +1186,167 @@ namespace Database.Migrations
                     b.Navigation("AcademicYear");
                 });
 
+            modelBuilder.Entity("Domain.Modules.Attendance.AttendanceRecord", b =>
+                {
+                    b.HasOne("Domain.Modules.Sections.ActualSectionSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("ActualSectionSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Sections.Section", "HomeSection")
+                        .WithMany()
+                        .HasForeignKey("HomeSectionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Modules.Identity.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("HomeSection");
+
+                    b.Navigation("Session");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Curriculum.CurriculumResource", b =>
+                {
+                    b.HasOne("Domain.Modules.Curriculum.CurriculumWeek", "CurriculumWeek")
+                        .WithMany("Resources")
+                        .HasForeignKey("CurriculumWeekId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CurriculumWeek");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Curriculum.CurriculumWeek", b =>
+                {
+                    b.HasOne("Domain.Modules.Academic.CourseOffering", "CourseOffering")
+                        .WithMany()
+                        .HasForeignKey("CourseOfferingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CourseOffering");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Curriculum.SectionNotice", b =>
+                {
+                    b.HasOne("Domain.Modules.Curriculum.CurriculumWeek", "CurriculumWeek")
+                        .WithMany()
+                        .HasForeignKey("CurriculumWeekId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Sections.Section", "Section")
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Identity.User", "TA")
+                        .WithMany()
+                        .HasForeignKey("TA_Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CurriculumWeek");
+
+                    b.Navigation("Section");
+
+                    b.Navigation("TA");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Grading.AssessmentItem", b =>
+                {
+                    b.HasOne("Domain.Modules.Academic.CourseOffering", "CourseOffering")
+                        .WithMany()
+                        .HasForeignKey("CourseOfferingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Curriculum.CurriculumWeek", "CurriculumWeek")
+                        .WithMany()
+                        .HasForeignKey("CurriculumWeekId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CourseOffering");
+
+                    b.Navigation("CurriculumWeek");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Grading.StudentBonusRecord", b =>
+                {
+                    b.HasOne("Domain.Modules.Sections.ActualSectionSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("ActualSectionSessionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Modules.Identity.User", "AwardedBy")
+                        .WithMany()
+                        .HasForeignKey("AwardedBy_TA_Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Academic.CourseOffering", "CourseOffering")
+                        .WithMany()
+                        .HasForeignKey("CourseOfferingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Identity.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AwardedBy");
+
+                    b.Navigation("CourseOffering");
+
+                    b.Navigation("Session");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Grading.StudentGradeRecord", b =>
+                {
+                    b.HasOne("Domain.Modules.Sections.ActualSectionSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("ActualSectionSessionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Modules.Grading.AssessmentItem", "AssessmentItem")
+                        .WithMany("GradeRecords")
+                        .HasForeignKey("AssessmentItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Identity.User", "RecordedBy")
+                        .WithMany()
+                        .HasForeignKey("RecordedBy_TA_Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Identity.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AssessmentItem");
+
+                    b.Navigation("RecordedBy");
+
+                    b.Navigation("Session");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("Domain.Modules.Identity.RolePermission", b =>
                 {
                     b.HasOne("Domain.Modules.Identity.Permission", "Permission")
@@ -918,6 +1442,25 @@ namespace Database.Migrations
                     b.Navigation("CourseOffering");
                 });
 
+            modelBuilder.Entity("Domain.Modules.Sections.SectionEnrollment", b =>
+                {
+                    b.HasOne("Domain.Modules.Sections.Section", "Section")
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Identity.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Section");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("Domain.Modules.Sections.SectionScheduleSlot", b =>
                 {
                     b.HasOne("Domain.Modules.Sections.Section", "Section")
@@ -1004,6 +1547,16 @@ namespace Database.Migrations
             modelBuilder.Entity("Domain.Modules.Academic.Term", b =>
                 {
                     b.Navigation("Offerings");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Curriculum.CurriculumWeek", b =>
+                {
+                    b.Navigation("Resources");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Grading.AssessmentItem", b =>
+                {
+                    b.Navigation("GradeRecords");
                 });
 
             modelBuilder.Entity("Domain.Modules.Identity.Permission", b =>

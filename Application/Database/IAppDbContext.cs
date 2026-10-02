@@ -1,4 +1,7 @@
 ﻿using Domain.Modules.Academic;
+using Domain.Modules.Attendance;
+using Domain.Modules.Curriculum;
+using Domain.Modules.Grading;
 using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Domain.Modules.Venues;
@@ -29,6 +32,14 @@ public interface IAppDbContext : IDisposable
     DbSet<SectionScheduleSlot> SectionScheduleSlots { get; }
     DbSet<ActualSectionSession> ActualSectionSessions { get; }
     DbSet<AcademicCalendarException> AcademicCalendarExceptions { get; }
+    DbSet<CurriculumWeek> CurriculumWeeks { get; }
+    DbSet<CurriculumResource> CurriculumResources { get; }
+    DbSet<SectionNotice> SectionNotices { get; }
+    DbSet<SectionEnrollment> SectionEnrollments { get; }
+    DbSet<AttendanceRecord> AttendanceRecords { get; }
+    DbSet<AssessmentItem> AssessmentItems { get; }
+    DbSet<StudentGradeRecord> StudentGradeRecords { get; }
+    DbSet<StudentBonusRecord> StudentBonusRecords { get; }
 
     public DatabaseFacade Database { get; }
 }

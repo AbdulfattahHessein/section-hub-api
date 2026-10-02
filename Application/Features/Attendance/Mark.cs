@@ -1,0 +1,115 @@
+using Application.Authentication;
+using Application.Common.Authorization;
+using Application.Common.CQRS;
+using Application.Database;
+using Domain.Common;
+using Domain.Modules.Attendance;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Attendance;
+
+public sealed class Mark(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<Mark.Command, BaseResponse>
+{
+    public sealed record Command(
+        Guid SessionId,
+        Guid StudentId,
+        AttendanceStatus Status,
+        string? ExcusedReason
+    ) : IResultRequest<BaseResponse>;
+
+    public sealed class Validator : AbstractValidator<Command>
+    {
+        public Validator()
+        {
+            RuleFor(x => x.SessionId).NotEmpty();
+            RuleFor(x => x.StudentId).NotEmpty();
+            RuleFor(x => x.Status).IsInEnum();
+            RuleFor(x => x.ExcusedReason).MaximumLength(500);
+        }
+    }
+
+    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    {
+        var session = await SectionAccess.GetAccessibleSessionAsync(
+            context,
+            userContext,
+            command.SessionId,
+            ct
+        );
+        if (session is null)
+            return Domain.Modules.Identity.User.Errors.Forbidden();
+
+        if (
+            command.Status == AttendanceStatus.Excused
+            && string.IsNullOrWhiteSpace(command.ExcusedReason)
+        )
+            return new ValidationError("Attendance.ExcusedReasonRequired", "سبب العذر إجباري.");
+
+        if (!await context.Users.AnyAsync(x => x.Id == command.StudentId, ct))
+            return Domain.Modules.Identity.User.Errors.NotFound(command.StudentId);
+
+        var enrolled = await context.SectionEnrollments.AnyAsync(
+            x => x.SectionId == session.SectionId && x.StudentId == command.StudentId,
+            ct
+        );
+
+        Guid? homeSectionId = null;
+        var isGuest = false;
+        if (!enrolled)
+        {
+            // طالب ضيف: يجب أن يكون مسكنا في سكشن آخر لنفس الطرح.
+            homeSectionId = await context
+                .SectionEnrollments.Where(x =>
+                    x.StudentId == command.StudentId
+                    && x.Section.CourseOfferingId == session.Section.CourseOfferingId
+                )
+                .Select(x => (Guid?)x.SectionId)
+                .SingleOrDefaultAsync(ct);
+
+            if (homeSectionId is null)
+                return AttendanceRecord.Errors.NoHomeSection();
+
+            isGuest = true;
+
+            // منع تكرار الحضور في نفس الأسبوع لنفس المقرر.
+            var duplicate = await context.AttendanceRecords.AnyAsync(
+                x =>
+                    x.StudentId == command.StudentId
+                    && x.ActualSectionSessionId != session.Id
+                    && x.Session.WeekNumber == session.WeekNumber
+                    && x.Session.Section.CourseOfferingId == session.Section.CourseOfferingId,
+                ct
+            );
+            if (duplicate)
+                return AttendanceRecord.Errors.DuplicateWeekAttendance();
+        }
+
+        var record = await context.AttendanceRecords.SingleOrDefaultAsync(
+            x => x.ActualSectionSessionId == session.Id && x.StudentId == command.StudentId,
+            ct
+        );
+
+        if (record is null)
+        {
+            record = new AttendanceRecord
+            {
+                ActualSectionSessionId = session.Id,
+                StudentId = command.StudentId,
+                IsGuest = isGuest,
+                HomeSectionId = homeSectionId,
+            };
+            context.AttendanceRecords.Add(record);
+        }
+
+        record.Status = command.Status;
+        record.ExcusedReason = string.IsNullOrWhiteSpace(command.ExcusedReason)
+            ? null
+            : command.ExcusedReason.Trim();
+
+        await context.SaveChangesAsync(ct);
+
+        return new BaseResponse(record.Id);
+    }
+}

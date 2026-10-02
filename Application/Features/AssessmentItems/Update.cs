@@ -1,0 +1,36 @@
+using Application.Common.CQRS;
+using Application.Database;
+using Application.Database.Extensions;
+using Domain.Common;
+using FluentValidation;
+
+namespace Application.Features.AssessmentItems;
+
+public sealed class Update(IAppDbContext context)
+    : IResultRequestHandler<Update.Command, BaseResponse>
+{
+    public sealed record Command(Guid Id, string Title, decimal MaxScore)
+        : IResultRequest<BaseResponse>;
+
+    public sealed class Validator : AbstractValidator<Command>
+    {
+        public Validator()
+        {
+            RuleFor(x => x.Id).NotEmpty();
+            RuleFor(x => x.Title).NotEmpty().MaximumLength(256);
+            RuleFor(x => x.MaxScore).GreaterThan(0);
+        }
+    }
+
+    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    {
+        var item = await context.AssessmentItems.GetByIdAsync(command.Id, ct);
+
+        item.Title = command.Title.Trim();
+        item.MaxScore = command.MaxScore;
+
+        await context.SaveChangesAsync(ct);
+
+        return new BaseResponse(item.Id);
+    }
+}
