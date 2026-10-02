@@ -2,7 +2,7 @@ using Database.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Database.Configs;
+namespace Database.Configs.Auditing;
 
 internal sealed class AuditLogConfig : IEntityTypeConfiguration<AuditLog>
 {

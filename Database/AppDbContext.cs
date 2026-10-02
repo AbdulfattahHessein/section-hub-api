@@ -1,6 +1,7 @@
 using Application.Database;
 using Database.Auditing;
 using Database.Extensions;
+using Domain.Modules.Academic;
 using Domain.Modules.Identity;
 using Domain.Modules.Notifications;
 using Domain.Notifications;
@@ -20,6 +21,10 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<UserRole> UserRoles { get; set; }
     public DbSet<RolePermission> RolePermissions { get; set; }
     public DbSet<AuditLog> AuditLogs { get; set; }
+    public DbSet<AcademicYear> AcademicYears { get; set; }
+    public DbSet<Term> Terms { get; set; }
+    public DbSet<Course> Courses { get; set; }
+    public DbSet<CourseOffering> CourseOfferings { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

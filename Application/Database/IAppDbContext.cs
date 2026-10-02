@@ -1,4 +1,5 @@
-﻿using Domain.Modules.Identity;
+﻿using Domain.Modules.Academic;
+using Domain.Modules.Identity;
 using Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -16,6 +17,10 @@ public interface IAppDbContext : IDisposable
     DbSet<Permission> Permissions { get; }
     DbSet<UserRole> UserRoles { get; }
     DbSet<RolePermission> RolePermissions { get; }
+    DbSet<AcademicYear> AcademicYears { get; }
+    DbSet<Term> Terms { get; }
+    DbSet<Course> Courses { get; }
+    DbSet<CourseOffering> CourseOfferings { get; }
 
     public DatabaseFacade Database { get; }
 }

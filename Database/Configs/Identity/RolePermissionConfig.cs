@@ -2,7 +2,7 @@ using Domain.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Database.Configs;
+namespace Database.Configs.Identity;
 
 internal sealed class RolePermissionConfig : IEntityTypeConfiguration<RolePermission>
 {

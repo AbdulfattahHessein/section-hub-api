@@ -2,7 +2,7 @@ using Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Database.Configs;
+namespace Database.Configs.Notifications;
 
 internal sealed class NotificationConfig : IEntityTypeConfiguration<Notification>
 {
