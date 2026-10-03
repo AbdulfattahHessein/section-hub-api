@@ -22,7 +22,7 @@ public static class DependencyInjection
 
         services.AddOptions();
 
-        services.AddHostedService<OutboxBackgroundWorker>();
+        // services.AddHostedService<OutboxBackgroundWorker>();
 
         services.ConfigureHttpJsonOptions(options =>
         {

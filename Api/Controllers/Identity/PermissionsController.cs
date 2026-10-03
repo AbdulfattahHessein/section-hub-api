@@ -25,6 +25,11 @@ public sealed class PermissionsController(IMediator mediator) : ApiController(me
         CancellationToken ct
     ) => await HandleAsync(new GetById.Query(id), ct);
 
+    // Own effective permissions for UI visibility. Any authenticated user.
+    [HttpGet("mine")]
+    public async Task<ActionResult<List<string>>> GetMyPermissions(CancellationToken ct) =>
+        await HandleAsync(new Mine.Query(), ct);
+
     [HasPermission(Permissions.PermissionsResource.Update)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<BaseResponse>> UpdatePermission(

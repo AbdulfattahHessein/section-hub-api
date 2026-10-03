@@ -41,12 +41,21 @@ public sealed class GetAll(IAppDbContext context)
             Building = v.Building,
             Floor = v.Floor,
             Capacity = v.Capacity,
-            LabDetails = v.LabDetails == null ? null : new LabDetailsDto(
-                v.LabDetails.ComputersCount,
-                v.LabDetails.HasProjector,
-                v.LabDetails.HasInternet,
-                v.LabDetails.Notes
-            ),
+            // Empty lab-details (all defaults) carry no info: normalize to null for display.
+            LabDetails = v.LabDetails == null
+                || (
+                    v.LabDetails.ComputersCount == null
+                    && !v.LabDetails.HasProjector
+                    && !v.LabDetails.HasInternet
+                    && v.LabDetails.Notes == null
+                )
+                ? null
+                : new LabDetailsDto(
+                    v.LabDetails.ComputersCount,
+                    v.LabDetails.HasProjector,
+                    v.LabDetails.HasInternet,
+                    v.LabDetails.Notes
+                ),
         };
 
     public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>

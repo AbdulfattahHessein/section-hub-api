@@ -10,7 +10,8 @@ namespace Application.Features.Offerings;
 public sealed class GetAll(IAppDbContext context)
     : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
 {
-    public sealed record Query(Guid? TermId, Guid? CourseId) : IResultRequest<List<Response>>;
+    public sealed record Query(Guid? TermId, Guid? CourseId, Guid? AcademicYearId)
+        : IResultRequest<List<Response>>;
 
     public sealed record Response
     {
@@ -49,6 +50,8 @@ public sealed class GetAll(IAppDbContext context)
             offerings = offerings.Where(x => x.TermId == query.TermId.Value);
         if (query.CourseId.HasValue)
             offerings = offerings.Where(x => x.CourseId == query.CourseId.Value);
+        if (query.AcademicYearId.HasValue)
+            offerings = offerings.Where(x => x.Term.AcademicYearId == query.AcademicYearId.Value);
 
         return await offerings
             .OrderBy(x => x.Course.Code)

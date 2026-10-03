@@ -45,4 +45,11 @@ public static class SeedDataExtensions
             configuration["AdminSeed:Email"] ?? AdminSeedData.DefaultEmail,
             configuration["AdminSeed:Password"] ?? AdminSeedData.DefaultPassword
         );
+        await DemoUsersSeedData.SeedAsync(context, passwords);
+        await VenuesSeedData.SeedAsync(context);
+        await AcademicSeedData.SeedAsync(context);
+        await SectionsSeedData.SeedAsync(context);
+        await CurriculumSeedData.SeedAsync(context);
+        await GradingSeedData.SeedAsync(context);
+        await SessionsSeedData.SeedAsync(context);
     }}

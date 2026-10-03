@@ -23,7 +23,7 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
         string? Notes
     );
 
-    public sealed record BonusDto(decimal Points, string Reason, DateTimeOffset AwardedAt);
+    public sealed record BonusDto(Guid Id, decimal Points, string Reason, DateTimeOffset AwardedAt);
 
     public sealed record Response(
         Guid StudentId,
@@ -93,7 +93,7 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
                 x.StudentId == query.StudentId && x.CourseOfferingId == offering.Id
             )
             .OrderByDescending(x => x.CreatedAt)
-            .Select(x => new BonusDto(x.Points, x.Reason, x.CreatedAt))
+            .Select(x => new BonusDto(x.Id, x.Points, x.Reason, x.CreatedAt))
             .ToListAsync(ct);
 
         var grades = items

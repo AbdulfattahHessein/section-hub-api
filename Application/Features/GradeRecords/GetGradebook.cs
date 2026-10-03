@@ -55,6 +55,13 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
         if (query.SectionId.HasValue)
             enrollments = enrollments.Where(x => x.SectionId == query.SectionId.Value);
 
+        // الطالب يرى صفه فقط.
+        if (
+            userContext.Roles.Contains(Role.Names.Student)
+            && !userContext.Roles.Contains(Role.Names.Admin)
+        )
+            enrollments = enrollments.Where(x => x.StudentId == userContext.UserId);
+
         // المعيد يرى سكاشنه فقط.
         if (
             userContext.Roles.Contains(Role.Names.TA)

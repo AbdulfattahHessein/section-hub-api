@@ -1,0 +1,68 @@
+using Application.Authentication;
+using Application.Common.CQRS;
+using Application.Database;
+using Domain.Common;
+using Domain.Modules.Academic;
+using Domain.Modules.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Features.Lookup;
+
+/// <summary>
+/// Lightweight scoped options for dropdowns. Auth-only (no resource permission
+/// required) so TAs/students don't hit 403 on selects; row-level scoping applies.
+/// </summary>
+public sealed class Offerings(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<Offerings.Query, List<Offerings.Option>>
+{
+    public sealed record Query : IResultRequest<List<Option>>;
+
+    public sealed record Option(
+        Guid Id,
+        Guid CourseId,
+        string CourseCode,
+        Guid TermId,
+        TermType TermType,
+        string AcademicYearName
+    );
+
+    public async Task<Result<List<Option>>> Handle(Query query, CancellationToken ct = default)
+    {
+        var q = context.CourseOfferings.AsQueryable();
+
+        if (userContext.Roles.Contains(Role.Names.LeadInstructor)
+            && !userContext.Roles.Contains(Role.Names.Admin))
+            q = q.Where(x => x.LeadInstructorId == userContext.UserId);
+
+        if (userContext.Roles.Contains(Role.Names.TA)
+            && !userContext.Roles.Contains(Role.Names.Admin)
+            && !userContext.Roles.Contains(Role.Names.LeadInstructor))
+        {
+            var myOfferings = context.Sections
+                .Where(x => x.Staff.Any(s => s.TA_UserId == userContext.UserId))
+                .Select(x => x.CourseOfferingId);
+            q = q.Where(x => myOfferings.Contains(x.Id));
+        }
+
+        if (userContext.Roles.Contains(Role.Names.Student)
+            && !userContext.Roles.Contains(Role.Names.Admin))
+        {
+            var myOfferings = context.SectionEnrollments
+                .Where(x => x.StudentId == userContext.UserId)
+                .Select(x => x.Section.CourseOfferingId);
+            q = q.Where(x => myOfferings.Contains(x.Id));
+        }
+
+        return await q
+            .OrderBy(x => x.Course.Code)
+            .Select(x => new Option(
+                x.Id,
+                x.CourseId,
+                x.Course.Code,
+                x.TermId,
+                x.Term.TermType,
+                x.Term.AcademicYear.Name
+            ))
+            .ToListAsync(ct);
+    }
+}
