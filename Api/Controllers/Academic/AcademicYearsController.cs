@@ -45,9 +45,11 @@ public sealed class AcademicYearsController(IMediator mediator) : ApiController(
 
     [HasPermission(Permissions.AcademicYears.Update)]
     [HttpPut("{id:guid}/archive")]
-    public async Task<ActionResult<BaseResponse>> Archive(
-        Guid id,
-        Archive.Command command,
-        CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    public async Task<ActionResult<BaseResponse>> Archive(Guid id, CancellationToken ct) =>
+        await HandleAsync(new Archive.Command(id), ct);
+
+    [HasPermission(Permissions.AcademicYears.Update)]
+    [HttpPut("{id:guid}/unarchive")]
+    public async Task<ActionResult<BaseResponse>> Unarchive(Guid id, CancellationToken ct) =>
+        await HandleAsync(new Unarchive.Command(id), ct);
 }

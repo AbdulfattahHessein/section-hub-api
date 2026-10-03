@@ -9,7 +9,7 @@ namespace Application.Features.CurriculumWeeks;
 public sealed class Publish(IAppDbContext context)
     : IResultRequestHandler<Publish.Command, BaseResponse>
 {
-    public sealed record Command(Guid Id, bool IsPublished) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>;
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -23,7 +23,7 @@ public sealed class Publish(IAppDbContext context)
     {
         var week = await context.CurriculumWeeks.GetByIdAsync(command.Id, ct);
 
-        week.IsPublished = command.IsPublished;
+        week.IsPublished = true;
         await context.SaveChangesAsync(ct);
 
         return new BaseResponse(week.Id);

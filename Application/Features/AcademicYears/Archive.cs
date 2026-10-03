@@ -9,7 +9,7 @@ namespace Application.Features.AcademicYears;
 public sealed class Archive(IAppDbContext context)
     : IResultRequestHandler<Archive.Command, BaseResponse>
 {
-    public sealed record Command(Guid Id, bool IsArchived) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>;
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -23,13 +23,13 @@ public sealed class Archive(IAppDbContext context)
     {
         var year = await context.AcademicYears.GetByIdAsync(command.Id, ct);
 
-        if (command.IsArchived && year.IsActive)
+        if (year.IsActive)
             return new ValidationError(
                 "AcademicYear.ActiveCannotArchive",
                 "لا يمكن أرشفة السنة النشطة. فعل سنة أخرى أولا."
             );
 
-        year.IsArchived = command.IsArchived;
+        year.IsArchived = true;
         await context.SaveChangesAsync(ct);
 
         return new BaseResponse(year.Id);

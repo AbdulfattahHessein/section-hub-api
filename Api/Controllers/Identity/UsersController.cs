@@ -41,12 +41,14 @@ public sealed class UsersController(IMediator mediator) : ApiController(mediator
     ) => await HandleAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.Users.Update)]
-    [HttpPut("{id:guid}/active")]
-    public async Task<ActionResult<BaseResponse>> SetActive(
-        Guid id,
-        SetActive.Command command,
-        CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    [HttpPut("{id:guid}/activate")]
+    public async Task<ActionResult<BaseResponse>> Activate(Guid id, CancellationToken ct) =>
+        await HandleAsync(new Activate.Command(id), ct);
+
+    [HasPermission(Permissions.Users.Update)]
+    [HttpPut("{id:guid}/deactivate")]
+    public async Task<ActionResult<BaseResponse>> Deactivate(Guid id, CancellationToken ct) =>
+        await HandleAsync(new Deactivate.Command(id), ct);
 
     [HasPermission(Permissions.Users.Update)]
     [HttpPut("{id:guid}/password")]
