@@ -1,7 +1,7 @@
 using Application.Authentication;
-using Application.Common.Authorization;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Attendance;
 using FluentValidation;
@@ -32,8 +32,7 @@ public sealed class Mark(IAppDbContext context, IUserContext userContext)
 
     public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
     {
-        var session = await SectionAccess.GetAccessibleSessionAsync(
-            context,
+        var session = await context.ActualSectionSessions.AccessibleSessionAsync(
             userContext,
             command.SessionId,
             ct

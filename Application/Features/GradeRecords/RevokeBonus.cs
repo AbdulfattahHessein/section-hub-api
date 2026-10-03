@@ -31,7 +31,7 @@ public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
                 ct
             );
             var canRevoke =
-                userContext.Roles.Contains(Role.Names.Admin)
+                userContext.IsAdmin
                 || offering.LeadInstructorId == userContext.UserId;
             if (!canRevoke)
                 return User.Errors.Forbidden();
@@ -43,3 +43,4 @@ public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
         return new BaseResponse(bonus.Id);
     }
 }
+

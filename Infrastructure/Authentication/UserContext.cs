@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Domain.Modules.Identity;
 using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
 
@@ -32,4 +33,6 @@ public sealed class UserContext(IHttpContextAccessor httpContextAccessor) : IUse
             .ToList()
             .AsReadOnly()
         ?? Array.Empty<string>().AsReadOnly();
+
+    public bool IsAdmin => Roles.Contains(Role.Names.Admin);
 }

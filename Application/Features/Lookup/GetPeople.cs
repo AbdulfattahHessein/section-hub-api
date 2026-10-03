@@ -15,10 +15,8 @@ public sealed class GetPeople(IAppDbContext context)
 
     public async Task<Result<List<Option>>> Handle(Query query, CancellationToken ct = default)
     {
-        if (query.RoleName != Role.Names.TA
-            && query.RoleName != Role.Names.Student
-            && query.RoleName != Role.Names.LeadInstructor)
-            return new ValidationError("Lookup.InvalidRole", "الدور المطلوب غير مدعوم.");
+        if (!await context.Roles.AnyAsync(x => x.Name == query.RoleName, ct))
+            return Role.Errors.NotFoundByName(query.RoleName);
 
         return await context
             .Users.ApplyFilters(query)

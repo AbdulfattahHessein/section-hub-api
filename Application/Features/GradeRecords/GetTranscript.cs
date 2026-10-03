@@ -1,6 +1,7 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Academic;
 using Domain.Modules.Grading;
@@ -46,36 +47,23 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
         if (offering is null)
             return CourseOffering.Errors.NotFound(query.CourseOfferingId);
 
-        // الطالب يرى كشفه فقط.
-        if (userContext.Roles.Contains(Role.Names.Student) && userContext.UserId != query.StudentId)
-            return User.Errors.Forbidden();
-
-        // المعيد يرى طلاب سكاشنه فقط.
-        if (
-            userContext.Roles.Contains(Role.Names.TA)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-            && !userContext.Roles.Contains(Role.Names.LeadInstructor)
-        )
+        // كشفي مسموح دائما. غير ذلك: تدريس/قيادة في سكشن الطالب بنفس الطرح — بدون أسماء أدوار.
+        if (query.StudentId != userContext.UserId)
         {
-            var mySectionIds = await context
-                .SectionStaff.Where(x => x.TA_UserId == userContext.UserId)
-                .Select(x => x.SectionId)
-                .ToListAsync(ct);
-
-            var inMySection = await context.SectionEnrollments.AnyAsync(
-                x => mySectionIds.Contains(x.SectionId) && x.StudentId == query.StudentId,
-                ct
-            );
-            if (!inMySection)
-                return User.Errors.Forbidden();
+            var teaching = context.TeachingSectionIds(userContext);
+            if (teaching is not null)
+            {
+                var allowed = await context.SectionEnrollments.AnyAsync(
+                    x =>
+                        x.StudentId == query.StudentId
+                        && x.Section.CourseOfferingId == offering.Id
+                        && teaching.Contains(x.SectionId),
+                    ct
+                );
+                if (!allowed)
+                    return User.Errors.Forbidden();
+            }
         }
-
-        if (
-            userContext.Roles.Contains(Role.Names.LeadInstructor)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-            && offering.LeadInstructorId != userContext.UserId
-        )
-            return User.Errors.Forbidden();
 
         var items = await context
             .AssessmentItems.Where(x => x.CourseOfferingId == offering.Id)
@@ -122,3 +110,5 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
         );
     }
 }
+
+

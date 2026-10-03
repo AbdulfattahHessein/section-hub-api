@@ -1,6 +1,7 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Academic;
 using Domain.Modules.Identity;
@@ -42,30 +43,32 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
         if (offering is null)
             return CourseOffering.Errors.NotFound(query.CourseOfferingId);
 
-        if (
-            userContext.Roles.Contains(Role.Names.LeadInstructor)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-            && offering.LeadInstructorId != userContext.UserId
-        )
-            return User.Errors.Forbidden();
+        var enrollments = context.SectionEnrollments.ApplyFilters(query, offering.Id);
 
-        var enrollments = context.SectionEnrollments.ApplyFilters(query, offering.Id, userContext);
-
-        // المعيد يرى سكاشنه فقط.
-        if (
-            userContext.Roles.Contains(Role.Names.TA)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-        )
+        // سكوب بالعلاقة — بدون أسماء أدوار: خارج نطاقي = ممنوع،
+        // وداخل نطاقي بلا تدريس = صفي فقط.
+        var related = context.RelatedSectionIds(userContext);
+        if (related is not null)
         {
-            var mySectionIds = await context
-                .SectionStaff.Where(x => x.TA_UserId == userContext.UserId)
-                .Select(x => x.SectionId)
-                .ToListAsync(ct);
+            var offeringSections = context.Sections
+                .Where(s => s.CourseOfferingId == offering.Id)
+                .Select(s => s.Id);
 
-            if (query.SectionId.HasValue && !mySectionIds.Contains(query.SectionId.Value))
+            if (!await related.Where(id => offeringSections.Contains(id)).AnyAsync(ct))
                 return User.Errors.Forbidden();
 
-            enrollments = enrollments.ApplyTaScope(mySectionIds);
+            enrollments = enrollments.Where(x => related.Contains(x.SectionId));
+
+            var teaching = context.TeachingSectionIds(userContext)!;
+            var teachesHere = await teaching
+                .Where(t =>
+                    offeringSections.Contains(t)
+                    && (!query.SectionId.HasValue || t == query.SectionId.Value)
+                )
+                .AnyAsync(ct);
+
+            if (!teachesHere)
+                enrollments = enrollments.Where(x => x.StudentId == userContext.UserId);
         }
 
         var items = await context
@@ -127,8 +130,7 @@ file static class Filter
     public static IQueryable<SectionEnrollment> ApplyFilters(
         this IQueryable<SectionEnrollment> enrollments,
         GetGradebook.Query q,
-        Guid offeringId,
-        IUserContext userContext
+        Guid offeringId
     )
     {
         enrollments = enrollments.Where(x => x.Section.CourseOfferingId == offeringId);
@@ -136,18 +138,8 @@ file static class Filter
         if (q.SectionId.HasValue)
             enrollments = enrollments.Where(x => x.SectionId == q.SectionId.Value);
 
-        // الطالب يرى صفه فقط.
-        if (
-            userContext.Roles.Contains(Role.Names.Student)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-        )
-            enrollments = enrollments.Where(x => x.StudentId == userContext.UserId);
-
         return enrollments;
     }
-
-    public static IQueryable<SectionEnrollment> ApplyTaScope(
-        this IQueryable<SectionEnrollment> enrollments,
-        List<Guid> sectionIds
-    ) => enrollments.Where(x => sectionIds.Contains(x.SectionId));
 }
+
+

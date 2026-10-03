@@ -28,10 +28,7 @@ public sealed class Update(IAppDbContext context, IUserContext userContext)
         var notice = await context.SectionNotices.GetByIdAsync(command.Id, ct);
 
         // الكاتب أو الأدمن فقط.
-        if (
-            notice.TA_Id != userContext.UserId
-            && !userContext.Roles.Contains(Role.Names.Admin)
-        )
+        if (notice.TA_Id != userContext.UserId && !userContext.IsAdmin)
             return User.Errors.Forbidden();
 
         notice.Content = command.Content.Trim();
@@ -40,3 +37,4 @@ public sealed class Update(IAppDbContext context, IUserContext userContext)
         return new BaseResponse(notice.Id);
     }
 }
+

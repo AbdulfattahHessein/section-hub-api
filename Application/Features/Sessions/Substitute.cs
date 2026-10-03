@@ -34,7 +34,7 @@ public sealed class Substitute(IAppDbContext context)
             .ThenInclude(x => x.Role)
             .SingleOrDefaultAsync(x => x.Id == command.SubstituteTA_Id, ct);
 
-        if (ta is null || !ta.IsActive || !ta.UserRoles.Any(x => x.Role.Name == Role.Names.TA))
+        if (ta is null || !ta.IsActive || !ta.UserRoles.Any(x => x.Role.CanTeach))
             return SectionStaff.Errors.InvalidTA();
 
         session.EffectiveTA_Id = ta.Id;

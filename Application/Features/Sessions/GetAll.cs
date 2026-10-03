@@ -1,8 +1,8 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
-using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
@@ -12,7 +12,7 @@ namespace Application.Features.Sessions;
 public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
 {
-    public sealed record Query(Guid? SectionId, int? WeekNumber, SessionStatus? Status)
+    public sealed record Query(Guid? SectionId, Guid? TermId, int? WeekNumber, SessionStatus? Status)
         : IResultRequest<List<Response>>;
 
     public sealed record Response
@@ -74,32 +74,20 @@ file static class Filter
     {
         if (q.SectionId.HasValue)
             sessions = sessions.Where(x => x.SectionId == q.SectionId.Value);
+        if (q.TermId.HasValue)
+            sessions = sessions.Where(x => x.Section.CourseOffering.TermId == q.TermId.Value);
         if (q.WeekNumber.HasValue)
             sessions = sessions.Where(x => x.WeekNumber == q.WeekNumber.Value);
         if (q.Status.HasValue)
             sessions = sessions.Where(x => x.Status == q.Status.Value);
 
-        if (
-            userContext.Roles.Contains(Role.Names.TA)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-            && !userContext.Roles.Contains(Role.Names.LeadInstructor)
-        )
-            sessions = sessions.Where(x =>
-                x.Section.Staff.Any(s => s.TA_UserId == userContext.UserId)
-            );
-
-        // الطالب يرى جلسات سكاشنه المسكن فيها فقط.
-        if (
-            userContext.Roles.Contains(Role.Names.Student)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-        )
-        {
-            var mySections = context.SectionEnrollments
-                .Where(e => e.StudentId == userContext.UserId)
-                .Select(e => e.SectionId);
-            sessions = sessions.Where(x => mySections.Contains(x.SectionId));
-        }
+        // سكوب بالعلاقة: سكاشن أنا فيها (staff/متسكن/ليد) — بدون أسماء أدوار.
+        var scope = context.RelatedSectionIds(userContext);
+        if (scope is not null)
+            sessions = sessions.Where(x => scope.Contains(x.SectionId));
 
         return sessions;
     }
 }
+
+

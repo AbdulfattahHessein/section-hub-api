@@ -6,4 +6,5 @@ public interface IUserContext
     bool IsAuthenticated { get; }
     IReadOnlyList<string> Roles { get; }
     public string? FullName { get; }
+    bool IsAdmin { get; }
 }

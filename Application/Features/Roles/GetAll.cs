@@ -18,6 +18,9 @@ public sealed class GetAll(IAppDbContext context)
         public required Guid Id { get; init; }
         public required string Name { get; init; }
         public string? Description { get; init; }
+        public bool CanEnroll { get; init; }
+        public bool CanTeach { get; init; }
+        public bool CanLead { get; init; }
         public int UsersCount { get; init; }
         public int PermissionsCount { get; init; }
     };
@@ -28,6 +31,9 @@ public sealed class GetAll(IAppDbContext context)
             Id = r.Id,
             Name = r.Name,
             Description = r.Description,
+            CanEnroll = r.CanEnroll,
+            CanTeach = r.CanTeach,
+            CanLead = r.CanLead,
             UsersCount = r.UserRoles.Count,
             PermissionsCount = r.RolePermissions.Count,
         };

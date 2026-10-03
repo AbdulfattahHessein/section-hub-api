@@ -1,0 +1,60 @@
+using Application.Authentication;
+using Application.Database;
+
+namespace Application.Database.Extensions;
+
+/// <summary>
+/// Row-level scoping by data relationship instead of role names.
+/// - Admin: unrestricted (null = no filter).
+/// - Everyone else: only rows related to the caller (staff of the section,
+///   enrolled in it, or lead of its offering). Unknown/new roles are
+///   denied by default (fail-closed).
+/// </summary>
+public static class DataScopeExtensions
+{
+    public static IQueryable<Guid>? RelatedSectionIds(
+        this IAppDbContext context,
+        IUserContext user
+    )
+    {
+        if (user.IsAdmin)
+            return null;
+
+        var staff = context.SectionStaff
+            .Where(s => s.TA_UserId == user.UserId)
+            .Select(s => s.SectionId);
+
+        var enrolled = context.SectionEnrollments
+            .Where(e => e.StudentId == user.UserId)
+            .Select(e => e.SectionId);
+
+        var led = context.Sections
+            .Where(s => s.CourseOffering.LeadInstructorId == user.UserId)
+            .Select(s => s.Id);
+
+        return staff.Concat(enrolled).Concat(led).Distinct();
+    }
+
+    /// <summary>
+    /// Sections the caller teaches or leads (no enrolled-only rows).
+    /// Null = unrestricted (admin).
+    /// </summary>
+    public static IQueryable<Guid>? TeachingSectionIds(
+        this IAppDbContext context,
+        IUserContext user
+    )
+    {
+        if (user.IsAdmin)
+            return null;
+
+        var staff = context.SectionStaff
+            .Where(s => s.TA_UserId == user.UserId)
+            .Select(s => s.SectionId);
+
+        var led = context.Sections
+            .Where(s => s.CourseOffering.LeadInstructorId == user.UserId)
+            .Select(s => s.Id);
+
+        return staff.Concat(led).Distinct();
+    }
+}

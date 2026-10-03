@@ -7,6 +7,15 @@ public sealed partial class Role : Entity
     public required string Name { get; set; }
     public string? Description { get; set; }
 
+    /// <summary>حاملو الدور يمكن تسكينهم كطلاب.</summary>
+    public bool CanEnroll { get; set; }
+
+    /// <summary>حاملو الدور يمكن إسنادهم كمعيدين.</summary>
+    public bool CanTeach { get; set; }
+
+    /// <summary>حاملو الدور يمكن تعيينهم قادة للطروحات.</summary>
+    public bool CanLead { get; set; }
+
     public ICollection<UserRole> UserRoles { get; set; } = [];
     public ICollection<RolePermission> RolePermissions { get; set; } = [];
 }

@@ -1,9 +1,9 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Academic;
-using Domain.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Lookup;
@@ -57,29 +57,18 @@ file static class Filter
         if (query.AcademicYearId.HasValue)
             q = q.Where(x => x.Term.AcademicYearId == query.AcademicYearId.Value);
 
-        if (userContext.Roles.Contains(Role.Names.LeadInstructor)
-            && !userContext.Roles.Contains(Role.Names.Admin))
-            q = q.Where(x => x.LeadInstructorId == userContext.UserId);
-
-        if (userContext.Roles.Contains(Role.Names.TA)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-            && !userContext.Roles.Contains(Role.Names.LeadInstructor))
+        // سكوب بالعلاقة: طروحات سكاشني فقط — بدون أسماء أدوار.
+        var related = context.RelatedSectionIds(userContext);
+        if (related is not null)
         {
             var myOfferings = context.Sections
-                .Where(x => x.Staff.Any(s => s.TA_UserId == userContext.UserId))
-                .Select(x => x.CourseOfferingId);
-            q = q.Where(x => myOfferings.Contains(x.Id));
-        }
-
-        if (userContext.Roles.Contains(Role.Names.Student)
-            && !userContext.Roles.Contains(Role.Names.Admin))
-        {
-            var myOfferings = context.SectionEnrollments
-                .Where(x => x.StudentId == userContext.UserId)
-                .Select(x => x.Section.CourseOfferingId);
+                .Where(s => related.Contains(s.Id))
+                .Select(s => s.CourseOfferingId);
             q = q.Where(x => myOfferings.Contains(x.Id));
         }
 
         return q;
     }
 }
+
+

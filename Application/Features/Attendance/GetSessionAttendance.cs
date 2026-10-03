@@ -1,7 +1,7 @@
 using Application.Authentication;
-using Application.Common.Authorization;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Attendance;
 using Domain.Modules.Sections;
@@ -26,8 +26,7 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
 
     public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
     {
-        var session = await SectionAccess.GetAccessibleSessionAsync(
-            context,
+        var session = await context.ActualSectionSessions.AccessibleSessionAsync(
             userContext,
             query.SessionId,
             ct

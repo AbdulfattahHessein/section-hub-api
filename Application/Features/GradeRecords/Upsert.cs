@@ -1,7 +1,7 @@
 using Application.Authentication;
-using Application.Common.Authorization;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Grading;
 using Domain.Modules.Identity;
@@ -53,8 +53,7 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
         Guid? sessionId = null;
         if (command.SessionId.HasValue)
         {
-            var session = await SectionAccess.GetAccessibleSessionAsync(
-                context,
+            var session = await context.ActualSectionSessions.AccessibleSessionAsync(
                 userContext,
                 command.SessionId.Value,
                 ct
@@ -63,28 +62,16 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
                 return User.Errors.Forbidden();
             sessionId = session.Id;
         }
-        else
-        {
-            // بدون جلسة: يجب أن يكون المنفذ مشرفا على الطرح (أدمن/أستاذ) أو معيدا في أحد سكاشنه.
-            if (!SectionAccess.IsAdmin(userContext))
-            {
-                var offeringSections = await context
-                    .Sections.Where(x => x.CourseOfferingId == item.CourseOfferingId)
-                    .Select(x => x.Id)
-                    .ToListAsync(ct);
-
-                var isLead = await context.CourseOfferings.AnyAsync(
-                    x => x.Id == item.CourseOfferingId && x.LeadInstructorId == userContext.UserId,
-                    ct
-                );
-                var isStaff = await context.SectionStaff.AnyAsync(
-                    x => offeringSections.Contains(x.SectionId) && x.TA_UserId == userContext.UserId,
-                    ct
-                );
-                if (!isLead && !isStaff)
-                    return User.Errors.Forbidden();
-            }
-        }
+        // بدون جلسة: تدريس/قيادة في الطرح — EXISTS واحد بدل 3 roundtrips.
+        else if (
+            !await context.Sections.CanAccessOfferingAsync(
+                context,
+                userContext,
+                item.CourseOfferingId,
+                ct
+            )
+        )
+            return User.Errors.Forbidden();
 
         var record = await context.StudentGradeRecords.SingleOrDefaultAsync(
             x => x.AssessmentItemId == item.Id && x.StudentId == command.StudentId,

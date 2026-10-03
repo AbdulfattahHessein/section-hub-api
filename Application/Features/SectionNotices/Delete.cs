@@ -23,10 +23,7 @@ public sealed class Delete(IAppDbContext context, IUserContext userContext)
         if (notice is null)
             return SectionNotice.Errors.NotFound(command.Id);
 
-        if (
-            notice.TA_Id != userContext.UserId
-            && !userContext.Roles.Contains(Role.Names.Admin)
-        )
+        if (notice.TA_Id != userContext.UserId && !userContext.IsAdmin)
             return User.Errors.Forbidden();
 
         context.SectionNotices.Remove(notice);
@@ -35,3 +32,4 @@ public sealed class Delete(IAppDbContext context, IUserContext userContext)
         return new BaseResponse(notice.Id);
     }
 }
+

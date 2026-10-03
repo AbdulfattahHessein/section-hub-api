@@ -658,6 +658,15 @@ namespace Database.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
 
+                    b.Property<bool>("CanEnroll")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanLead")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanTeach")
+                        .HasColumnType("bit");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 

@@ -1,8 +1,8 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
-using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,16 +35,13 @@ file static class Filter
         if (query.CourseOfferingId.HasValue)
             q = q.Where(x => x.CourseOfferingId == query.CourseOfferingId.Value);
 
-        if (userContext.Roles.Contains(Role.Names.TA)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-            && !userContext.Roles.Contains(Role.Names.LeadInstructor))
-            q = q.Where(x => x.Staff.Any(s => s.TA_UserId == userContext.UserId));
-
-        if (userContext.Roles.Contains(Role.Names.Student)
-            && !userContext.Roles.Contains(Role.Names.Admin))
-            q = q.Where(x => x.Staff.Any() && context.SectionEnrollments.Any(e =>
-                e.SectionId == x.Id && e.StudentId == userContext.UserId));
+        // سكوب بالعلاقة: سكاشن أنا فيها — بدون أسماء أدوار.
+        var scope = context.RelatedSectionIds(userContext);
+        if (scope is not null)
+            q = q.Where(x => scope.Contains(x.Id));
 
         return q;
     }
 }
+
+

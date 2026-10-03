@@ -52,7 +52,7 @@ public sealed class Create(IAppDbContext context)
         if (
             instructor is null
             || !instructor.IsActive
-            || !instructor.UserRoles.Any(x => x.Role.Name == Role.Names.LeadInstructor)
+            || !instructor.UserRoles.Any(x => x.Role.CanLead)
         )
             return CourseOffering.Errors.InvalidLeadInstructor();
 

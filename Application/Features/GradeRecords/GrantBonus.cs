@@ -1,7 +1,7 @@
 using Application.Authentication;
-using Application.Common.Authorization;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Grading;
 using Domain.Modules.Identity;
@@ -43,8 +43,7 @@ public sealed class GrantBonus(IAppDbContext context, IUserContext userContext)
         Guid? sessionId = null;
         if (command.SessionId.HasValue)
         {
-            var session = await SectionAccess.GetAccessibleSessionAsync(
-                context,
+            var session = await context.ActualSectionSessions.AccessibleSessionAsync(
                 userContext,
                 command.SessionId.Value,
                 ct
@@ -53,24 +52,15 @@ public sealed class GrantBonus(IAppDbContext context, IUserContext userContext)
                 return User.Errors.Forbidden();
             sessionId = session.Id;
         }
-        else if (!SectionAccess.IsAdmin(userContext))
-        {
-            var offeringSections = await context
-                .Sections.Where(x => x.CourseOfferingId == command.CourseOfferingId)
-                .Select(x => x.Id)
-                .ToListAsync(ct);
-
-            var isLead = await context.CourseOfferings.AnyAsync(
-                x => x.Id == command.CourseOfferingId && x.LeadInstructorId == userContext.UserId,
+        else if (
+            !await context.Sections.CanAccessOfferingAsync(
+                context,
+                userContext,
+                command.CourseOfferingId,
                 ct
-            );
-            var isStaff = await context.SectionStaff.AnyAsync(
-                x => offeringSections.Contains(x.SectionId) && x.TA_UserId == userContext.UserId,
-                ct
-            );
-            if (!isLead && !isStaff)
-                return User.Errors.Forbidden();
-        }
+            )
+        )
+            return User.Errors.Forbidden();
 
         var bonus = new StudentBonusRecord
         {

@@ -28,12 +28,6 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
             RuleFor(x => x.Password).NotEmpty().MinimumLength(8).MaximumLength(128);
             RuleFor(x => x.RoleName)
                 .NotEmpty()
-                .Must(r =>
-                    r == Role.Names.Admin
-                    || r == Role.Names.LeadInstructor
-                    || r == Role.Names.TA
-                    || r == Role.Names.Student
-                )
                 .WithMessage("الدور غير صالح.");
             RuleFor(x => x.UniversityCode).MaximumLength(50);
         }
@@ -46,20 +40,20 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
         if (await context.Users.AnyAsync(x => x.Email == email, ct))
             return User.Errors.EmailExists(email);
 
+        var role = await context.Roles.SingleOrDefaultAsync(x => x.Name == command.RoleName, ct);
+        if (role is null)
+            return Role.Errors.NotFoundByName(command.RoleName);
+
         string? code = command.UniversityCode?.Trim();
+        if (string.IsNullOrWhiteSpace(code) && role.CanEnroll)
+        {
+            return new ValidationError("User.UniversityCodeRequired", "الكود الجامعي إجباري للطالب.");
+        }
         if (!string.IsNullOrWhiteSpace(code))
         {
             if (await context.Users.AnyAsync(x => x.UniversityCode == code, ct))
                 return User.Errors.UniversityCodeExists(code);
         }
-        else if (command.RoleName == Role.Names.Student)
-        {
-            return new ValidationError("User.UniversityCodeRequired", "الكود الجامعي إجباري للطالب.");
-        }
-
-        var role = await context.Roles.SingleOrDefaultAsync(x => x.Name == command.RoleName, ct);
-        if (role is null)
-            return Role.Errors.NotFoundByName(command.RoleName);
 
         var user = new User
         {

@@ -1,8 +1,8 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
-using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
@@ -12,13 +12,15 @@ namespace Application.Features.ScheduleSlots;
 public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
 {
-    public sealed record Query(Guid? SectionId) : IResultRequest<List<Response>>;
+    public sealed record Query(Guid? SectionId, Guid? TermId) : IResultRequest<List<Response>>;
 
     public sealed record Response
     {
         public required Guid Id { get; init; }
         public required Guid SectionId { get; init; }
         public required string SectionNumber { get; init; }
+        public required string CourseCode { get; init; }
+        public required string CourseTitle { get; init; }
         public required Guid VenueId { get; init; }
         public required string VenueName { get; init; }
         public required DayOfWeek DayOfWeek { get; init; }
@@ -32,6 +34,8 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             Id = s.Id,
             SectionId = s.SectionId,
             SectionNumber = s.Section.SectionNumber,
+            CourseCode = s.Section.CourseOffering.Course.Code,
+            CourseTitle = s.Section.CourseOffering.Course.Title,
             VenueId = s.VenueId,
             VenueName = s.Venue.Name,
             DayOfWeek = s.DayOfWeek,
@@ -41,7 +45,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
 
     public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
         await context
-            .SectionScheduleSlots.ApplyFilters(query, userContext)
+            .SectionScheduleSlots.ApplyFilters(query, context, userContext)
             .OrderBy(x => x.DayOfWeek)
             .ThenBy(x => x.StartTime)
             .Select(Selector)
@@ -53,19 +57,22 @@ file static class Filter
     public static IQueryable<SectionScheduleSlot> ApplyFilters(
         this IQueryable<SectionScheduleSlot> slots,
         GetAll.Query q,
+        IAppDbContext context,
         IUserContext userContext
     )
     {
         if (q.SectionId.HasValue)
             slots = slots.Where(x => x.SectionId == q.SectionId.Value);
+        if (q.TermId.HasValue)
+            slots = slots.Where(x => x.Section.CourseOffering.TermId == q.TermId.Value);
 
-        if (
-            userContext.Roles.Contains(Role.Names.TA)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-            && !userContext.Roles.Contains(Role.Names.LeadInstructor)
-        )
-            slots = slots.Where(x => x.Section.Staff.Any(s => s.TA_UserId == userContext.UserId));
+        // سكوب بالعلاقة: سكاشن أنا فيها — بدون أسماء أدوار.
+        var scope = context.RelatedSectionIds(userContext);
+        if (scope is not null)
+            slots = slots.Where(x => scope.Contains(x.SectionId));
 
         return slots;
     }
 }
+
+

@@ -20,13 +20,8 @@ public sealed class Delete(IAppDbContext context)
         if (role is null)
             return Role.Errors.NotFound(command.Id);
 
-        if (
-            role.Name == Role.Names.Admin
-            || role.Name == Role.Names.LeadInstructor
-            || role.Name == Role.Names.TA
-            || role.Name == Role.Names.Student
-        )
-            return new ValidationError("Role.SystemRole", "لا يمكن حذف دور من أدوار النظام الأساسية.");
+        if (role.Name == Role.Names.Admin)
+            return new ValidationError("Role.SystemRole", "لا يمكن حذف دور مدير النظام.");
 
         if (role.UserRoles.Count != 0)
             return new ValidationError(

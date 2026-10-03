@@ -1,6 +1,7 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Attendance;
 using Domain.Modules.Identity;
@@ -16,7 +17,7 @@ namespace Application.Features.StudentProfiles;
 public sealed class GetProfile(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetProfile.Query, GetProfile.Response>
 {
-    public sealed record Query(Guid StudentId) : IResultRequest<Response>;
+    public sealed record Query(Guid StudentId, Guid? TermId) : IResultRequest<Response>;
 
     public sealed record StudentDto(Guid Id, string Name, string Email, string? UniversityCode, bool IsActive);
 
@@ -82,27 +83,23 @@ public sealed class GetProfile(IAppDbContext context, IUserContext userContext)
 
         var enrollments = await context
             .SectionEnrollments.Where(e => e.StudentId == query.StudentId)
+            .Where(e => !query.TermId.HasValue || e.Section.CourseOffering.TermId == query.TermId.Value)
             .Select(e => new
             {
                 e.SectionId,
                 e.Section.SectionNumber,
                 e.Section.CourseOffering.Course.Code,
                 e.Section.CourseOffering.Course.Title,
-                e.Section.CourseOffering.LeadInstructorId,
-                StaffIds = e.Section.Staff.Select(s => s.TA_UserId).ToList(),
             })
             .ToListAsync(ct);
 
-        var isAdmin = userContext.Roles.Contains(Role.Names.Admin);
+        var isAdmin = userContext.IsAdmin;
+
+        // مرئي: سكاشن الطالب المرتبطة بي (تدريس/قيادة/تسكين) — بدون أسماء أدوار.
+        var related = context.RelatedSectionIds(userContext);
 
         var visible = enrollments
-            .Where(e =>
-                isAdmin
-                || (userContext.Roles.Contains(Role.Names.LeadInstructor)
-                    && e.LeadInstructorId == userContext.UserId)
-                || (userContext.Roles.Contains(Role.Names.TA)
-                    && e.StaffIds.Contains(userContext.UserId))
-            )
+            .Where(e => isAdmin || (related != null && related.Contains(e.SectionId)))
             .ToList();
 
         if (enrollments.Count > 0 && visible.Count == 0)
@@ -200,3 +197,5 @@ public sealed class GetProfile(IAppDbContext context, IUserContext userContext)
     private static int Rate(int attended, int marked) =>
         marked == 0 ? 0 : (int)Math.Round(100.0 * attended / marked);
 }
+
+

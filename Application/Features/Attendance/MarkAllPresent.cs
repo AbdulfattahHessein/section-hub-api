@@ -1,7 +1,7 @@
 using Application.Authentication;
-using Application.Common.Authorization;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Attendance;
 using Microsoft.EntityFrameworkCore;
@@ -17,8 +17,7 @@ public sealed class MarkAllPresent(IAppDbContext context, IUserContext userConte
 
     public async Task<Result<Response>> Handle(Command command, CancellationToken ct = default)
     {
-        var session = await SectionAccess.GetAccessibleSessionAsync(
-            context,
+        var session = await context.ActualSectionSessions.AccessibleSessionAsync(
             userContext,
             command.SessionId,
             ct

@@ -54,15 +54,23 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
                 "الأسبوع الأكاديمي لا ينتمي لنفس طرح مقرر السكشن."
             );
 
-        // المعيد ينشر في سكاشنه فقط، ويجب أن يكون المعيد الأساسي في كل سكشن مستهدف.
-        if (userContext.Roles.Contains(Role.Names.TA))
+        // النشر في سكاشن أنا أساسي فيها — عدا الأدمن وليد الطرح. بدون أسماء أدوار.
+        if (!userContext.IsAdmin)
         {
-            var primaryCount = await context.SectionStaff.CountAsync(
-                x => sectionIds.Contains(x.SectionId) && x.TA_UserId == userContext.UserId && x.IsPrimary,
-                ct
-            );
-            if (primaryCount != sectionIds.Count)
-                return User.Errors.Forbidden();
+            var leadId = await context.CourseOfferings
+                .Where(o => o.Id == week.CourseOfferingId)
+                .Select(o => o.LeadInstructorId)
+                .SingleAsync(ct);
+
+            if (leadId != userContext.UserId)
+            {
+                var primaryCount = await context.SectionStaff.CountAsync(
+                    x => sectionIds.Contains(x.SectionId) && x.TA_UserId == userContext.UserId && x.IsPrimary,
+                    ct
+                );
+                if (primaryCount != sectionIds.Count)
+                    return User.Errors.Forbidden();
+            }
         }
 
         var content = command.Content.Trim();
@@ -84,3 +92,4 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
         return new Response(sections.Count);
     }
 }
+

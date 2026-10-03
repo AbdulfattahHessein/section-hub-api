@@ -15,6 +15,7 @@ public sealed class StudentProfilesController(IMediator mediator) : ApiControlle
     [HttpGet("{studentId:guid}")]
     public async Task<ActionResult<GetProfile.Response>> GetProfile(
         Guid studentId,
+        [FromQuery] Guid? termId,
         CancellationToken ct
-    ) => await HandleAsync(new GetProfile.Query(studentId), ct);
+    ) => await HandleAsync(new GetProfile.Query(studentId, termId), ct);
 }
