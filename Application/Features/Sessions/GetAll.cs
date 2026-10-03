@@ -50,16 +50,29 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             ChangeReason = s.ChangeReason,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
-    {
-        var sessions = context.ActualSectionSessions.AsQueryable();
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .ActualSectionSessions.ApplyFilters(query, userContext)
+            .OrderBy(x => x.Date)
+            .ThenBy(x => x.StartTime)
+            .Select(Selector)
+            .ToListAsync(ct);
+}
 
-        if (query.SectionId.HasValue)
-            sessions = sessions.Where(x => x.SectionId == query.SectionId.Value);
-        if (query.WeekNumber.HasValue)
-            sessions = sessions.Where(x => x.WeekNumber == query.WeekNumber.Value);
-        if (query.Status.HasValue)
-            sessions = sessions.Where(x => x.Status == query.Status.Value);
+file static class Filter
+{
+    public static IQueryable<ActualSectionSession> ApplyFilters(
+        this IQueryable<ActualSectionSession> sessions,
+        GetAll.Query q,
+        IUserContext userContext
+    )
+    {
+        if (q.SectionId.HasValue)
+            sessions = sessions.Where(x => x.SectionId == q.SectionId.Value);
+        if (q.WeekNumber.HasValue)
+            sessions = sessions.Where(x => x.WeekNumber == q.WeekNumber.Value);
+        if (q.Status.HasValue)
+            sessions = sessions.Where(x => x.Status == q.Status.Value);
 
         if (
             userContext.Roles.Contains(Role.Names.TA)
@@ -70,10 +83,6 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
                 x.Section.Staff.Any(s => s.TA_UserId == userContext.UserId)
             );
 
-        return await sessions
-            .OrderBy(x => x.Date)
-            .ThenBy(x => x.StartTime)
-            .Select(Selector)
-            .ToListAsync(ct);
+        return sessions;
     }
 }

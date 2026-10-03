@@ -38,15 +38,22 @@ public sealed class GetAll(IAppDbContext context)
             OfferingsCount = t.Offerings.Count,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .Terms.ApplyFilters(query)
+            .OrderBy(x => x.StartDate)
+            .Select(Selector)
+            .ToListAsync(ct);
+}
+
+file static class Filter
+{
+    public static IQueryable<Term> ApplyFilters(this IQueryable<Term> terms, GetAll.Query q)
     {
-        var terms = context.Terms.AsQueryable();
-
-        if (query.AcademicYearId.HasValue)
-            terms = terms.Where(x => x.AcademicYearId == query.AcademicYearId.Value);
-        if (query.TermType.HasValue)
-            terms = terms.Where(x => x.TermType == query.TermType.Value);
-
-        return await terms.OrderBy(x => x.StartDate).Select(Selector).ToListAsync(ct);
+        if (q.AcademicYearId.HasValue)
+            terms = terms.Where(x => x.AcademicYearId == q.AcademicYearId.Value);
+        if (q.TermType.HasValue)
+            terms = terms.Where(x => x.TermType == q.TermType.Value);
+        return terms;
     }
 }

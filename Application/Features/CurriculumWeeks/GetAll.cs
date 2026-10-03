@@ -51,15 +51,25 @@ public sealed class GetAll(IAppDbContext context)
                 .ToList(),
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .CurriculumWeeks.ApplyFilters(query)
+            .OrderBy(x => x.WeekNumber)
+            .Select(Selector)
+            .ToListAsync(ct);
+}
+
+file static class Filter
+{
+    public static IQueryable<CurriculumWeek> ApplyFilters(
+        this IQueryable<CurriculumWeek> weeks,
+        GetAll.Query q
+    )
     {
-        var weeks = context.CurriculumWeeks.AsQueryable();
-
-        if (query.CourseOfferingId.HasValue)
-            weeks = weeks.Where(x => x.CourseOfferingId == query.CourseOfferingId.Value);
-        if (query.IsPublished.HasValue)
-            weeks = weeks.Where(x => x.IsPublished == query.IsPublished.Value);
-
-        return await weeks.OrderBy(x => x.WeekNumber).Select(Selector).ToListAsync(ct);
+        if (q.CourseOfferingId.HasValue)
+            weeks = weeks.Where(x => x.CourseOfferingId == q.CourseOfferingId.Value);
+        if (q.IsPublished.HasValue)
+            weeks = weeks.Where(x => x.IsPublished == q.IsPublished.Value);
+        return weeks;
     }
 }

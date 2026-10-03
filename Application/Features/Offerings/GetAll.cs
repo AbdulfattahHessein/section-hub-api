@@ -42,20 +42,27 @@ public sealed class GetAll(IAppDbContext context)
             YearWorkMaxScore = o.YearWorkMaxScore,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
-    {
-        var offerings = context.CourseOfferings.AsQueryable();
-
-        if (query.TermId.HasValue)
-            offerings = offerings.Where(x => x.TermId == query.TermId.Value);
-        if (query.CourseId.HasValue)
-            offerings = offerings.Where(x => x.CourseId == query.CourseId.Value);
-        if (query.AcademicYearId.HasValue)
-            offerings = offerings.Where(x => x.Term.AcademicYearId == query.AcademicYearId.Value);
-
-        return await offerings
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .CourseOfferings.ApplyFilters(query)
             .OrderBy(x => x.Course.Code)
             .Select(Selector)
             .ToListAsync(ct);
+}
+
+file static class Filter
+{
+    public static IQueryable<CourseOffering> ApplyFilters(
+        this IQueryable<CourseOffering> offerings,
+        GetAll.Query q
+    )
+    {
+        if (q.TermId.HasValue)
+            offerings = offerings.Where(x => x.TermId == q.TermId.Value);
+        if (q.CourseId.HasValue)
+            offerings = offerings.Where(x => x.CourseId == q.CourseId.Value);
+        if (q.AcademicYearId.HasValue)
+            offerings = offerings.Where(x => x.Term.AcademicYearId == q.AcademicYearId.Value);
+        return offerings;
     }
 }

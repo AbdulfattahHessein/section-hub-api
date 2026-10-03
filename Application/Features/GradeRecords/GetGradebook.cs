@@ -4,6 +4,7 @@ using Application.Database;
 using Domain.Common;
 using Domain.Modules.Academic;
 using Domain.Modules.Identity;
+using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.GradeRecords;
@@ -48,19 +49,7 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
         )
             return User.Errors.Forbidden();
 
-        var enrollments = context.SectionEnrollments.Where(x =>
-            x.Section.CourseOfferingId == offering.Id
-        );
-
-        if (query.SectionId.HasValue)
-            enrollments = enrollments.Where(x => x.SectionId == query.SectionId.Value);
-
-        // الطالب يرى صفه فقط.
-        if (
-            userContext.Roles.Contains(Role.Names.Student)
-            && !userContext.Roles.Contains(Role.Names.Admin)
-        )
-            enrollments = enrollments.Where(x => x.StudentId == userContext.UserId);
+        var enrollments = context.SectionEnrollments.ApplyFilters(query, offering.Id, userContext);
 
         // المعيد يرى سكاشنه فقط.
         if (
@@ -76,7 +65,7 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
             if (query.SectionId.HasValue && !mySectionIds.Contains(query.SectionId.Value))
                 return User.Errors.Forbidden();
 
-            enrollments = enrollments.Where(x => mySectionIds.Contains(x.SectionId));
+            enrollments = enrollments.ApplyTaScope(mySectionIds);
         }
 
         var items = await context
@@ -131,4 +120,34 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
 
         return new Response(offering.YearWorkMaxScore, items, rows);
     }
+}
+
+file static class Filter
+{
+    public static IQueryable<SectionEnrollment> ApplyFilters(
+        this IQueryable<SectionEnrollment> enrollments,
+        GetGradebook.Query q,
+        Guid offeringId,
+        IUserContext userContext
+    )
+    {
+        enrollments = enrollments.Where(x => x.Section.CourseOfferingId == offeringId);
+
+        if (q.SectionId.HasValue)
+            enrollments = enrollments.Where(x => x.SectionId == q.SectionId.Value);
+
+        // الطالب يرى صفه فقط.
+        if (
+            userContext.Roles.Contains(Role.Names.Student)
+            && !userContext.Roles.Contains(Role.Names.Admin)
+        )
+            enrollments = enrollments.Where(x => x.StudentId == userContext.UserId);
+
+        return enrollments;
+    }
+
+    public static IQueryable<SectionEnrollment> ApplyTaScope(
+        this IQueryable<SectionEnrollment> enrollments,
+        List<Guid> sectionIds
+    ) => enrollments.Where(x => sectionIds.Contains(x.SectionId));
 }

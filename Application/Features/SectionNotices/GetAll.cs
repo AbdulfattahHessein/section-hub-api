@@ -40,15 +40,25 @@ public sealed class GetAll(IAppDbContext context)
             CreatedAt = n.CreatedAt,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .SectionNotices.ApplyFilters(query)
+            .OrderByDescending(x => x.CreatedAt)
+            .Select(Selector)
+            .ToListAsync(ct);
+}
+
+file static class Filter
+{
+    public static IQueryable<SectionNotice> ApplyFilters(
+        this IQueryable<SectionNotice> notices,
+        GetAll.Query q
+    )
     {
-        var notices = context.SectionNotices.AsQueryable();
-
-        if (query.SectionId.HasValue)
-            notices = notices.Where(x => x.SectionId == query.SectionId.Value);
-        if (query.CurriculumWeekId.HasValue)
-            notices = notices.Where(x => x.CurriculumWeekId == query.CurriculumWeekId.Value);
-
-        return await notices.OrderByDescending(x => x.CreatedAt).Select(Selector).ToListAsync(ct);
+        if (q.SectionId.HasValue)
+            notices = notices.Where(x => x.SectionId == q.SectionId.Value);
+        if (q.CurriculumWeekId.HasValue)
+            notices = notices.Where(x => x.CurriculumWeekId == q.CurriculumWeekId.Value);
+        return notices;
     }
 }

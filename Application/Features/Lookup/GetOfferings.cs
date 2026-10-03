@@ -12,8 +12,8 @@ namespace Application.Features.Lookup;
 /// Lightweight scoped options for dropdowns. Auth-only (no resource permission
 /// required) so TAs/students don't hit 403 on selects; row-level scoping applies.
 /// </summary>
-public sealed class Offerings(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<Offerings.Query, List<Offerings.Option>>
+public sealed class GetOfferings(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<GetOfferings.Query, List<GetOfferings.Option>>
 {
     public sealed record Query(Guid? TermId, Guid? AcademicYearId) : IResultRequest<List<Option>>;
 
@@ -27,10 +27,31 @@ public sealed class Offerings(IAppDbContext context, IUserContext userContext)
         string AcademicYearName
     );
 
-    public async Task<Result<List<Option>>> Handle(Query query, CancellationToken ct = default)
-    {
-        var q = context.CourseOfferings.AsQueryable();
+    public async Task<Result<List<Option>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .CourseOfferings.ApplyFilters(query, context, userContext)
+            .OrderBy(x => x.Course.Code)
+            .Select(x => new Option(
+                x.Id,
+                x.CourseId,
+                x.Course.Code,
+                x.Course.Title,
+                x.TermId,
+                x.Term.TermType,
+                x.Term.AcademicYear.Name
+            ))
+            .ToListAsync(ct);
+}
 
+file static class Filter
+{
+    public static IQueryable<CourseOffering> ApplyFilters(
+        this IQueryable<CourseOffering> q,
+        GetOfferings.Query query,
+        IAppDbContext context,
+        IUserContext userContext
+    )
+    {
         if (query.TermId.HasValue)
             q = q.Where(x => x.TermId == query.TermId.Value);
         if (query.AcademicYearId.HasValue)
@@ -59,17 +80,6 @@ public sealed class Offerings(IAppDbContext context, IUserContext userContext)
             q = q.Where(x => myOfferings.Contains(x.Id));
         }
 
-        return await q
-            .OrderBy(x => x.Course.Code)
-            .Select(x => new Option(
-                x.Id,
-                x.CourseId,
-                x.Course.Code,
-                x.Course.Title,
-                x.TermId,
-                x.Term.TermType,
-                x.Term.AcademicYear.Name
-            ))
-            .ToListAsync(ct);
+        return q;
     }
 }

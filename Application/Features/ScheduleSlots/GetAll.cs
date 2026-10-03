@@ -39,12 +39,25 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             EndTime = s.EndTime,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
-    {
-        var slots = context.SectionScheduleSlots.AsQueryable();
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .SectionScheduleSlots.ApplyFilters(query, userContext)
+            .OrderBy(x => x.DayOfWeek)
+            .ThenBy(x => x.StartTime)
+            .Select(Selector)
+            .ToListAsync(ct);
+}
 
-        if (query.SectionId.HasValue)
-            slots = slots.Where(x => x.SectionId == query.SectionId.Value);
+file static class Filter
+{
+    public static IQueryable<SectionScheduleSlot> ApplyFilters(
+        this IQueryable<SectionScheduleSlot> slots,
+        GetAll.Query q,
+        IUserContext userContext
+    )
+    {
+        if (q.SectionId.HasValue)
+            slots = slots.Where(x => x.SectionId == q.SectionId.Value);
 
         if (
             userContext.Roles.Contains(Role.Names.TA)
@@ -53,10 +66,6 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         )
             slots = slots.Where(x => x.Section.Staff.Any(s => s.TA_UserId == userContext.UserId));
 
-        return await slots
-            .OrderBy(x => x.DayOfWeek)
-            .ThenBy(x => x.StartTime)
-            .Select(Selector)
-            .ToListAsync(ct);
+        return slots;
     }
 }

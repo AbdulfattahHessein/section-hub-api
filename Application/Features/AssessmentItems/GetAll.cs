@@ -35,13 +35,23 @@ public sealed class GetAll(IAppDbContext context)
             MaxScore = a.MaxScore,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .AssessmentItems.ApplyFilters(query)
+            .OrderBy(x => x.Title)
+            .Select(Selector)
+            .ToListAsync(ct);
+}
+
+file static class Filter
+{
+    public static IQueryable<AssessmentItem> ApplyFilters(
+        this IQueryable<AssessmentItem> items,
+        GetAll.Query q
+    )
     {
-        var items = context.AssessmentItems.AsQueryable();
-
-        if (query.CourseOfferingId.HasValue)
-            items = items.Where(x => x.CourseOfferingId == query.CourseOfferingId.Value);
-
-        return await items.OrderBy(x => x.Title).Select(Selector).ToListAsync(ct);
+        if (q.CourseOfferingId.HasValue)
+            items = items.Where(x => x.CourseOfferingId == q.CourseOfferingId.Value);
+        return items;
     }
 }

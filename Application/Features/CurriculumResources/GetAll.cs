@@ -35,15 +35,25 @@ public sealed class GetAll(IAppDbContext context)
             TargetAudience = r.TargetAudience,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .CurriculumResources.ApplyFilters(query)
+            .OrderBy(x => x.Title)
+            .Select(Selector)
+            .ToListAsync(ct);
+}
+
+file static class Filter
+{
+    public static IQueryable<CurriculumResource> ApplyFilters(
+        this IQueryable<CurriculumResource> resources,
+        GetAll.Query q
+    )
     {
-        var resources = context.CurriculumResources.AsQueryable();
-
-        if (query.CurriculumWeekId.HasValue)
-            resources = resources.Where(x => x.CurriculumWeekId == query.CurriculumWeekId.Value);
-        if (query.TargetAudience.HasValue)
-            resources = resources.Where(x => x.TargetAudience == query.TargetAudience.Value);
-
-        return await resources.OrderBy(x => x.Title).Select(Selector).ToListAsync(ct);
+        if (q.CurriculumWeekId.HasValue)
+            resources = resources.Where(x => x.CurriculumWeekId == q.CurriculumWeekId.Value);
+        if (q.TargetAudience.HasValue)
+            resources = resources.Where(x => x.TargetAudience == q.TargetAudience.Value);
+        return resources;
     }
 }

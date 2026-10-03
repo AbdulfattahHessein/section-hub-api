@@ -31,13 +31,23 @@ public sealed class GetAll(IAppDbContext context)
             Scope = e.Scope,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .AcademicCalendarExceptions.ApplyFilters(query)
+            .OrderBy(x => x.Date)
+            .Select(Selector)
+            .ToListAsync(ct);
+}
+
+file static class Filter
+{
+    public static IQueryable<AcademicCalendarException> ApplyFilters(
+        this IQueryable<AcademicCalendarException> exceptions,
+        GetAll.Query q
+    )
     {
-        var exceptions = context.AcademicCalendarExceptions.AsQueryable();
-
-        if (query.TermId.HasValue)
-            exceptions = exceptions.Where(x => x.TermId == query.TermId.Value);
-
-        return await exceptions.OrderBy(x => x.Date).Select(Selector).ToListAsync(ct);
+        if (q.TermId.HasValue)
+            exceptions = exceptions.Where(x => x.TermId == q.TermId.Value);
+        return exceptions;
     }
 }

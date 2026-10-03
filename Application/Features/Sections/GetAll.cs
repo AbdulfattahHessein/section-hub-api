@@ -50,12 +50,24 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             ScheduleSlotsCount = s.ScheduleSlots.Count,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
-    {
-        var sections = context.Sections.AsQueryable();
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+        await context
+            .Sections.ApplyFilters(query, userContext)
+            .OrderBy(x => x.SectionNumber)
+            .Select(Selector)
+            .ToListAsync(ct);
+}
 
-        if (query.CourseOfferingId.HasValue)
-            sections = sections.Where(x => x.CourseOfferingId == query.CourseOfferingId.Value);
+file static class Filter
+{
+    public static IQueryable<Section> ApplyFilters(
+        this IQueryable<Section> sections,
+        GetAll.Query q,
+        IUserContext userContext
+    )
+    {
+        if (q.CourseOfferingId.HasValue)
+            sections = sections.Where(x => x.CourseOfferingId == q.CourseOfferingId.Value);
 
         // المعيد يرى سكاشنه فقط.
         if (
@@ -65,9 +77,6 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         )
             sections = sections.Where(x => x.Staff.Any(s => s.TA_UserId == userContext.UserId));
 
-        return await sections
-            .OrderBy(x => x.SectionNumber)
-            .Select(Selector)
-            .ToListAsync(ct);
+        return sections;
     }
 }
