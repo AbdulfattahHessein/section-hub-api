@@ -27,7 +27,10 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
         {
             RuleFor(x => x.AssessmentItemId).NotEmpty();
             RuleFor(x => x.StudentId).NotEmpty();
-            RuleFor(x => x.Score).GreaterThanOrEqualTo(0);
+            RuleFor(x => x.Score)
+                .GreaterThanOrEqualTo(0)
+                .Must(s => s % 0.5m == 0)
+                .WithMessage("الدرجة يجب أن تكون من مضاعفات 0.5 (مثال: 1، 1.5، 2).");
             RuleFor(x => x.Notes).MaximumLength(500);
         }
     }

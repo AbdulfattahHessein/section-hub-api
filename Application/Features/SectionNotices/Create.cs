@@ -11,30 +11,25 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.SectionNotices;
 
 public sealed class Create(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<Create.Command, BaseResponse>
+    : IResultRequestHandler<Create.Command, Create.Response>
 {
-    public sealed record Command(Guid SectionId, Guid CurriculumWeekId, string Content)
-        : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid CurriculumWeekId, IReadOnlyList<Guid> SectionIds, string Content)
+        : IResultRequest<Response>;
+
+    public sealed record Response(int CreatedCount);
 
     public sealed class Validator : AbstractValidator<Command>
     {
         public Validator()
         {
-            RuleFor(x => x.SectionId).NotEmpty();
             RuleFor(x => x.CurriculumWeekId).NotEmpty();
+            RuleFor(x => x.SectionIds).NotEmpty().WithMessage("يجب تحديد سكشن واحد على الأقل.");
             RuleFor(x => x.Content).NotEmpty().MaximumLength(2000);
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result<Response>> Handle(Command command, CancellationToken ct = default)
     {
-        var section = await context.Sections.SingleOrDefaultAsync(
-            x => x.Id == command.SectionId,
-            ct
-        );
-        if (section is null)
-            return Section.Errors.NotFound(command.SectionId);
-
         var week = await context.CurriculumWeeks.SingleOrDefaultAsync(
             x => x.Id == command.CurriculumWeekId,
             ct
@@ -42,34 +37,50 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
         if (week is null)
             return CurriculumWeek.Errors.NotFound(command.CurriculumWeekId);
 
-        if (week.CourseOfferingId != section.CourseOfferingId)
+        var sectionIds = command.SectionIds.Distinct().ToList();
+        var sections = await context
+            .Sections.Where(x => sectionIds.Contains(x.Id))
+            .ToListAsync(ct);
+
+        if (sections.Count != sectionIds.Count)
+        {
+            var found = sections.Select(x => x.Id).ToHashSet();
+            return Section.Errors.NotFound(sectionIds.First(id => !found.Contains(id)));
+        }
+
+        if (sections.Any(x => x.CourseOfferingId != week.CourseOfferingId))
             return new ValidationError(
                 "SectionNotice.WeekMismatch",
                 "الأسبوع الأكاديمي لا ينتمي لنفس طرح مقرر السكشن."
             );
 
-        // المعيد ينشر في سكشنه فقط، ويجب أن يكون المعيد الأساسي.
+        // المعيد ينشر في سكاشنه فقط، ويجب أن يكون المعيد الأساسي في كل سكشن مستهدف.
         if (userContext.Roles.Contains(Role.Names.TA))
         {
-            var isPrimary = await context.SectionStaff.AnyAsync(
-                x => x.SectionId == command.SectionId && x.TA_UserId == userContext.UserId && x.IsPrimary,
+            var primaryCount = await context.SectionStaff.CountAsync(
+                x => sectionIds.Contains(x.SectionId) && x.TA_UserId == userContext.UserId && x.IsPrimary,
                 ct
             );
-            if (!isPrimary)
+            if (primaryCount != sectionIds.Count)
                 return User.Errors.Forbidden();
         }
 
-        var notice = new SectionNotice
+        var content = command.Content.Trim();
+        foreach (var section in sections)
         {
-            SectionId = section.Id,
-            CurriculumWeekId = week.Id,
-            TA_Id = userContext.UserId,
-            Content = command.Content.Trim(),
-        };
+            context.SectionNotices.Add(
+                new SectionNotice
+                {
+                    SectionId = section.Id,
+                    CurriculumWeekId = week.Id,
+                    TA_Id = userContext.UserId,
+                    Content = content,
+                }
+            );
+        }
 
-        context.SectionNotices.Add(notice);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(notice.Id);
+        return new Response(sections.Count);
     }
 }

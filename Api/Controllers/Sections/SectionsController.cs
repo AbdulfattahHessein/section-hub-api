@@ -55,4 +55,12 @@ public sealed class SectionsController(IMediator mediator) : ApiController(media
     [HttpDelete("{id:guid}/staff/{taId:guid}")]
     public async Task<ActionResult<BaseResponse>> RemoveTA(Guid id, Guid taId, CancellationToken ct) =>
         await HandleAsync(new RemoveTA.Command(id, taId), ct);
+
+    [HasPermission(Permissions.Sections.Update)]
+    [HttpPut("{id:guid}/staff/primary")]
+    public async Task<ActionResult<BaseResponse>> SetPrimary(
+        Guid id,
+        SetPrimary.Command command,
+        CancellationToken ct
+    ) => await HandleAsync(command with { SectionId = id }, ct);
 }

@@ -25,7 +25,7 @@ public sealed class SectionNoticesController(IMediator mediator) : ApiController
 
     [HasPermission(Permissions.SectionNotices.Create)]
     [HttpPost]
-    public async Task<ActionResult<BaseResponse>> CreateNotice(
+    public async Task<ActionResult<Create.Response>> CreateNotice(
         Create.Command command,
         CancellationToken ct
     ) => await HandleAsync(command, ct);

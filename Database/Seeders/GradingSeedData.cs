@@ -88,7 +88,9 @@ internal static class GradingSeedData
                 if (exists)
                     continue;
 
-                var score = Math.Round((decimal)(rnd.NextDouble() * (double)max), 1);
+                // Half-step scores only (0.5 increments).
+                var steps = (int)(max * 2);
+                var score = Math.Round(rnd.Next(0, steps + 1) * 0.5m, 1);
                 await context.StudentGradeRecords.AddAsync(
                     new StudentGradeRecord
                     {

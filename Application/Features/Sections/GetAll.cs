@@ -16,14 +16,18 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
 
     public sealed record StaffDto(Guid TA_UserId, string TA_Name, bool IsPrimary);
 
+    public sealed record SlotDto(Guid VenueId, string VenueName, DayOfWeek DayOfWeek, TimeOnly StartTime, TimeOnly EndTime);
+
     public sealed record Response
     {
         public required Guid Id { get; init; }
         public required Guid CourseOfferingId { get; init; }
         public required string CourseCode { get; init; }
+        public required string CourseTitle { get; init; }
         public required string SectionNumber { get; init; }
         public required int MaxCapacity { get; init; }
         public List<StaffDto> Staff { get; init; } = [];
+        public List<SlotDto> Slots { get; init; } = [];
         public int ScheduleSlotsCount { get; init; }
     };
 
@@ -33,9 +37,15 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             Id = s.Id,
             CourseOfferingId = s.CourseOfferingId,
             CourseCode = s.CourseOffering.Course.Code,
+            CourseTitle = s.CourseOffering.Course.Title,
             SectionNumber = s.SectionNumber,
             MaxCapacity = s.MaxCapacity,
             Staff = s.Staff.Select(st => new StaffDto(st.TA_UserId, st.TA.Name, st.IsPrimary))
+                .ToList(),
+            Slots = s.ScheduleSlots
+                .OrderBy(sl => sl.DayOfWeek)
+                .ThenBy(sl => sl.StartTime)
+                .Select(sl => new SlotDto(sl.VenueId, sl.Venue.Name, sl.DayOfWeek, sl.StartTime, sl.EndTime))
                 .ToList(),
             ScheduleSlotsCount = s.ScheduleSlots.Count,
         };
