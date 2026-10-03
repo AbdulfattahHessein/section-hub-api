@@ -15,12 +15,13 @@ namespace Application.Features.Lookup;
 public sealed class Offerings(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Offerings.Query, List<Offerings.Option>>
 {
-    public sealed record Query : IResultRequest<List<Option>>;
+    public sealed record Query(Guid? TermId, Guid? AcademicYearId) : IResultRequest<List<Option>>;
 
     public sealed record Option(
         Guid Id,
         Guid CourseId,
         string CourseCode,
+        string CourseTitle,
         Guid TermId,
         TermType TermType,
         string AcademicYearName
@@ -29,6 +30,11 @@ public sealed class Offerings(IAppDbContext context, IUserContext userContext)
     public async Task<Result<List<Option>>> Handle(Query query, CancellationToken ct = default)
     {
         var q = context.CourseOfferings.AsQueryable();
+
+        if (query.TermId.HasValue)
+            q = q.Where(x => x.TermId == query.TermId.Value);
+        if (query.AcademicYearId.HasValue)
+            q = q.Where(x => x.Term.AcademicYearId == query.AcademicYearId.Value);
 
         if (userContext.Roles.Contains(Role.Names.LeadInstructor)
             && !userContext.Roles.Contains(Role.Names.Admin))
@@ -59,6 +65,7 @@ public sealed class Offerings(IAppDbContext context, IUserContext userContext)
                 x.Id,
                 x.CourseId,
                 x.Course.Code,
+                x.Course.Title,
                 x.TermId,
                 x.Term.TermType,
                 x.Term.AcademicYear.Name

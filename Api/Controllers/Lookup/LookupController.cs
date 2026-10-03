@@ -13,8 +13,11 @@ namespace Api.Controllers.Lookup;
 public sealed class LookupController(IMediator mediator) : ApiController(mediator)
 {
     [HttpGet("offerings")]
-    public async Task<ActionResult<List<LookupFeatures.Offerings.Option>>> Offerings(CancellationToken ct) =>
-        await HandleAsync(new LookupFeatures.Offerings.Query(), ct);
+    public async Task<ActionResult<List<LookupFeatures.Offerings.Option>>> Offerings(
+        [FromQuery] Guid? termId,
+        [FromQuery] Guid? academicYearId,
+        CancellationToken ct
+    ) => await HandleAsync(new LookupFeatures.Offerings.Query(termId, academicYearId), ct);
 
     [HttpGet("sections")]
     public async Task<ActionResult<List<LookupFeatures.Sections.Option>>> Sections(
