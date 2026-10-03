@@ -179,6 +179,11 @@ public sealed partial class Permission
             public const string Update = "bonus:update";
             public const string Delete = "bonus:delete";
         }
+
+        public static class StudentProfiles
+        {
+            public const string View = "student-profiles:view";
+        }
     }
 
     public static class Errors

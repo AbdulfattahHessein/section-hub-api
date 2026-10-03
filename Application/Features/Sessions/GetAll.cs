@@ -20,6 +20,8 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         public required Guid Id { get; init; }
         public required Guid SectionId { get; init; }
         public required string SectionNumber { get; init; }
+        public required string CourseCode { get; init; }
+        public required string CourseTitle { get; init; }
         public required int WeekNumber { get; init; }
         public required Guid VenueId { get; init; }
         public required string VenueName { get; init; }
@@ -38,6 +40,8 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             Id = s.Id,
             SectionId = s.SectionId,
             SectionNumber = s.Section.SectionNumber,
+            CourseCode = s.Section.CourseOffering.Course.Code,
+            CourseTitle = s.Section.CourseOffering.Course.Title,
             WeekNumber = s.WeekNumber,
             VenueId = s.VenueId,
             VenueName = s.Venue.Name,
@@ -52,7 +56,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
 
     public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
         await context
-            .ActualSectionSessions.ApplyFilters(query, userContext)
+            .ActualSectionSessions.ApplyFilters(query, context, userContext)
             .OrderBy(x => x.Date)
             .ThenBy(x => x.StartTime)
             .Select(Selector)
@@ -64,6 +68,7 @@ file static class Filter
     public static IQueryable<ActualSectionSession> ApplyFilters(
         this IQueryable<ActualSectionSession> sessions,
         GetAll.Query q,
+        IAppDbContext context,
         IUserContext userContext
     )
     {
@@ -82,6 +87,18 @@ file static class Filter
             sessions = sessions.Where(x =>
                 x.Section.Staff.Any(s => s.TA_UserId == userContext.UserId)
             );
+
+        // الطالب يرى جلسات سكاشنه المسكن فيها فقط.
+        if (
+            userContext.Roles.Contains(Role.Names.Student)
+            && !userContext.Roles.Contains(Role.Names.Admin)
+        )
+        {
+            var mySections = context.SectionEnrollments
+                .Where(e => e.StudentId == userContext.UserId)
+                .Select(e => e.SectionId);
+            sessions = sessions.Where(x => mySections.Contains(x.SectionId));
+        }
 
         return sessions;
     }

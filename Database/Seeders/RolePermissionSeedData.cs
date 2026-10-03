@@ -40,6 +40,7 @@ internal static class RolePermissionSeedData
         Bonus.Create,
         Bonus.View,
         Bonus.Delete,
+        StudentProfiles.View,
         Notifications.View,
         Notifications.Update,
     };
@@ -69,12 +70,14 @@ internal static class RolePermissionSeedData
         Bonus.Create,
         Bonus.View,
         Bonus.Delete,
+        StudentProfiles.View,
         Notifications.View,
         Notifications.Update,
     };
 
     private static readonly IReadOnlyList<string> Student = new[]
     {
+        Sessions.View,
         CurriculumWeeks.View,
         CurriculumResources.View,
         SectionNotices.View,

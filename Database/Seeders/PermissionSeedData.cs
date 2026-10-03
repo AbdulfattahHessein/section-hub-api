@@ -30,6 +30,7 @@ internal static class PermissionSeedData
         ["assessment-items"] = "بنود التقييم",
         ["grade-records"] = "الدرجات",
         ["bonus"] = "البونص",
+        ["student-profiles"] = "ملفات الطلاب",
     };
 
     private static readonly Dictionary<string, string> ActionAr = new()
