@@ -9,15 +9,17 @@ namespace Application.Features.Lookup;
 public sealed class GetPeople(IAppDbContext context)
     : IResultRequestHandler<GetPeople.Query, List<GetPeople.Option>>
 {
-    public sealed record Query(string RoleName, string? SearchTerm) : IResultRequest<List<Option>>;
+    public sealed record Query(
+        bool? CanEnroll,
+        bool? CanTeach,
+        bool? CanLead,
+        string? SearchTerm
+    ) : IResultRequest<List<Option>>;
 
     public sealed record Option(Guid Id, string Name, string Email, string? UniversityCode);
 
     public async Task<Result<List<Option>>> Handle(Query query, CancellationToken ct = default)
     {
-        if (!await context.Roles.AnyAsync(x => x.Name == query.RoleName, ct))
-            return Role.Errors.NotFoundByName(query.RoleName);
-
         return await context
             .Users.ApplyFilters(query)
             .OrderBy(x => x.Name)
@@ -31,7 +33,16 @@ file static class Filter
 {
     public static IQueryable<User> ApplyFilters(this IQueryable<User> q, GetPeople.Query query)
     {
-        q = q.Where(x => x.IsActive && x.UserRoles.Any(r => r.Role.Name == query.RoleName));
+        q = q.Where(x => x.IsActive);
+
+        if (query.CanEnroll == true)
+            q = q.Where(x => x.UserRoles.Any(r => r.Role.CanEnroll));
+
+        if (query.CanTeach == true)
+            q = q.Where(x => x.UserRoles.Any(r => r.Role.CanTeach));
+
+        if (query.CanLead == true)
+            q = q.Where(x => x.UserRoles.Any(r => r.Role.CanLead));
 
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
         {

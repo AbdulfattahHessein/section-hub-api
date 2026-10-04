@@ -49,8 +49,10 @@ public sealed class LookupController(IMediator mediator) : ApiController(mediato
 
     [HttpGet("people")]
     public async Task<ActionResult<List<GetPeople.Option>>> People(
-        [FromQuery] string roleName,
+        [FromQuery] bool? canEnroll,
+        [FromQuery] bool? canTeach,
+        [FromQuery] bool? canLead,
         [FromQuery] string? searchTerm,
         CancellationToken ct
-    ) => await HandleAsync(new GetPeople.Query(roleName, searchTerm), ct);
+    ) => await HandleAsync(new GetPeople.Query(canEnroll, canTeach, canLead, searchTerm), ct);
 }

@@ -8,7 +8,10 @@ internal static class RoleSeedData
 {
     private static readonly (string Name, string Description, bool CanEnroll, bool CanTeach, bool CanLead)[] Defaults =
     [
-        (Role.Names.Admin, "مدير النظام / المنسق", true, true, true),
+        // Admin is pure administration (all permissions, no operational
+        // capabilities): it must not appear in student/TA/instructor picklists.
+        // A human who also teaches holds an extra teaching role instead.
+        (Role.Names.Admin, "مدير النظام / المنسق", false, false, false),
         (Role.Names.LeadInstructor, "أستاذ المقرر", false, false, true),
         (Role.Names.TA, "المعيد", false, true, false),
         (Role.Names.Student, "الطالب", true, false, false),
