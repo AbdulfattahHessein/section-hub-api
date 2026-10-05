@@ -31,7 +31,6 @@ public interface IAppDbContext : IDisposable
     DbSet<SectionStaff> SectionStaff { get; }
     DbSet<SectionScheduleSlot> SectionScheduleSlots { get; }
     DbSet<ActualSectionSession> ActualSectionSessions { get; }
-    DbSet<AcademicCalendarException> AcademicCalendarExceptions { get; }
     DbSet<CurriculumWeek> CurriculumWeeks { get; }
     DbSet<CurriculumResource> CurriculumResources { get; }
     DbSet<SectionNotice> SectionNotices { get; }

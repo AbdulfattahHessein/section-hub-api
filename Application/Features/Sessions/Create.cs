@@ -49,8 +49,7 @@ public sealed class Create(IAppDbContext context)
                 x =>
                     x.SectionId == command.SectionId
                     && x.WeekNumber == command.WeekNumber
-                    && x.Status != SessionStatus.Cancelled
-                    && x.Status != SessionStatus.CancelledDueToHoliday,
+                    && x.Status != SessionStatus.Cancelled,
                 ct
             )
         )

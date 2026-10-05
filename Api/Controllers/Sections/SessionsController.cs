@@ -52,4 +52,9 @@ public sealed class SessionsController(IMediator mediator) : ApiController(media
         Substitute.Command command,
         CancellationToken ct
     ) => await HandleAsync(command with { Id = id }, ct);
+
+    [HasPermission(Permissions.Sessions.Delete)]
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult<BaseResponse>> DeleteSession(Guid id, CancellationToken ct) =>
+        await HandleAsync(new Delete.Command(id), ct);
 }

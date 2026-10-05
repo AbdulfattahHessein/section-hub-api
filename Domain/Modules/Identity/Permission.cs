@@ -93,6 +93,11 @@ public sealed partial class Permission
             public const string Delete = "sections:delete";
         }
 
+        public static class TeachingLoad
+        {
+            public const string View = "teaching-load:view";
+        }
+
         public static class ScheduleSlots
         {
             public const string Create = "schedule-slots:create";
@@ -107,14 +112,6 @@ public sealed partial class Permission
             public const string View = "sessions:view";
             public const string Update = "sessions:update";
             public const string Delete = "sessions:delete";
-        }
-
-        public static class CalendarExceptions
-        {
-            public const string Create = "calendar-exceptions:create";
-            public const string View = "calendar-exceptions:view";
-            public const string Update = "calendar-exceptions:update";
-            public const string Delete = "calendar-exceptions:delete";
         }
 
         public static class CurriculumWeeks

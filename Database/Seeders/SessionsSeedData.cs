@@ -45,8 +45,7 @@ internal static class SessionsSeedData
             var sessionExists = await context.ActualSectionSessions.AnyAsync(
                 x => x.SectionId == section.Id
                     && x.WeekNumber == 1
-                    && x.Status != SessionStatus.Cancelled
-                    && x.Status != SessionStatus.CancelledDueToHoliday,
+                    && x.Status != SessionStatus.Cancelled,
                 cancellationToken
             );
 

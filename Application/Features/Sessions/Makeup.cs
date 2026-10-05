@@ -60,8 +60,7 @@ public sealed class Makeup(IAppDbContext context)
                     && x.Date == command.Date
                     && x.StartTime < command.EndTime
                     && command.StartTime < x.EndTime
-                    && x.Status != SessionStatus.Cancelled
-                    && x.Status != SessionStatus.CancelledDueToHoliday,
+                    && x.Status != SessionStatus.Cancelled,
                 ct
             )
         )

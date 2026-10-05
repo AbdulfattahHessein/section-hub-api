@@ -9,7 +9,6 @@ public enum SessionStatus
     Scheduled = 1,
     Rescheduled = 2,
     Cancelled = 3,
-    CancelledDueToHoliday = 4,
     Makeup = 5,
     Completed = 6,
 }

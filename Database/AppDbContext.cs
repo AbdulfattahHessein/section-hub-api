@@ -35,7 +35,6 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SectionStaff> SectionStaff { get; set; }
     public DbSet<SectionScheduleSlot> SectionScheduleSlots { get; set; }
     public DbSet<ActualSectionSession> ActualSectionSessions { get; set; }
-    public DbSet<AcademicCalendarException> AcademicCalendarExceptions { get; set; }
     public DbSet<CurriculumWeek> CurriculumWeeks { get; set; }
     public DbSet<CurriculumResource> CurriculumResources { get; set; }
     public DbSet<SectionNotice> SectionNotices { get; set; }
