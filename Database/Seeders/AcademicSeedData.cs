@@ -6,7 +6,7 @@ namespace Database.Seeders;
 
 /// <summary>
 /// Demo academic structure: year 2026/2027 (active), Fall 2026 (current) +
-/// Spring 2027 terms, CS211/CS351 courses, Fall offerings.
+/// Spring 2027 terms, 6 CS courses with Fall offerings spread over 3 leads.
 /// Idempotent: skips whatever already exists (by natural keys).
 /// </summary>
 internal static class AcademicSeedData
@@ -15,6 +15,16 @@ internal static class AcademicSeedData
     public const string CourseCode1 = "CS211";
     public const string CourseCode2 = "CS351";
     public const string LeadEmail = "lead@sectionhub.local";
+
+    private static readonly (string Code, string Title, string Department, int Level, string LeadEmail)[] Courses =
+    [
+        ("CS101", "Introduction to Computing", "CS", 1, "lead2@sectionhub.local"),
+        (CourseCode1, "Data Structures", "CS", 2, LeadEmail),
+        ("CS251", "Databases", "CS", 2, "lead3@sectionhub.local"),
+        ("CS301", "Algorithms", "CS", 3, LeadEmail),
+        (CourseCode2, "Operating Systems", "CS", 3, "lead2@sectionhub.local"),
+        ("CS401", "Computer Networks", "CS", 4, "lead3@sectionhub.local"),
+    ];
 
     public static async Task SeedAsync(
         IAppDbContext context,
@@ -84,46 +94,32 @@ internal static class AcademicSeedData
             await context.SaveChangesAsync(cancellationToken);
         }
 
-        var course1 = await context.Courses.SingleOrDefaultAsync(
-            x => x.Code == CourseCode1,
-            cancellationToken
-        );
-        if (course1 is null)
+        foreach (var (code, title, department, level, leadEmail) in Courses)
         {
-            course1 = new Course
+            var course = await context.Courses.SingleOrDefaultAsync(
+                x => x.Code == code,
+                cancellationToken
+            );
+            if (course is null)
             {
-                Code = CourseCode1,
-                Title = "Data Structures",
-                Department = "CS",
-                AcademicLevel = 2,
-            };
-            await context.Courses.AddAsync(course1, cancellationToken);
-            await context.SaveChangesAsync(cancellationToken);
-        }
+                course = new Course
+                {
+                    Code = code,
+                    Title = title,
+                    Department = department,
+                    AcademicLevel = level,
+                };
+                await context.Courses.AddAsync(course, cancellationToken);
+                await context.SaveChangesAsync(cancellationToken);
+            }
 
-        var course2 = await context.Courses.SingleOrDefaultAsync(
-            x => x.Code == CourseCode2,
-            cancellationToken
-        );
-        if (course2 is null)
-        {
-            course2 = new Course
-            {
-                Code = CourseCode2,
-                Title = "Operating Systems",
-                Department = "CS",
-                AcademicLevel = 3,
-            };
-            await context.Courses.AddAsync(course2, cancellationToken);
-            await context.SaveChangesAsync(cancellationToken);
-        }
+            var lead = await context.Users.SingleOrDefaultAsync(
+                x => x.Email == leadEmail,
+                cancellationToken
+            );
+            if (lead is null)
+                continue; // Demo users seed runs before this; skip offering without its lead.
 
-        var lead = await context.Users.SingleOrDefaultAsync(x => x.Email == LeadEmail, cancellationToken);
-        if (lead is null)
-            return; // Demo users seed runs before this; without a lead we cannot offer courses.
-
-        foreach (var course in new[] { course1, course2 })
-        {
             var exists = await context.CourseOfferings.AnyAsync(
                 x => x.CourseId == course.Id && x.TermId == fall.Id,
                 cancellationToken

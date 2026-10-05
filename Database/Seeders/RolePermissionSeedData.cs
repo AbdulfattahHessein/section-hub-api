@@ -13,6 +13,7 @@ internal static class RolePermissionSeedData
         Terms.View,
         Courses.View,
         Offerings.View,
+        Offerings.UpdateScore,
         Venues.View,
         Sections.View,
         ScheduleSlots.View,

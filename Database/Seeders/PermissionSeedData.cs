@@ -38,6 +38,7 @@ internal static class PermissionSeedData
         ["create"] = "إنشاء",
         ["view"] = "عرض",
         ["update"] = "تعديل",
+        ["update-score"] = "تعديل درجة",
         ["delete"] = "حذف",
     };
 

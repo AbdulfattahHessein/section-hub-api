@@ -43,6 +43,69 @@ internal static class VenuesSeedData
         },
         new()
         {
+            Name = "معمل حاسب 3",
+            VenueType = VenueType.Lab,
+            Building = "مبنى الحاسبات",
+            Floor = "الثاني",
+            Capacity = 30,
+            LabDetails = new LabDetails
+            {
+                ComputersCount = 28,
+                HasProjector = true,
+                HasInternet = true,
+                Notes = "أجهزة Linux + Docker",
+            },
+        },
+        new()
+        {
+            Name = "معمل حاسب 4",
+            VenueType = VenueType.Lab,
+            Building = "مبنى الحاسبات",
+            Floor = "الثاني",
+            Capacity = 25,
+            LabDetails = new LabDetails
+            {
+                ComputersCount = 22,
+                HasProjector = false,
+                HasInternet = true,
+                Notes = null,
+            },
+        },
+        new()
+        {
+            Name = "معمل شبكات",
+            VenueType = VenueType.Lab,
+            Building = "مبنى الحاسبات",
+            Floor = "الثالث",
+            Capacity = 20,
+            LabDetails = new LabDetails
+            {
+                ComputersCount = 16,
+                HasProjector = true,
+                HasInternet = true,
+                Notes = "راكات سيسكو للتدريب العملي",
+            },
+        },
+        new()
+        {
+            Name = "مدرج أ",
+            VenueType = VenueType.LectureHall,
+            Building = "المبنى الرئيسي",
+            Floor = "الأرضي",
+            Capacity = 300,
+            LabDetails = null,
+        },
+        new()
+        {
+            Name = "مدرج ب",
+            VenueType = VenueType.LectureHall,
+            Building = "المبنى الرئيسي",
+            Floor = "الأول",
+            Capacity = 250,
+            LabDetails = null,
+        },
+        new()
+        {
             Name = "مدرج د",
             VenueType = VenueType.LectureHall,
             Building = "المبنى الرئيسي",
@@ -57,6 +120,24 @@ internal static class VenuesSeedData
             Building = "مبنى المحاضرات",
             Floor = "الأول",
             Capacity = 50,
+            LabDetails = null,
+        },
+        new()
+        {
+            Name = "قاعة 102",
+            VenueType = VenueType.Classroom,
+            Building = "مبنى المحاضرات",
+            Floor = "الأول",
+            Capacity = 40,
+            LabDetails = null,
+        },
+        new()
+        {
+            Name = "قاعة 201",
+            VenueType = VenueType.Classroom,
+            Building = "مبنى المحاضرات",
+            Floor = "الثاني",
+            Capacity = 60,
             LabDetails = null,
         },
     ];

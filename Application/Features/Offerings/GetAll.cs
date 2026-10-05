@@ -1,3 +1,4 @@
+using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -7,7 +8,7 @@ using System.Linq.Expressions;
 
 namespace Application.Features.Offerings;
 
-public sealed class GetAll(IAppDbContext context)
+public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
 {
     public sealed record Query(Guid? TermId, Guid? CourseId, Guid? AcademicYearId)
@@ -42,12 +43,27 @@ public sealed class GetAll(IAppDbContext context)
             YearWorkMaxScore = o.YearWorkMaxScore,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
-        await context
-            .CourseOfferings.ApplyFilters(query)
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
+    {
+        var offerings = context.CourseOfferings.ApplyFilters(query);
+
+        // سكوب بالعلاقة: مقرراتي فقط (قائدها أو مشرف على سكاشنها) — بدون أسماء أدوار.
+        // الأدمن بلا قيد. الطرح بلا سكاشن يظهر لقائده فقط.
+        if (!userContext.IsAdmin)
+        {
+            var me = userContext.UserId;
+            var mySectionOfferingIds = context.Sections
+                .Where(s => s.Staff.Any(st => st.TA_UserId == me))
+                .Select(s => s.CourseOfferingId);
+            offerings = offerings.Where(x =>
+                x.LeadInstructorId == me || mySectionOfferingIds.Contains(x.Id));
+        }
+
+        return await offerings
             .OrderBy(x => x.Course.Code)
             .Select(Selector)
             .ToListAsync(ct);
+    }
 }
 
 file static class Filter

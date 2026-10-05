@@ -73,6 +73,7 @@ public sealed partial class Permission
             public const string Create = "offerings:create";
             public const string View = "offerings:view";
             public const string Update = "offerings:update";
+            public const string UpdateScore = "offerings:update-score";
             public const string Delete = "offerings:delete";
         }
 
