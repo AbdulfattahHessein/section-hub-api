@@ -17,8 +17,7 @@ public sealed class Create(IAppDbContext context)
         Guid? VenueId,
         DateOnly Date,
         TimeOnly? StartTime,
-        TimeOnly? EndTime,
-        Guid? EffectiveTA_Id
+        TimeOnly? EndTime
     ) : IResultRequest<BaseResponse>;
 
     public sealed class Validator : AbstractValidator<Command>
@@ -63,10 +62,6 @@ public sealed class Create(IAppDbContext context)
         if (!await context.Venues.AnyAsync(x => x.Id == venueId.Value, ct))
             return Venue.Errors.NotFound(venueId.Value);
 
-        var effectiveTA = command.EffectiveTA_Id ?? primary.TA_UserId;
-        if (!section.Staff.Any(x => x.TA_UserId == effectiveTA))
-            return SectionStaff.Errors.InvalidTA();
-
         var session = new ActualSectionSession
         {
             SectionId = section.Id,
@@ -76,7 +71,7 @@ public sealed class Create(IAppDbContext context)
             StartTime = command.StartTime ?? slot?.StartTime ?? new TimeOnly(8, 0),
             EndTime = command.EndTime ?? slot?.EndTime ?? new TimeOnly(10, 0),
             OriginalTA_Id = primary.TA_UserId,
-            EffectiveTA_Id = effectiveTA,
+            EffectiveTA_Id = primary.TA_UserId,
             Status = SessionStatus.Scheduled,
         };
 
