@@ -11,7 +11,7 @@ namespace Application.Features.Users;
 public sealed class Update(IAppDbContext context)
     : IResultRequestHandler<Update.Command, BaseResponse>
 {
-    public sealed record Command(Guid Id, string Name, string? UniversityCode)
+    public sealed record Command(Guid Id, string Name, string? UniversityCode, UserType? UserType = null)
         : IResultRequest<BaseResponse>;
 
     public sealed class Validator : AbstractValidator<Command>
@@ -28,7 +28,13 @@ public sealed class Update(IAppDbContext context)
     {
         var user = await context.Users.GetByIdAsync(command.Id, ct);
 
+        var newType = command.UserType ?? user.UserType;
+
         string? code = command.UniversityCode?.Trim();
+        if (string.IsNullOrWhiteSpace(code) && newType == UserType.Student)
+        {
+            return new ValidationError("User.UniversityCodeRequired", "الكود الجامعي إجباري للطالب.");
+        }
         if (!string.IsNullOrWhiteSpace(code) && code != user.UniversityCode)
         {
             if (await context.Users.AnyAsync(x => x.UniversityCode == code && x.Id != user.Id, ct))
@@ -37,6 +43,7 @@ public sealed class Update(IAppDbContext context)
 
         user.Name = command.Name.Trim();
         user.UniversityCode = string.IsNullOrWhiteSpace(code) ? null : code;
+        user.UserType = newType;
 
         await context.SaveChangesAsync(ct);
 

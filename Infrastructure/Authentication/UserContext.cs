@@ -35,4 +35,10 @@ public sealed class UserContext(IHttpContextAccessor httpContextAccessor) : IUse
         ?? Array.Empty<string>().AsReadOnly();
 
     public bool IsAdmin => Roles.Contains(Role.Names.Admin);
+
+    public UserType UserType =>
+        httpContextAccessor.HttpContext?.User?.FindFirst("UserType") is { } claim
+        && Enum.TryParse<UserType>(claim.Value, ignoreCase: true, out var userType)
+            ? userType
+            : throw new UnauthorizedAccessException();
 }

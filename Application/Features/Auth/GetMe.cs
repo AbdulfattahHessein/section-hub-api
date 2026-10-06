@@ -18,6 +18,7 @@ public sealed class GetMe(IAppDbContext context, IUserContext userContext)
         string Email,
         string? UniversityCode,
         bool IsActive,
+        UserType UserType,
         IReadOnlyList<string> Roles
     );
 
@@ -40,6 +41,7 @@ public sealed class GetMe(IAppDbContext context, IUserContext userContext)
                 user.Email,
                 user.UniversityCode,
                 user.IsActive,
+                user.UserType,
                 user.UserRoles.Select(x => x.Role.Name).ToList().AsReadOnly()
             )
         );

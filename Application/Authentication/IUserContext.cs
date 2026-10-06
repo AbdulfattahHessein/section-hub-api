@@ -1,3 +1,5 @@
+using Domain.Modules.Identity;
+
 namespace Application.Authentication;
 
 public interface IUserContext
@@ -7,4 +9,5 @@ public interface IUserContext
     IReadOnlyList<string> Roles { get; }
     public string? FullName { get; }
     bool IsAdmin { get; }
+    UserType UserType { get; }
 }

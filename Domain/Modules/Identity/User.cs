@@ -10,6 +10,7 @@ public partial class User : Entity
     public required string PasswordHash { get; set; }
     public string? UniversityCode { get; set; }
     public bool IsActive { get; set; } = true;
+    public UserType UserType { get; set; }
 
     public ICollection<UserRole> UserRoles { get; set; } = [];
 }

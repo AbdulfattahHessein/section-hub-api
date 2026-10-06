@@ -14,6 +14,7 @@ public sealed class GetAll(IAppDbContext context)
     public sealed record Query(
         string? SearchTerm,
         string? RoleName,
+        UserType? UserType,
         bool? IsActive
     ) : PagedRequest<Response>;
 
@@ -23,6 +24,7 @@ public sealed class GetAll(IAppDbContext context)
         string Email,
         string? UniversityCode,
         bool IsActive,
+        UserType UserType,
         IReadOnlyList<string> Roles
     );
 
@@ -33,6 +35,7 @@ public sealed class GetAll(IAppDbContext context)
             x.Email,
             x.UniversityCode,
             x.IsActive,
+            x.UserType,
             x.UserRoles.Select(r => r.Role.Name).ToList()
         );
 
@@ -60,6 +63,9 @@ file static class Filter
 
         if (q.RoleName is not null)
             query = query.Where(x => x.UserRoles.Any(r => r.Role.Name == q.RoleName));
+
+        if (q.UserType is not null)
+            query = query.Where(x => x.UserType == q.UserType);
 
         if (q.IsActive.HasValue)
             query = query.Where(x => x.IsActive == q.IsActive.Value);

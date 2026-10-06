@@ -23,6 +23,7 @@ public sealed class JwtTokenProvider(IOptions<JwtSettingsOptions> jwtOptions) : 
         };
 
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
+        claims.Add(new("UserType", user.UserType.ToString()));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Secret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

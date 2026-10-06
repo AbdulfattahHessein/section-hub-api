@@ -17,6 +17,7 @@ public sealed class GetById(IAppDbContext context)
         string Email,
         string? UniversityCode,
         bool IsActive,
+        UserType UserType,
         IReadOnlyList<string> Roles
     );
 
@@ -27,6 +28,7 @@ public sealed class GetById(IAppDbContext context)
             x.Email,
             x.UniversityCode,
             x.IsActive,
+            x.UserType,
             x.UserRoles.Select(r => r.Role.Name).ToList()
         );
 

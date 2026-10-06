@@ -17,7 +17,7 @@ public sealed class Login(
 {
     public sealed record Command(string Email, string Password) : IResultRequest<Response>;
 
-    public sealed record Response(Guid Id, string Name, string Email, IReadOnlyList<string> Roles);
+    public sealed record Response(Guid Id, string Name, string Email, UserType UserType, IReadOnlyList<string> Roles);
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -51,6 +51,6 @@ public sealed class Login(
         var token = tokenProvider.Generate(user, roles);
         cookieService.SaveToken(token, tokenProvider.GetExpiresAt());
 
-        return new Response(user.Id, user.Name, user.Email, roles);
+        return new Response(user.Id, user.Name, user.Email, user.UserType, roles);
     }
 }

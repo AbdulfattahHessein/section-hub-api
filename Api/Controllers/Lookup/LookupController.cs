@@ -1,5 +1,6 @@
 using Api.Common.Bases;
 using Application.Features.Lookup;
+using Domain.Modules.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -49,10 +50,8 @@ public sealed class LookupController(IMediator mediator) : ApiController(mediato
 
     [HttpGet("people")]
     public async Task<ActionResult<List<GetPeople.Option>>> People(
-        [FromQuery] bool? canEnroll,
-        [FromQuery] bool? canTeach,
-        [FromQuery] bool? canLead,
+        [FromQuery] UserType? userType,
         [FromQuery] string? searchTerm,
         CancellationToken ct
-    ) => await HandleAsync(new GetPeople.Query(canEnroll, canTeach, canLead, searchTerm), ct);
+    ) => await HandleAsync(new GetPeople.Query(userType, searchTerm), ct);
 }

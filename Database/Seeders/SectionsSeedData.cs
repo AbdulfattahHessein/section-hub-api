@@ -71,7 +71,7 @@ internal static class SectionsSeedData
             .ThenInclude(x => x.Role)
             .Where(x => x.IsActive
                 && x.Email.StartsWith("student")
-                && x.UserRoles.Any(r => r.Role.CanEnroll))
+                && x.UserType == UserType.Student)
             .OrderBy(x => x.Email)
             .ToListAsync(cancellationToken);
 

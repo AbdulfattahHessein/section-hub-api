@@ -17,9 +17,6 @@ public sealed class GetById(IAppDbContext context)
         Guid Id,
         string Name,
         string? Description,
-        bool CanEnroll,
-        bool CanTeach,
-        bool CanLead,
         IReadOnlyList<PermissionDto> Permissions
     );
 
@@ -31,9 +28,6 @@ public sealed class GetById(IAppDbContext context)
                 x.Id,
                 x.Name,
                 x.Description,
-                x.CanEnroll,
-                x.CanTeach,
-                x.CanLead,
                 x.RolePermissions
                     .Select(rp => new PermissionDto(
                         rp.Permission.Id,

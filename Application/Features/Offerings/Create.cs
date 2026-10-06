@@ -46,14 +46,10 @@ public sealed class Create(IAppDbContext context)
 
         var instructor = await context
             .Users.Include(x => x.UserRoles)
-            .ThenInclude(x => x.Role)
+                .ThenInclude(x => x.Role)
             .SingleOrDefaultAsync(x => x.Id == command.LeadInstructorId, ct);
 
-        if (
-            instructor is null
-            || !instructor.IsActive
-            || !instructor.UserRoles.Any(x => x.Role.CanLead)
-        )
+        if (instructor is null || !instructor.IsActive || instructor.UserType != UserType.Professor)
             return CourseOffering.Errors.InvalidLeadInstructor();
 
         if (

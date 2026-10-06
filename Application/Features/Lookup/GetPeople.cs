@@ -10,9 +10,7 @@ public sealed class GetPeople(IAppDbContext context)
     : IResultRequestHandler<GetPeople.Query, List<GetPeople.Option>>
 {
     public sealed record Query(
-        bool? CanEnroll,
-        bool? CanTeach,
-        bool? CanLead,
+        UserType? UserType,
         string? SearchTerm
     ) : IResultRequest<List<Option>>;
 
@@ -35,14 +33,8 @@ file static class Filter
     {
         q = q.Where(x => x.IsActive);
 
-        if (query.CanEnroll == true)
-            q = q.Where(x => x.UserRoles.Any(r => r.Role.CanEnroll));
-
-        if (query.CanTeach == true)
-            q = q.Where(x => x.UserRoles.Any(r => r.Role.CanTeach));
-
-        if (query.CanLead == true)
-            q = q.Where(x => x.UserRoles.Any(r => r.Role.CanLead));
+        if (query.UserType is not null)
+            q = q.Where(x => x.UserType == query.UserType);
 
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
         {

@@ -44,7 +44,7 @@ public sealed class Enroll(IAppDbContext context)
         if (students.Count != distinctIds.Count)
             return User.Errors.NotFound(distinctIds.First(id => students.All(s => s.Id != id)));
 
-        if (students.Any(x => !x.IsActive || !x.UserRoles.Any(r => r.Role.CanEnroll)))
+        if (students.Any(x => !x.IsActive || x.UserType != UserType.Student))
             return SectionEnrollment.Errors.InvalidStudent();
 
         var alreadyInSection = await context

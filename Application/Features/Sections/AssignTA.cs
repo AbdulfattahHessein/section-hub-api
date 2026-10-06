@@ -33,7 +33,7 @@ public sealed class AssignTA(IAppDbContext context)
             .ThenInclude(x => x.Role)
             .SingleOrDefaultAsync(x => x.Id == command.TA_UserId, ct);
 
-        if (ta is null || !ta.IsActive || !ta.UserRoles.Any(x => x.Role.CanTeach))
+        if (ta is null || !ta.IsActive || ta.UserType != UserType.TeachingAssistant)
             return SectionStaff.Errors.InvalidTA();
 
         if (

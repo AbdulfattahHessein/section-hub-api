@@ -16,6 +16,7 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
         string Email,
         string Password,
         string RoleName,
+        UserType UserType,
         string? UniversityCode
     ) : IResultRequest<BaseResponse>;
 
@@ -45,7 +46,7 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
             return Role.Errors.NotFoundByName(command.RoleName);
 
         string? code = command.UniversityCode?.Trim();
-        if (string.IsNullOrWhiteSpace(code) && role.CanEnroll)
+        if (string.IsNullOrWhiteSpace(code) && command.UserType == UserType.Student)
         {
             return new ValidationError("User.UniversityCodeRequired", "الكود الجامعي إجباري للطالب.");
         }
@@ -62,6 +63,7 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
             PasswordHash = string.Empty,
             UniversityCode = string.IsNullOrWhiteSpace(code) ? null : code,
             IsActive = true,
+            UserType = command.UserType,
         };
         user.PasswordHash = passwords.HashPassword(user, command.Password);
         user.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = role.Id });

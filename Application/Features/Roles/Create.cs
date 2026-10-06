@@ -10,7 +10,7 @@ namespace Application.Features.Roles;
 public sealed class Create(IAppDbContext context)
     : IResultRequestHandler<Create.Command, BaseResponse>
 {
-    public sealed record Command(string Name, string? Description, bool CanEnroll, bool CanTeach, bool CanLead)
+    public sealed record Command(string Name, string? Description)
         : IResultRequest<BaseResponse>;
 
     public sealed class Validator : AbstractValidator<Command>
@@ -33,9 +33,6 @@ public sealed class Create(IAppDbContext context)
         {
             Name = name,
             Description = command.Description?.Trim(),
-            CanEnroll = command.CanEnroll,
-            CanTeach = command.CanTeach,
-            CanLead = command.CanLead,
         };
 
         context.Roles.Add(role);
