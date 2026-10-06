@@ -18,7 +18,6 @@ public sealed class Makeup(IAppDbContext context)
         DateOnly Date,
         TimeOnly StartTime,
         TimeOnly EndTime,
-        Guid? EffectiveTA_Id,
         string ChangeReason
     ) : IResultRequest<BaseResponse>;
 
@@ -66,10 +65,6 @@ public sealed class Makeup(IAppDbContext context)
         )
             return SectionScheduleSlot.Errors.VenueConflict();
 
-        var effectiveTA = command.EffectiveTA_Id ?? primary.TA_UserId;
-        if (!section.Staff.Any(x => x.TA_UserId == effectiveTA))
-            return SectionStaff.Errors.InvalidTA();
-
         var session = new ActualSectionSession
         {
             SectionId = section.Id,
@@ -79,7 +74,7 @@ public sealed class Makeup(IAppDbContext context)
             StartTime = command.StartTime,
             EndTime = command.EndTime,
             OriginalTA_Id = primary.TA_UserId,
-            EffectiveTA_Id = effectiveTA,
+            EffectiveTA_Id = primary.TA_UserId,
             Status = SessionStatus.Makeup,
             ChangeReason = command.ChangeReason.Trim(),
         };
