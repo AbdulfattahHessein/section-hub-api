@@ -9,7 +9,7 @@ namespace Application.Features.AssessmentItems;
 public sealed class Update(IAppDbContext context)
     : IResultRequestHandler<Update.Command, BaseResponse>
 {
-    public sealed record Command(Guid Id, string Title, decimal MaxScore)
+    public sealed record Command(Guid Id, string Title, Guid? CurriculumWeekId, decimal MaxScore)
         : IResultRequest<BaseResponse>;
 
     public sealed class Validator : AbstractValidator<Command>
@@ -28,6 +28,7 @@ public sealed class Update(IAppDbContext context)
 
         item.Title = command.Title.Trim();
         item.MaxScore = command.MaxScore;
+        item.CurriculumWeekId = command.CurriculumWeekId;
 
         await context.SaveChangesAsync(ct);
 
