@@ -1,6 +1,7 @@
 using Api.Common.Bases;
 using Application.Common.Pagination;
 using Application.Features.Notifications;
+using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -19,12 +20,12 @@ public sealed class NotificationsController(IMediator mediator) : ApiController(
 
     [HasPermission(Permissions.Notifications.View)]
     [HttpGet("unread-count")]
-    public async Task<ActionResult<int>> GetUnreadCount() =>
+    public async Task<ActionResult<GetUnreadCount.Response>> GetUnreadCount() =>
         await HandleAsync(new GetUnreadCount.Query());
 
     [HasPermission(Permissions.Notifications.Update)]
     [HttpPut("{notificationId:guid}/read")]
-    public async Task<ActionResult> MarkAsRead(Guid notificationId) =>
+    public async Task<ActionResult<BaseResponse>> MarkAsRead(Guid notificationId) =>
         await HandleAsync(new MarkAsRead.Command(notificationId));
 
     [HasPermission(Permissions.Notifications.Update)]

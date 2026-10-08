@@ -1,20 +1,14 @@
 namespace Api.Common;
 
-public class ApiResponse
+public record ApiResponse
 {
+    protected ApiResponse() { }
+
     public string Message { get; set; } = string.Empty;
     public IDictionary<string, string[]>? Errors { get; set; }
-}
 
-public class ApiResponse<T> : ApiResponse
-{
-    public T? Data { get; set; }
-}
-
-public static class ApiResponses
-{
     public static ApiResponse<T> Success<T>(T data, string message = "Succeeded") =>
-        new() { Data = data, Message = message };
+        new(data) { Message = message };
 
     public static ApiResponse Success(string message = "Succeeded") => new() { Message = message };
 
@@ -25,3 +19,5 @@ public static class ApiResponses
         string message = "Failed"
     ) => new() { Message = message, Errors = errors };
 }
+
+public record ApiResponse<T>(T Data) : ApiResponse;

@@ -27,19 +27,19 @@ public abstract class ApiController(IMediator mediator) : ControllerBase
     [NonAction]
     private OkObjectResult OnSuccess()
     {
-        return Ok(ApiResponses.Success());
+        return Ok(ApiResponse.Success());
     }
 
     [NonAction]
     private OkObjectResult OnSuccess<T>(T value)
     {
-        return Ok(ApiResponses.Success(value));
+        return Ok(ApiResponse.Success(value));
     }
 
     [NonAction]
     private ObjectResult OnError(Error error)
     {
-        var response = ApiResponses.Failure(error.Description ?? error.Code);
+        var response = ApiResponse.Failure(error.Description ?? error.Code);
 
         return error switch
         {

@@ -7,11 +7,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Notifications;
 
 public sealed class GetUnreadCount(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<GetUnreadCount.Query, int>
+    : IResultRequestHandler<GetUnreadCount.Query, GetUnreadCount.Response>
 {
-    public sealed record Query() : IResultRequest<int>;
+    public sealed record Query() : IResultRequest<Response>;
+    public sealed record Response(int Count) : IResultRequest<int>;
 
-    public async Task<Result<int>> Handle(Query query, CancellationToken ct = default)
+    public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
         var userId = userContext.UserId;
 
@@ -20,6 +21,6 @@ public sealed class GetUnreadCount(IAppDbContext context, IUserContext userConte
             ct
         );
 
-        return count;
+        return new Response(count);
     }
 }

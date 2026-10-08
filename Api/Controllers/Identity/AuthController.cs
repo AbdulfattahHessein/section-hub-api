@@ -22,7 +22,7 @@ public sealed class AuthController(IMediator mediator, ICookieService cookieServ
     public ActionResult Logout()
     {
         cookieService.DeleteToken();
-        return Ok(Api.Common.ApiResponses.Success("تم تسجيل الخروج."));
+        return NoContent();
     }
 
     [HttpGet("me")]
