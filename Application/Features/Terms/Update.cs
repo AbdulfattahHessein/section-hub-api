@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -16,7 +17,13 @@ public sealed class Update(IAppDbContext context)
         TermType TermType,
         DateTimeOffset StartDate,
         DateTimeOffset EndDate
-    ) : IResultRequest<BaseResponse>;
+    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromTermAsync(db, Id, ct);
+    };
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -38,9 +45,6 @@ public sealed class Update(IAppDbContext context)
 
         if (term is null)
             return Term.Errors.NotFound(command.Id);
-
-        if (term.AcademicYear.IsArchived)
-            return AcademicYear.Errors.AlreadyArchived();
 
         if (
             command.TermType != term.TermType

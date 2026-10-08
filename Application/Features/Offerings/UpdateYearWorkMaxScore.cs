@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -15,7 +16,15 @@ namespace Application.Features.Offerings;
 public sealed class UpdateYearWorkMaxScore(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<UpdateYearWorkMaxScore.Command, BaseResponse>
 {
-    public sealed record Command(Guid Id, decimal YearWorkMaxScore) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id, decimal YearWorkMaxScore)
+        : IResultRequest<BaseResponse>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromOfferingAsync(db, Id, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

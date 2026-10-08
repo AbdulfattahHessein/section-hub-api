@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -9,7 +10,15 @@ namespace Application.Features.Sections;
 public sealed class RemoveTA(IAppDbContext context)
     : IResultRequestHandler<RemoveTA.Command, BaseResponse>
 {
-    public sealed record Command(Guid SectionId, Guid TA_UserId) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid SectionId, Guid TA_UserId)
+        : IResultRequest<BaseResponse>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+    }
 
     public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
     {

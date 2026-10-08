@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -15,7 +16,13 @@ public sealed class Update(IAppDbContext context)
         Domain.Modules.Curriculum.ResourceType ResourceType,
         string Url,
         Domain.Modules.Curriculum.TargetAudience TargetAudience
-    ) : IResultRequest<BaseResponse>;
+    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromCurriculumResourceAsync(db, Id, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

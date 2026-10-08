@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -19,7 +20,13 @@ public sealed class GrantBonus(IAppDbContext context, IUserContext userContext)
         Guid? SessionId,
         decimal Points,
         string Reason
-    ) : IResultRequest<BaseResponse>;
+    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromOfferingAsync(db, CourseOfferingId, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

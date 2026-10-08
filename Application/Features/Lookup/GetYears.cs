@@ -11,11 +11,11 @@ public sealed class GetYears(IAppDbContext context)
 {
     public sealed record Query : IResultRequest<List<Option>>;
 
-    public sealed record Option(Guid Id, string Name, bool IsActive);
+    public sealed record Option(Guid Id, string Name, bool IsActive, bool IsArchived);
 
     public async Task<Result<List<Option>>> Handle(Query query, CancellationToken ct = default) =>
         await context
             .AcademicYears.OrderByDescending(x => x.StartDate)
-            .Select(x => new Option(x.Id, x.Name, x.IsActive))
+            .Select(x => new Option(x.Id, x.Name, x.IsActive, x.IsArchived))
             .ToListAsync(ct);
 }

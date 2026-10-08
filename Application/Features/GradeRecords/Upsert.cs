@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -19,7 +20,13 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
         Guid? SessionId,
         decimal Score,
         string? Notes
-    ) : IResultRequest<BaseResponse>;
+    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromAssessmentItemAsync(db, AssessmentItemId, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

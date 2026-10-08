@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -12,7 +13,14 @@ public sealed class Enroll(IAppDbContext context)
     : IResultRequestHandler<Enroll.Command, Enroll.Response>
 {
     public sealed record Command(Guid SectionId, IReadOnlyList<Guid> StudentIds)
-        : IResultRequest<Response>;
+        : IResultRequest<Response>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+    }
 
     public sealed record Response(int EnrolledCount, int SkippedCount);
 

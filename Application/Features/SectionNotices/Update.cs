@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -12,7 +13,15 @@ namespace Application.Features.SectionNotices;
 public sealed class Update(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Update.Command, BaseResponse>
 {
-    public sealed record Command(Guid Id, string Content) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id, string Content)
+        : IResultRequest<BaseResponse>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromNoticeAsync(db, Id, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

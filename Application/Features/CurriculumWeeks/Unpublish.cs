@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -9,7 +10,15 @@ namespace Application.Features.CurriculumWeeks;
 public sealed class Unpublish(IAppDbContext context)
     : IResultRequestHandler<Unpublish.Command, BaseResponse>
 {
-    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id)
+        : IResultRequest<BaseResponse>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromCurriculumWeekAsync(db, Id, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

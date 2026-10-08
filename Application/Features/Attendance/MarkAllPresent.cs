@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -11,7 +12,15 @@ namespace Application.Features.Attendance;
 public sealed class MarkAllPresent(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<MarkAllPresent.Command, MarkAllPresent.Response>
 {
-    public sealed record Command(Guid SessionId) : IResultRequest<Response>;
+    public sealed record Command(Guid SessionId)
+        : IResultRequest<Response>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromSessionAsync(db, SessionId, ct);
+    }
 
     public sealed record Response(int MarkedCount);
 

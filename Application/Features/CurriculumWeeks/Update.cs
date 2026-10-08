@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -12,7 +13,14 @@ public sealed class Update(IAppDbContext context)
     : IResultRequestHandler<Update.Command, BaseResponse>
 {
     public sealed record Command(Guid Id, int WeekNumber, string Title, string? Objectives)
-        : IResultRequest<BaseResponse>;
+        : IResultRequest<BaseResponse>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromCurriculumWeekAsync(db, Id, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

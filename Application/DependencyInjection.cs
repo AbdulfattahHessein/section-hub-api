@@ -23,6 +23,7 @@ public static class DependencyInjection
         {
             cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            cfg.AddOpenBehavior(typeof(ArchivedYearGuardBehavior<,>));
         });
 
         services.AddScoped<INotificationDispatcher, NotificationDispatcher>();

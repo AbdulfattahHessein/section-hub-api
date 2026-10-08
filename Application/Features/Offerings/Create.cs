@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -16,7 +17,13 @@ public sealed class Create(IAppDbContext context)
         Guid TermId,
         Guid LeadInstructorId,
         decimal YearWorkMaxScore
-    ) : IResultRequest<BaseResponse>;
+    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromTermAsync(db, TermId, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -40,9 +47,6 @@ public sealed class Create(IAppDbContext context)
 
         if (term is null)
             return Term.Errors.NotFound(command.TermId);
-
-        if (term.AcademicYear.IsArchived)
-            return AcademicYear.Errors.AlreadyArchived();
 
         var instructor = await context
             .Users.Include(x => x.UserRoles)

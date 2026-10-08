@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -14,7 +15,14 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Create.Command, Create.Response>
 {
     public sealed record Command(Guid CurriculumWeekId, IReadOnlyList<Guid> SectionIds, string Content)
-        : IResultRequest<Response>;
+        : IResultRequest<Response>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromCurriculumWeekAsync(db, CurriculumWeekId, ct);
+    }
 
     public sealed record Response(int CreatedCount);
 

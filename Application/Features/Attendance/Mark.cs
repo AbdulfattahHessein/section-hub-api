@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -17,7 +18,13 @@ public sealed class Mark(IAppDbContext context, IUserContext userContext)
         Guid StudentId,
         AttendanceStatus Status,
         string? ExcusedReason
-    ) : IResultRequest<BaseResponse>;
+    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromSessionAsync(db, SessionId, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

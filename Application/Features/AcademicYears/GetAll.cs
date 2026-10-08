@@ -11,7 +11,8 @@ namespace Application.Features.AcademicYears;
 public sealed class GetAll(IAppDbContext context)
     : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
 {
-    public sealed record Query(string? SearchTerm, bool? IsActive) : IResultRequest<List<Response>>;
+    public sealed record Query(string? SearchTerm, bool? IsActive, bool? IsArchived)
+        : IResultRequest<List<Response>>;
 
     public sealed record Response
     {
@@ -55,6 +56,8 @@ file static class Filter
             query = query.SearchBy(q.SearchTerm, x => x.Name);
         if (q.IsActive.HasValue)
             query = query.Where(x => x.IsActive == q.IsActive.Value);
+        if (q.IsArchived.HasValue)
+            query = query.Where(x => x.IsArchived == q.IsArchived.Value);
         return query;
     }
 }

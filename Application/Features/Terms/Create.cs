@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -15,7 +16,13 @@ public sealed class Create(IAppDbContext context)
         TermType TermType,
         DateTimeOffset StartDate,
         DateTimeOffset EndDate
-    ) : IResultRequest<BaseResponse>;
+    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromYearAsync(db, AcademicYearId, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -36,9 +43,6 @@ public sealed class Create(IAppDbContext context)
 
         if (year is null)
             return AcademicYear.Errors.NotFound(command.AcademicYearId);
-
-        if (year.IsArchived)
-            return AcademicYear.Errors.AlreadyArchived();
 
         if (
             await context.Terms.AnyAsync(

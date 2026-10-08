@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -12,7 +13,14 @@ public sealed class AssignTA(IAppDbContext context)
     : IResultRequestHandler<AssignTA.Command, BaseResponse>
 {
     public sealed record Command(Guid SectionId, Guid TA_UserId, bool IsPrimary)
-        : IResultRequest<BaseResponse>;
+        : IResultRequest<BaseResponse>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

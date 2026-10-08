@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -12,7 +13,15 @@ namespace Application.Features.GradeRecords;
 public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<RevokeBonus.Command, BaseResponse>
 {
-    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id)
+        : IResultRequest<BaseResponse>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromBonusRecordAsync(db, Id, ct);
+    }
 
     public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
     {

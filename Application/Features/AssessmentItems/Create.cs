@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -18,7 +19,13 @@ public sealed class Create(IAppDbContext context)
         string Title,
         AssessmentCategory Category,
         decimal MaxScore
-    ) : IResultRequest<BaseResponse>;
+    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromOfferingAsync(db, CourseOfferingId, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

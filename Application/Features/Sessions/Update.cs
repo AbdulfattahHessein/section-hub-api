@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -20,7 +21,13 @@ public sealed class Update(IAppDbContext context)
         TimeOnly EndTime,
         SessionStatus Status,
         string? ChangeReason
-    ) : IResultRequest<BaseResponse>;
+    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromSessionAsync(db, Id, ct);
+    }
 
     public sealed class Validator : AbstractValidator<Command>
     {

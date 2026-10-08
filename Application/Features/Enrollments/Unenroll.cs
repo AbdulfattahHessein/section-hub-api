@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -9,7 +10,15 @@ namespace Application.Features.Enrollments;
 public sealed class Unenroll(IAppDbContext context)
     : IResultRequestHandler<Unenroll.Command, BaseResponse>
 {
-    public sealed record Command(Guid SectionId, Guid StudentId) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid SectionId, Guid StudentId)
+        : IResultRequest<BaseResponse>,
+            IGuardArchivedYear
+    {
+        public Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+    }
 
     public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
     {
