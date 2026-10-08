@@ -39,16 +39,16 @@ public sealed class SectionsController(IMediator mediator) : ApiController(media
 
     [HasPermission(Permissions.Sections.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> UpdateSection(
+    public async Task<ActionResult> UpdateSection(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.Sections.Delete)]
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> DeleteSection(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Delete.Command(id), ct);
+    public async Task<ActionResult> DeleteSection(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Delete.Command(id), ct);
 
     [HasPermission(Permissions.Sections.Update)]
     [HttpPost("{id:guid}/staff")]
@@ -60,14 +60,14 @@ public sealed class SectionsController(IMediator mediator) : ApiController(media
 
     [HasPermission(Permissions.Sections.Update)]
     [HttpDelete("{id:guid}/staff/{taId:guid}")]
-    public async Task<ActionResult<BaseResponse>> RemoveTA(Guid id, Guid taId, CancellationToken ct) =>
-        await HandleAsync(new RemoveTA.Command(id, taId), ct);
+    public async Task<ActionResult> RemoveTA(Guid id, Guid taId, CancellationToken ct) =>
+        await HandleNoContentAsync(new RemoveTA.Command(id, taId), ct);
 
     [HasPermission(Permissions.Sections.Update)]
     [HttpPut("{id:guid}/staff/primary")]
-    public async Task<ActionResult<BaseResponse>> SetPrimary(
+    public async Task<ActionResult> SetPrimary(
         Guid id,
         SetPrimary.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { SectionId = id }, ct);
+    ) => await HandleNoContentAsync(command with { SectionId = id }, ct);
 }

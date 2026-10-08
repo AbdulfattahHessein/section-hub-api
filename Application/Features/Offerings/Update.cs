@@ -11,10 +11,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Offerings;
 
 public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command, BaseResponse>
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(Guid Id, Guid LeadInstructorId, decimal YearWorkMaxScore)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -33,7 +33,7 @@ public sealed class Update(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var offering = await context.CourseOfferings.GetByIdAsync(command.Id, ct);
 
@@ -50,6 +50,6 @@ public sealed class Update(IAppDbContext context)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(offering.Id);
+        return Result.Success();
     }
 }

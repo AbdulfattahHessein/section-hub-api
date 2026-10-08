@@ -6,11 +6,11 @@ using Domain.Common;
 namespace Application.Features.Users;
 
 public sealed class Activate(IAppDbContext context)
-    : IResultRequestHandler<Activate.Command, BaseResponse>
+    : IResultRequestHandler<Activate.Command>
 {
-    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id) : IResultRequest;
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var user = await context.Users.GetByIdAsync(command.Id, ct);
 
@@ -18,6 +18,6 @@ public sealed class Activate(IAppDbContext context)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(user.Id);
+        return Result.Success();
     }
 }

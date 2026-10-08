@@ -62,4 +62,10 @@ public abstract class ApiController(IMediator mediator) : ControllerBase
         IResultRequest request,
         CancellationToken ct = default
     ) => ApiResult(await mediator.Send(request, ct));
+
+    [NonAction]
+    public async Task<ActionResult> HandleNoContentAsync(
+        IResultRequest request,
+        CancellationToken ct = default
+    ) => (await mediator.Send(request, ct)).Match<ActionResult>(NoContent, OnError);
 }

@@ -32,19 +32,19 @@ public sealed class TermsController(IMediator mediator) : ApiController(mediator
 
     [HasPermission(Permissions.Terms.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> UpdateTerm(
+    public async Task<ActionResult> UpdateTerm(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.Terms.Update)]
     [HttpPut("{id:guid}/current")]
-    public async Task<ActionResult<BaseResponse>> SetCurrent(Guid id, CancellationToken ct) =>
-        await HandleAsync(new SetCurrent.Command(id), ct);
+    public async Task<ActionResult> SetCurrent(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new SetCurrent.Command(id), ct);
 
     [HasPermission(Permissions.Terms.Delete)]
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> DeleteTerm(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Delete.Command(id), ct);
+    public async Task<ActionResult> DeleteTerm(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Delete.Command(id), ct);
 }

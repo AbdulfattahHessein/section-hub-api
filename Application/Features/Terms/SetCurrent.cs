@@ -8,9 +8,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Terms;
 
 public sealed class SetCurrent(IAppDbContext context)
-    : IResultRequestHandler<SetCurrent.Command, BaseResponse>
+    : IResultRequestHandler<SetCurrent.Command>
 {
-    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
             IAppDbContext db,
@@ -18,7 +18,7 @@ public sealed class SetCurrent(IAppDbContext context)
         ) => AcademicYearResolver.FromTermAsync(db, Id, ct);
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var term = await context.Terms.GetByIdAsync(command.Id, ct);
 
@@ -29,6 +29,6 @@ public sealed class SetCurrent(IAppDbContext context)
         term.IsCurrent = true;
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(term.Id);
+        return Result.Success();
     }
 }

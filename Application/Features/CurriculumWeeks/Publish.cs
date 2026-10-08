@@ -8,10 +8,10 @@ using FluentValidation;
 namespace Application.Features.CurriculumWeeks;
 
 public sealed class Publish(IAppDbContext context)
-    : IResultRequestHandler<Publish.Command, BaseResponse>
+    : IResultRequestHandler<Publish.Command>
 {
     public sealed record Command(Guid Id)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -28,13 +28,13 @@ public sealed class Publish(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var week = await context.CurriculumWeeks.GetByIdAsync(command.Id, ct);
 
         week.IsPublished = true;
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(week.Id);
+        return Result.Success();
     }
 }

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.GradeRecords;
 
 public sealed class Upsert(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<Upsert.Command, BaseResponse>
+    : IResultRequestHandler<Upsert.Command>
 {
     public sealed record Command(
         Guid AssessmentItemId,
@@ -20,7 +20,7 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
         Guid? SessionId,
         decimal Score,
         string? Notes
-    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    ) : IResultRequest, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
             IAppDbContext db,
@@ -42,7 +42,7 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var item = await context.AssessmentItems.SingleOrDefaultAsync(
             x => x.Id == command.AssessmentItemId,
@@ -103,6 +103,6 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(record.Id);
+        return Result.Success();
     }
 }

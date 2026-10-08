@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Sessions;
 
 public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command, BaseResponse>
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
         Guid Id,
@@ -21,7 +21,7 @@ public sealed class Update(IAppDbContext context)
         TimeOnly EndTime,
         SessionStatus Status,
         string? ChangeReason
-    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    ) : IResultRequest, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
             IAppDbContext db,
@@ -42,7 +42,7 @@ public sealed class Update(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var session = await context.ActualSectionSessions.GetByIdAsync(command.Id, ct);
 
@@ -66,6 +66,6 @@ public sealed class Update(IAppDbContext context)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(session.Id);
+        return Result.Success();
     }
 }

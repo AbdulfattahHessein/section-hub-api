@@ -32,22 +32,22 @@ public sealed class OfferingsController(IMediator mediator) : ApiController(medi
 
     [HasPermission(Permissions.Offerings.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> UpdateOffering(
+    public async Task<ActionResult> UpdateOffering(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.Offerings.UpdateScore)]
     [HttpPut("{id:guid}/year-work-max-score")]
-    public async Task<ActionResult<BaseResponse>> UpdateYearWorkMaxScore(
+    public async Task<ActionResult> UpdateYearWorkMaxScore(
         Guid id,
         UpdateYearWorkMaxScore.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.Offerings.Delete)]
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> DeleteOffering(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Delete.Command(id), ct);
+    public async Task<ActionResult> DeleteOffering(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Delete.Command(id), ct);
 }

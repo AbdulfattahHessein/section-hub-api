@@ -7,9 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Sessions;
 
-public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete.Command, BaseResponse>
+public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete.Command>
 {
-    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
             IAppDbContext db,
@@ -17,7 +17,7 @@ public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete
         ) => AcademicYearResolver.FromSessionAsync(db, Id, ct);
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var session = await context.ActualSectionSessions.GetByIdAsync(command.Id, ct);
 
@@ -45,6 +45,6 @@ public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete
         context.ActualSectionSessions.Remove(session);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(session.Id);
+        return Result.Success();
     }
 }

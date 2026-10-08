@@ -10,10 +10,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.SectionNotices;
 
 public sealed class Delete(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<Delete.Command, BaseResponse>
+    : IResultRequestHandler<Delete.Command>
 {
     public sealed record Command(Guid Id)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -22,7 +22,7 @@ public sealed class Delete(IAppDbContext context, IUserContext userContext)
         ) => AcademicYearResolver.FromNoticeAsync(db, Id, ct);
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var notice = await context.SectionNotices.SingleOrDefaultAsync(
             x => x.Id == command.Id,
@@ -38,7 +38,7 @@ public sealed class Delete(IAppDbContext context, IUserContext userContext)
         context.SectionNotices.Remove(notice);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(notice.Id);
+        return Result.Success();
     }
 }
 

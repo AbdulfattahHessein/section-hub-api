@@ -32,14 +32,14 @@ public sealed class AssessmentItemsController(IMediator mediator) : ApiControlle
 
     [HasPermission(Permissions.AssessmentItems.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> UpdateItem(
+    public async Task<ActionResult> UpdateItem(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.AssessmentItems.Delete)]
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> DeleteItem(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Delete.Command(id), ct);
+    public async Task<ActionResult> DeleteItem(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Delete.Command(id), ct);
 }

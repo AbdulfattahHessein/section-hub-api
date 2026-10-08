@@ -14,10 +14,10 @@ namespace Application.Features.Offerings;
 /// max score of their own offering (never the instructor). Admins unrestricted.
 /// </summary>
 public sealed class UpdateYearWorkMaxScore(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<UpdateYearWorkMaxScore.Command, BaseResponse>
+    : IResultRequestHandler<UpdateYearWorkMaxScore.Command>
 {
     public sealed record Command(Guid Id, decimal YearWorkMaxScore)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -35,7 +35,7 @@ public sealed class UpdateYearWorkMaxScore(IAppDbContext context, IUserContext u
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var offering = await context.CourseOfferings.GetByIdAsync(command.Id, ct);
 
@@ -46,6 +46,6 @@ public sealed class UpdateYearWorkMaxScore(IAppDbContext context, IUserContext u
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(offering.Id);
+        return Result.Success();
     }
 }

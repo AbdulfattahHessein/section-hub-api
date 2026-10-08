@@ -9,9 +9,9 @@ using FluentValidation;
 namespace Application.Features.Users;
 
 public sealed class ResetPassword(IAppDbContext context, IPasswordService passwords)
-    : IResultRequestHandler<ResetPassword.Command, BaseResponse>
+    : IResultRequestHandler<ResetPassword.Command>
 {
-    public sealed record Command(Guid Id, string NewPassword) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id, string NewPassword) : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -22,7 +22,7 @@ public sealed class ResetPassword(IAppDbContext context, IPasswordService passwo
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var user = await context.Users.GetByIdAsync(command.Id, ct);
 
@@ -30,6 +30,6 @@ public sealed class ResetPassword(IAppDbContext context, IPasswordService passwo
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(user.Id);
+        return Result.Success();
     }
 }

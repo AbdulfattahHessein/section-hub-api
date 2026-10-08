@@ -34,35 +34,35 @@ public sealed class UsersController(IMediator mediator) : ApiController(mediator
 
     [HasPermission(Permissions.Users.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> UpdateUser(
+    public async Task<ActionResult> UpdateUser(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.Users.Update)]
     [HttpPut("{id:guid}/activate")]
-    public async Task<ActionResult<BaseResponse>> Activate(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Activate.Command(id), ct);
+    public async Task<ActionResult> Activate(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Activate.Command(id), ct);
 
     [HasPermission(Permissions.Users.Update)]
     [HttpPut("{id:guid}/deactivate")]
-    public async Task<ActionResult<BaseResponse>> Deactivate(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Deactivate.Command(id), ct);
+    public async Task<ActionResult> Deactivate(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Deactivate.Command(id), ct);
 
     [HasPermission(Permissions.Users.Update)]
     [HttpPut("{id:guid}/password")]
-    public async Task<ActionResult<BaseResponse>> ResetPassword(
+    public async Task<ActionResult> ResetPassword(
         Guid id,
         ResetPassword.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.Users.Update)]
     [HttpPut("{id:guid}/roles")]
-    public async Task<ActionResult<BaseResponse>> SetRoles(
+    public async Task<ActionResult> SetRoles(
         Guid id,
         SetRoles.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 }

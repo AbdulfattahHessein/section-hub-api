@@ -11,10 +11,10 @@ using FluentValidation;
 namespace Application.Features.SectionNotices;
 
 public sealed class Update(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<Update.Command, BaseResponse>
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(Guid Id, string Content)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -32,7 +32,7 @@ public sealed class Update(IAppDbContext context, IUserContext userContext)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var notice = await context.SectionNotices.GetByIdAsync(command.Id, ct);
 
@@ -43,7 +43,7 @@ public sealed class Update(IAppDbContext context, IUserContext userContext)
         notice.Content = command.Content.Trim();
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(notice.Id);
+        return Result.Success();
     }
 }
 

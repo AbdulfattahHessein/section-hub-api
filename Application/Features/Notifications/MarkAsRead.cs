@@ -8,11 +8,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Notifications;
 
 public sealed class MarkAsRead(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<MarkAsRead.Command, BaseResponse>
+    : IResultRequestHandler<MarkAsRead.Command>
 {
-    public sealed record Command(Guid NotificationId) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid NotificationId) : IResultRequest;
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var userId = userContext.UserId;
 
@@ -29,6 +29,6 @@ public sealed class MarkAsRead(IAppDbContext context, IUserContext userContext)
         notification.MarkAsRead();
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(notification.Id);
+        return Result.Success();
     }
 }

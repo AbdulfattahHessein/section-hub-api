@@ -32,24 +32,24 @@ public sealed class AcademicYearsController(IMediator mediator) : ApiController(
 
     [HasPermission(Permissions.AcademicYears.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> UpdateYear(
+    public async Task<ActionResult> UpdateYear(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.AcademicYears.Update)]
     [HttpPut("{id:guid}/active")]
-    public async Task<ActionResult<BaseResponse>> SetActive(Guid id, CancellationToken ct) =>
-        await HandleAsync(new SetActive.Command(id), ct);
+    public async Task<ActionResult> SetActive(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new SetActive.Command(id), ct);
 
     [HasPermission(Permissions.AcademicYears.Update)]
     [HttpPut("{id:guid}/archive")]
-    public async Task<ActionResult<BaseResponse>> Archive(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Archive.Command(id), ct);
+    public async Task<ActionResult> Archive(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Archive.Command(id), ct);
 
     [HasPermission(Permissions.AcademicYears.Update)]
     [HttpPut("{id:guid}/unarchive")]
-    public async Task<ActionResult<BaseResponse>> Unarchive(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Unarchive.Command(id), ct);
+    public async Task<ActionResult> Unarchive(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Unarchive.Command(id), ct);
 }

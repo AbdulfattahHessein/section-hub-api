@@ -32,22 +32,22 @@ public sealed class RolesController(IMediator mediator) : ApiController(mediator
 
     [HasPermission(Permissions.Roles.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> UpdateRole(
+    public async Task<ActionResult> UpdateRole(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.Roles.Delete)]
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> DeleteRole(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Delete.Command(id), ct);
+    public async Task<ActionResult> DeleteRole(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Delete.Command(id), ct);
 
     [HasPermission(Permissions.Roles.Update)]
     [HttpPut("{id:guid}/permissions")]
-    public async Task<ActionResult<BaseResponse>> SetPermissions(
+    public async Task<ActionResult> SetPermissions(
         Guid id,
         SetPermissions.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 }

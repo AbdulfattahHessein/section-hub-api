@@ -32,11 +32,11 @@ public sealed class SessionsController(IMediator mediator) : ApiController(media
 
     [HasPermission(Permissions.Sessions.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> UpdateSession(
+    public async Task<ActionResult> UpdateSession(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.Sessions.Create)]
     [HttpPost("makeup")]
@@ -47,14 +47,14 @@ public sealed class SessionsController(IMediator mediator) : ApiController(media
 
     [HasPermission(Permissions.Sessions.Update)]
     [HttpPut("{id:guid}/substitute")]
-    public async Task<ActionResult<BaseResponse>> Substitute(
+    public async Task<ActionResult> Substitute(
         Guid id,
         Substitute.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.Sessions.Delete)]
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> DeleteSession(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Delete.Command(id), ct);
+    public async Task<ActionResult> DeleteSession(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Delete.Command(id), ct);
 }

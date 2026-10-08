@@ -32,24 +32,24 @@ public sealed class CurriculumWeeksController(IMediator mediator) : ApiControlle
 
     [HasPermission(Permissions.CurriculumWeeks.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> UpdateWeek(
+    public async Task<ActionResult> UpdateWeek(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.CurriculumWeeks.Update)]
     [HttpPut("{id:guid}/publish")]
-    public async Task<ActionResult<BaseResponse>> Publish(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Publish.Command(id), ct);
+    public async Task<ActionResult> Publish(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Publish.Command(id), ct);
 
     [HasPermission(Permissions.CurriculumWeeks.Update)]
     [HttpPut("{id:guid}/unpublish")]
-    public async Task<ActionResult<BaseResponse>> Unpublish(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Unpublish.Command(id), ct);
+    public async Task<ActionResult> Unpublish(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Unpublish.Command(id), ct);
 
     [HasPermission(Permissions.CurriculumWeeks.Delete)]
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> DeleteWeek(Guid id, CancellationToken ct) =>
-        await HandleAsync(new Delete.Command(id), ct);
+    public async Task<ActionResult> DeleteWeek(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Delete.Command(id), ct);
 }

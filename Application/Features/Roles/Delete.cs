@@ -7,11 +7,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Roles;
 
 public sealed class Delete(IAppDbContext context)
-    : IResultRequestHandler<Delete.Command, BaseResponse>
+    : IResultRequestHandler<Delete.Command>
 {
-    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id) : IResultRequest;
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var role = await context
             .Roles.Include(x => x.UserRoles)
@@ -32,6 +32,6 @@ public sealed class Delete(IAppDbContext context)
         context.Roles.Remove(role);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(role.Id);
+        return Result.Success();
     }
 }

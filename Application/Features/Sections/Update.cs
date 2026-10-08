@@ -10,10 +10,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Sections;
 
 public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command, BaseResponse>
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(Guid Id, string SectionNumber, int MaxCapacity)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -32,7 +32,7 @@ public sealed class Update(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var section = await context.Sections.GetByIdAsync(command.Id, ct);
 
@@ -51,6 +51,6 @@ public sealed class Update(IAppDbContext context)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(section.Id);
+        return Result.Success();
     }
 }

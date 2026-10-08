@@ -25,11 +25,11 @@ public sealed class NotificationsController(IMediator mediator) : ApiController(
 
     [HasPermission(Permissions.Notifications.Update)]
     [HttpPut("{notificationId:guid}/read")]
-    public async Task<ActionResult<BaseResponse>> MarkAsRead(Guid notificationId) =>
-        await HandleAsync(new MarkAsRead.Command(notificationId));
+    public async Task<ActionResult> MarkAsRead(Guid notificationId) =>
+        await HandleNoContentAsync(new MarkAsRead.Command(notificationId));
 
     [HasPermission(Permissions.Notifications.Update)]
     [HttpPut("read-all")]
     public async Task<ActionResult> MarkAllAsRead() =>
-        await HandleAsync(new MarkAllAsRead.Command());
+        await HandleNoContentAsync(new MarkAllAsRead.Command());
 }

@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.ScheduleSlots;
 
 public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command, BaseResponse>
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
         Guid Id,
@@ -19,7 +19,7 @@ public sealed class Update(IAppDbContext context)
         DayOfWeek DayOfWeek,
         TimeOnly StartTime,
         TimeOnly EndTime
-    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    ) : IResultRequest, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
             IAppDbContext db,
@@ -40,7 +40,7 @@ public sealed class Update(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var slot = await context.SectionScheduleSlots.GetByIdAsync(command.Id, ct);
 
@@ -67,6 +67,6 @@ public sealed class Update(IAppDbContext context)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(slot.Id);
+        return Result.Success();
     }
 }

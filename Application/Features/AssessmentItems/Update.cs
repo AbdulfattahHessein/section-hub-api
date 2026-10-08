@@ -8,10 +8,10 @@ using FluentValidation;
 namespace Application.Features.AssessmentItems;
 
 public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command, BaseResponse>
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(Guid Id, string Title, Guid? CurriculumWeekId, decimal MaxScore)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -30,7 +30,7 @@ public sealed class Update(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var item = await context.AssessmentItems.GetByIdAsync(command.Id, ct);
 
@@ -40,6 +40,6 @@ public sealed class Update(IAppDbContext context)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(item.Id);
+        return Result.Success();
     }
 }

@@ -7,10 +7,10 @@ using Domain.Common;
 namespace Application.Features.CurriculumResources;
 
 public sealed class Delete(IAppDbContext context)
-    : IResultRequestHandler<Delete.Command, BaseResponse>
+    : IResultRequestHandler<Delete.Command>
 {
     public sealed record Command(Guid Id)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -19,13 +19,13 @@ public sealed class Delete(IAppDbContext context)
         ) => AcademicYearResolver.FromCurriculumResourceAsync(db, Id, ct);
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var resource = await context.CurriculumResources.GetByIdAsync(command.Id, ct);
 
         context.CurriculumResources.Remove(resource);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(resource.Id);
+        return Result.Success();
     }
 }

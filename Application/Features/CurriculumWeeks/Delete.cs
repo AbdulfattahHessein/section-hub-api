@@ -8,10 +8,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.CurriculumWeeks;
 
 public sealed class Delete(IAppDbContext context)
-    : IResultRequestHandler<Delete.Command, BaseResponse>
+    : IResultRequestHandler<Delete.Command>
 {
     public sealed record Command(Guid Id)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -20,7 +20,7 @@ public sealed class Delete(IAppDbContext context)
         ) => AcademicYearResolver.FromCurriculumWeekAsync(db, Id, ct);
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var week = await context.CurriculumWeeks.SingleOrDefaultAsync(x => x.Id == command.Id, ct);
 
@@ -31,6 +31,6 @@ public sealed class Delete(IAppDbContext context)
         context.CurriculumWeeks.Remove(week);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(week.Id);
+        return Result.Success();
     }
 }

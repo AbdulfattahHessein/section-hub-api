@@ -28,9 +28,9 @@ public sealed class EnrollmentsController(IMediator mediator) : ApiController(me
 
     [HasPermission(Permissions.Enrollments.Delete)]
     [HttpDelete("{studentId:guid}")]
-    public async Task<ActionResult<BaseResponse>> Unenroll(
+    public async Task<ActionResult> Unenroll(
         Guid sectionId,
         Guid studentId,
         CancellationToken ct
-    ) => await HandleAsync(new Unenroll.Command(sectionId, studentId), ct);
+    ) => await HandleNoContentAsync(new Unenroll.Command(sectionId, studentId), ct);
 }

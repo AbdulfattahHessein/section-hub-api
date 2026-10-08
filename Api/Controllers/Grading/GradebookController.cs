@@ -29,10 +29,10 @@ public sealed class GradebookController(IMediator mediator) : ApiController(medi
 
     [HasPermission(Permissions.GradeRecords.Update)]
     [HttpPut("records")]
-    public async Task<ActionResult<BaseResponse>> UpsertRecord(
+    public async Task<ActionResult> UpsertRecord(
         Upsert.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command, ct);
+    ) => await HandleNoContentAsync(command, ct);
 
     [HasPermission(Permissions.Bonus.Create)]
     [HttpPost("bonus")]
@@ -43,6 +43,6 @@ public sealed class GradebookController(IMediator mediator) : ApiController(medi
 
     [HasPermission(Permissions.Bonus.Delete)]
     [HttpDelete("bonus/{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> RevokeBonus(Guid id, CancellationToken ct) =>
-        await HandleAsync(new RevokeBonus.Command(id), ct);
+    public async Task<ActionResult> RevokeBonus(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new RevokeBonus.Command(id), ct);
 }

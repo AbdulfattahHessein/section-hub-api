@@ -8,9 +8,9 @@ using Domain.Modules.Academic;
 namespace Application.Features.Offerings;
 
 public sealed class Delete(IAppDbContext context)
-    : IResultRequestHandler<Delete.Command, BaseResponse>
+    : IResultRequestHandler<Delete.Command>
 {
-    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
             IAppDbContext db,
@@ -18,13 +18,13 @@ public sealed class Delete(IAppDbContext context)
         ) => AcademicYearResolver.FromOfferingAsync(db, Id, ct);
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var offering = await context.CourseOfferings.GetByIdAsync(command.Id, ct);
 
         context.CourseOfferings.Remove(offering);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(offering.Id);
+        return Result.Success();
     }
 }

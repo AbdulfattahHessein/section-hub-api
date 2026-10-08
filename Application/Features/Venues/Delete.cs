@@ -7,11 +7,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Venues;
 
 public sealed class Delete(IAppDbContext context)
-    : IResultRequestHandler<Delete.Command, BaseResponse>
+    : IResultRequestHandler<Delete.Command>
 {
-    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id) : IResultRequest;
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var venue = await context.Venues.SingleOrDefaultAsync(x => x.Id == command.Id, ct);
 
@@ -33,6 +33,6 @@ public sealed class Delete(IAppDbContext context)
         context.Venues.Remove(venue);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(venue.Id);
+        return Result.Success();
     }
 }

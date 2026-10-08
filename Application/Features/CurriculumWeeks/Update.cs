@@ -10,10 +10,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.CurriculumWeeks;
 
 public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command, BaseResponse>
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(Guid Id, int WeekNumber, string Title, string? Objectives)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -33,7 +33,7 @@ public sealed class Update(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var week = await context.CurriculumWeeks.GetByIdAsync(command.Id, ct);
 
@@ -52,6 +52,6 @@ public sealed class Update(IAppDbContext context)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(week.Id);
+        return Result.Success();
     }
 }

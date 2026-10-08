@@ -8,10 +8,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Sections;
 
 public sealed class RemoveTA(IAppDbContext context)
-    : IResultRequestHandler<RemoveTA.Command, BaseResponse>
+    : IResultRequestHandler<RemoveTA.Command>
 {
     public sealed record Command(Guid SectionId, Guid TA_UserId)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -20,7 +20,7 @@ public sealed class RemoveTA(IAppDbContext context)
         ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var staff = await context
             .SectionStaff.Where(x => x.SectionId == command.SectionId)
@@ -39,6 +39,6 @@ public sealed class RemoveTA(IAppDbContext context)
         context.SectionStaff.Remove(assignment);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(command.SectionId);
+        return Result.Success();
     }
 }

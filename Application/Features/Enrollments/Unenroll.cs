@@ -8,10 +8,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Enrollments;
 
 public sealed class Unenroll(IAppDbContext context)
-    : IResultRequestHandler<Unenroll.Command, BaseResponse>
+    : IResultRequestHandler<Unenroll.Command>
 {
     public sealed record Command(Guid SectionId, Guid StudentId)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -20,7 +20,7 @@ public sealed class Unenroll(IAppDbContext context)
         ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var enrollment = await context.SectionEnrollments.SingleOrDefaultAsync(
             x => x.SectionId == command.SectionId && x.StudentId == command.StudentId,
@@ -37,6 +37,6 @@ public sealed class Unenroll(IAppDbContext context)
         context.SectionEnrollments.Remove(enrollment);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(command.SectionId);
+        return Result.Success();
     }
 }

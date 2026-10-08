@@ -8,10 +8,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Roles;
 
 public sealed class SetPermissions(IAppDbContext context)
-    : IResultRequestHandler<SetPermissions.Command, BaseResponse>
+    : IResultRequestHandler<SetPermissions.Command>
 {
     public sealed record Command(Guid Id, IReadOnlyList<Guid> PermissionIds)
-        : IResultRequest<BaseResponse>;
+        : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -21,7 +21,7 @@ public sealed class SetPermissions(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var role = await context
             .Roles.Include(x => x.RolePermissions)
@@ -51,6 +51,6 @@ public sealed class SetPermissions(IAppDbContext context)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(role.Id);
+        return Result.Success();
     }
 }

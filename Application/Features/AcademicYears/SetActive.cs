@@ -8,11 +8,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.AcademicYears;
 
 public sealed class SetActive(IAppDbContext context)
-    : IResultRequestHandler<SetActive.Command, BaseResponse>
+    : IResultRequestHandler<SetActive.Command>
 {
-    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id) : IResultRequest;
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var year = await context.AcademicYears.GetByIdAsync(command.Id, ct);
 
@@ -26,6 +26,6 @@ public sealed class SetActive(IAppDbContext context)
         year.IsActive = true;
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(year.Id);
+        return Result.Success();
     }
 }

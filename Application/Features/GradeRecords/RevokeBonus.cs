@@ -11,10 +11,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.GradeRecords;
 
 public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<RevokeBonus.Command, BaseResponse>
+    : IResultRequestHandler<RevokeBonus.Command>
 {
     public sealed record Command(Guid Id)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -23,7 +23,7 @@ public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
         ) => AcademicYearResolver.FromBonusRecordAsync(db, Id, ct);
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var bonus = await context.StudentBonusRecords.SingleOrDefaultAsync(
             x => x.Id == command.Id,
@@ -49,7 +49,7 @@ public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
         context.StudentBonusRecords.Remove(bonus);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(bonus.Id);
+        return Result.Success();
     }
 }
 

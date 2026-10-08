@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Venues;
 
 public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command, BaseResponse>
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
         Guid Id,
@@ -19,7 +19,7 @@ public sealed class Update(IAppDbContext context)
         string? Floor,
         int Capacity,
         Create.LabDetailsDto? LabDetails
-    ) : IResultRequest<BaseResponse>;
+    ) : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -34,7 +34,7 @@ public sealed class Update(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var venue = await context.Venues.GetByIdAsync(command.Id, ct);
 
@@ -59,6 +59,6 @@ public sealed class Update(IAppDbContext context)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(venue.Id);
+        return Result.Success();
     }
 }

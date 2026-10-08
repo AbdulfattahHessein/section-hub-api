@@ -8,7 +8,7 @@ using FluentValidation;
 namespace Application.Features.CurriculumResources;
 
 public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command, BaseResponse>
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
         Guid Id,
@@ -16,7 +16,7 @@ public sealed class Update(IAppDbContext context)
         Domain.Modules.Curriculum.ResourceType ResourceType,
         string Url,
         Domain.Modules.Curriculum.TargetAudience TargetAudience
-    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    ) : IResultRequest, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
             IAppDbContext db,
@@ -36,7 +36,7 @@ public sealed class Update(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var resource = await context.CurriculumResources.GetByIdAsync(command.Id, ct);
 
@@ -47,6 +47,6 @@ public sealed class Update(IAppDbContext context)
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(resource.Id);
+        return Result.Success();
     }
 }

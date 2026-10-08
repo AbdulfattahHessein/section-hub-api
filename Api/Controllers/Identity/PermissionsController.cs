@@ -32,9 +32,9 @@ public sealed class PermissionsController(IMediator mediator) : ApiController(me
 
     [HasPermission(Permissions.PermissionsResource.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<BaseResponse>> UpdatePermission(
+    public async Task<ActionResult> UpdatePermission(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleAsync(command with { Id = id }, ct);
+    ) => await HandleNoContentAsync(command with { Id = id }, ct);
 }

@@ -9,10 +9,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.Sections;
 
 public sealed class SetPrimary(IAppDbContext context)
-    : IResultRequestHandler<SetPrimary.Command, BaseResponse>
+    : IResultRequestHandler<SetPrimary.Command>
 {
     public sealed record Command(Guid SectionId, Guid TA_UserId)
-        : IResultRequest<BaseResponse>,
+        : IResultRequest,
             IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -30,7 +30,7 @@ public sealed class SetPrimary(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var staff = await context
             .SectionStaff.Where(x => x.SectionId == command.SectionId)
@@ -41,13 +41,13 @@ public sealed class SetPrimary(IAppDbContext context)
             return new NotFoundError("SectionStaff.NotFound", "هذا المعيد غير مسند لهذا السكشن.");
 
         if (target.IsPrimary)
-            return new BaseResponse(command.SectionId);
+            return Result.Success();
 
         foreach (var s in staff)
             s.IsPrimary = s.TA_UserId == command.TA_UserId;
 
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(command.SectionId);
+        return Result.Success();
     }
 }

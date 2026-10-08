@@ -7,9 +7,9 @@ using FluentValidation;
 namespace Application.Features.AcademicYears;
 
 public sealed class Unarchive(IAppDbContext context)
-    : IResultRequestHandler<Unarchive.Command, BaseResponse>
+    : IResultRequestHandler<Unarchive.Command>
 {
-    public sealed record Command(Guid Id) : IResultRequest<BaseResponse>;
+    public sealed record Command(Guid Id) : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -19,13 +19,13 @@ public sealed class Unarchive(IAppDbContext context)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var year = await context.AcademicYears.GetByIdAsync(command.Id, ct);
 
         year.IsArchived = false;
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(year.Id);
+        return Result.Success();
     }
 }
