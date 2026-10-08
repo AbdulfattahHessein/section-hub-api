@@ -31,8 +31,10 @@ public sealed class LookupController(IMediator mediator) : ApiController(mediato
         await HandleAsync(new GetVenues.Query(), ct);
 
     [HttpGet("terms")]
-    public async Task<ActionResult<List<GetTerms.Option>>> Terms(CancellationToken ct) =>
-        await HandleAsync(new GetTerms.Query(), ct);
+    public async Task<ActionResult<List<GetTerms.Option>>> Terms(
+        [FromQuery] Guid? academicYearId,
+        CancellationToken ct
+    ) => await HandleAsync(new GetTerms.Query(academicYearId), ct);
 
     [HttpGet("courses")]
     public async Task<ActionResult<List<GetCourses.Option>>> Courses(CancellationToken ct) =>
