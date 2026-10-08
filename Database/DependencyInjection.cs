@@ -23,9 +23,9 @@ public static class DependencyInjection
 
         // services.AddSingleton<SoftDeleteInterceptor>();
 
-        services.AddSingleton<AuditLoggingInterceptor>();
+        // services.AddSingleton<AuditLoggingInterceptor>();
 
-        services.AddSingleton<DispatchDomainEventsInterceptor>();
+        // services.AddSingleton<DispatchDomainEventsInterceptor>();
 
         services.AddDbContext<IAppDbContext, AppDbContext>(
             (sp, options) =>
@@ -35,9 +35,9 @@ public static class DependencyInjection
                     .UseExceptionProcessor();
 
                 options.AddInterceptors(
-                    sp.GetRequiredService<UpdateAuditableInterceptor>(),
-                    sp.GetRequiredService<AuditLoggingInterceptor>(),
-                    sp.GetRequiredService<DispatchDomainEventsInterceptor>()
+                    sp.GetRequiredService<UpdateAuditableInterceptor>()
+                // sp.GetRequiredService<AuditLoggingInterceptor>(),
+                // sp.GetRequiredService<DispatchDomainEventsInterceptor>()
                 );
             }
         );
