@@ -22,7 +22,7 @@ public static class SeedDataExtensions
 
         try
         {
-            // await SeedAsync(dbContext, passwords, configuration);
+            await SeedAsync(dbContext, passwords, configuration);
         }
         catch (Exception ex)
         {

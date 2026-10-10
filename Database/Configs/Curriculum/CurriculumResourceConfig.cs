@@ -13,11 +13,7 @@ internal sealed class CurriculumResourceConfig : IEntityTypeConfiguration<Curric
         builder.Property(x => x.Title).IsRequired().HasMaxLength(256);
         builder.Property(x => x.ResourceType).IsRequired().HasConversion<string>().HasMaxLength(16);
         builder.Property(x => x.Url).IsRequired().HasMaxLength(2000);
-        builder
-            .Property(x => x.TargetAudience)
-            .IsRequired()
-            .HasConversion<string>()
-            .HasMaxLength(16);
+        builder.Property(x => x.IsPublic).IsRequired().HasDefaultValue(true);
 
         builder.HasIndex(x => x.CurriculumWeekId);
     }

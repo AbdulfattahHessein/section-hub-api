@@ -11,19 +11,13 @@ public enum ResourceType
     Other = 5,
 }
 
-public enum TargetAudience
-{
-    All = 1,
-    InstructorsOnly = 2,
-}
-
 public sealed partial class CurriculumResource : Entity
 {
     public Guid CurriculumWeekId { get; set; }
     public required string Title { get; set; }
     public ResourceType ResourceType { get; set; }
     public required string Url { get; set; }
-    public TargetAudience TargetAudience { get; set; }
+    public bool IsPublic { get; set; } = true;
 
     public CurriculumWeek CurriculumWeek { get; set; } = null!;
 }

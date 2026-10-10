@@ -16,7 +16,7 @@ public sealed class Create(IAppDbContext context)
         string Title,
         ResourceType ResourceType,
         string Url,
-        TargetAudience TargetAudience
+        bool IsPublic
     ) : IResultRequest<BaseResponse>, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -33,7 +33,6 @@ public sealed class Create(IAppDbContext context)
             RuleFor(x => x.Title).NotEmpty().MaximumLength(256);
             RuleFor(x => x.ResourceType).IsInEnum();
             RuleFor(x => x.Url).NotEmpty().MaximumLength(2000);
-            RuleFor(x => x.TargetAudience).IsInEnum();
         }
     }
 
@@ -48,7 +47,7 @@ public sealed class Create(IAppDbContext context)
             Title = command.Title.Trim(),
             ResourceType = command.ResourceType,
             Url = command.Url.Trim(),
-            TargetAudience = command.TargetAudience,
+            IsPublic = command.IsPublic,
         };
 
         context.CurriculumResources.Add(resource);

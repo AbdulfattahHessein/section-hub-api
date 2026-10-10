@@ -15,7 +15,7 @@ public sealed class Update(IAppDbContext context)
         string Title,
         Domain.Modules.Curriculum.ResourceType ResourceType,
         string Url,
-        Domain.Modules.Curriculum.TargetAudience TargetAudience
+        bool IsPublic
     ) : IResultRequest, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(
@@ -32,7 +32,6 @@ public sealed class Update(IAppDbContext context)
             RuleFor(x => x.Title).NotEmpty().MaximumLength(256);
             RuleFor(x => x.ResourceType).IsInEnum();
             RuleFor(x => x.Url).NotEmpty().MaximumLength(2000);
-            RuleFor(x => x.TargetAudience).IsInEnum();
         }
     }
 
@@ -43,7 +42,7 @@ public sealed class Update(IAppDbContext context)
         resource.Title = command.Title.Trim();
         resource.ResourceType = command.ResourceType;
         resource.Url = command.Url.Trim();
-        resource.TargetAudience = command.TargetAudience;
+        resource.IsPublic = command.IsPublic;
 
         await context.SaveChangesAsync(ct);
 

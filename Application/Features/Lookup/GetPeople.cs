@@ -39,7 +39,11 @@ file static class Filter
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
         {
             var term = query.SearchTerm.Trim();
-            q = q.Where(x => x.Name.Contains(term) || x.Email.Contains(term));
+            q = q.Where(x =>
+                x.Name.Contains(term)
+                || x.Email.Contains(term)
+                || (x.UniversityCode != null && x.UniversityCode.Contains(term))
+            );
         }
 
         return q;

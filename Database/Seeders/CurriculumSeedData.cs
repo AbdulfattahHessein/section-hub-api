@@ -35,11 +35,11 @@ internal static class CurriculumSeedData
                 Number = 1,
                 Title = "Arrays & Complexity Analysis",
                 Objectives = "مراجعة المصفوفات وتحليل التعقيد Big-O",
-                Resources = new[]
+                Resources = new (string Title, ResourceType Type, string Url, bool IsPublic)[]
                 {
-                    ("Slides - Week 1", ResourceType.Slides, "https://example.com/cs211/w1-slides.pdf", TargetAudience.All),
-                    ("Lab Sheet 1", ResourceType.Pdf, "https://example.com/cs211/lab1.pdf", TargetAudience.All),
-                    ("Model Solution - Lab 1", ResourceType.Pdf, "https://example.com/cs211/lab1-solution.pdf", TargetAudience.InstructorsOnly),
+                    ("Slides - Week 1", ResourceType.Slides, "https://example.com/cs211/w1-slides.pdf", true),
+                    ("Lab Sheet 1", ResourceType.Pdf, "https://example.com/cs211/lab1.pdf", true),
+                    ("Model Solution - Lab 1", ResourceType.Pdf, "https://example.com/cs211/lab1-solution.pdf", false),
                 },
             },
             new
@@ -47,10 +47,10 @@ internal static class CurriculumSeedData
                 Number = 2,
                 Title = "Linked Lists",
                 Objectives = "القوائم المرتبطة: تنفيذ وعمليات أساسية",
-                Resources = new[]
+                Resources = new (string Title, ResourceType Type, string Url, bool IsPublic)[]
                 {
-                    ("Slides - Week 2", ResourceType.Slides, "https://example.com/cs211/w2-slides.pdf", TargetAudience.All),
-                    ("Starter Code Repo", ResourceType.Link, "https://example.com/cs211/w2-starter", TargetAudience.All),
+                    ("Slides - Week 2", ResourceType.Slides, "https://example.com/cs211/w2-slides.pdf", true),
+                    ("Starter Code Repo", ResourceType.Link, "https://example.com/cs211/w2-starter", true),
                 },
             },
             new
@@ -58,10 +58,10 @@ internal static class CurriculumSeedData
                 Number = 3,
                 Title = "Stacks & Queues",
                 Objectives = "المكدس والطابور وتطبيقات عملية",
-                Resources = new[]
+                Resources = new (string Title, ResourceType Type, string Url, bool IsPublic)[]
                 {
-                    ("Slides - Week 3", ResourceType.Slides, "https://example.com/cs211/w3-slides.pdf", TargetAudience.All),
-                    ("Lecture Video", ResourceType.Video, "https://example.com/cs211/w3-video", TargetAudience.All),
+                    ("Slides - Week 3", ResourceType.Slides, "https://example.com/cs211/w3-slides.pdf", true),
+                    ("Lecture Video", ResourceType.Video, "https://example.com/cs211/w3-video", true),
                 },
             },
         };
@@ -90,7 +90,7 @@ internal static class CurriculumSeedData
             if (w.Number == 1)
                 week1 = week;
 
-            foreach (var (title, type, url, audience) in w.Resources)
+            foreach (var (title, type, url, isPublic) in w.Resources)
             {
                 var exists = await context.CurriculumResources.AnyAsync(
                     x => x.CurriculumWeekId == week.Id && x.Title == title,
@@ -106,7 +106,7 @@ internal static class CurriculumSeedData
                         Title = title,
                         ResourceType = type,
                         Url = url,
-                        TargetAudience = audience,
+                        IsPublic = isPublic,
                     },
                     cancellationToken
                 );

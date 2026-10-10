@@ -126,6 +126,7 @@ public sealed partial class Permission
         {
             public const string Create = "curriculum-resources:create";
             public const string View = "curriculum-resources:view";
+            public const string ViewPrivate = "curriculum-resources:view-private";
             public const string Update = "curriculum-resources:update";
             public const string Delete = "curriculum-resources:delete";
         }

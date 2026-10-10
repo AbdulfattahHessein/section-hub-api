@@ -186,22 +186,9 @@ public static class DependencyInjection
 
                 options.Events = new JwtBearerEvents
                 {
-                    // 🔒 ONLY read token from cookie (plus query-string for SignalR hubs)
+                    // 🔒 ONLY read token from cookie
                     OnMessageReceived = context =>
                     {
-                        // SignalR WebSockets cannot send Authorization headers or (cross-site in
-                        // dev) cookies, so the client passes the JWT as ?access_token= on /hubs.
-                        var accessToken = context.Request.Query["access_token"];
-                        var isHubRequest = context.HttpContext.Request.Path.StartsWithSegments(
-                            "/hubs"
-                        );
-
-                        if (isHubRequest && !string.IsNullOrEmpty(accessToken))
-                        {
-                            context.Token = accessToken;
-                            return Task.CompletedTask;
-                        }
-
                         // Remove the token from the request or it will read if you send it
                         context.Request.Headers.Remove("Authorization");
 
