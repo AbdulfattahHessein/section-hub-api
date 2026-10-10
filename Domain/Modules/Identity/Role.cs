@@ -16,9 +16,9 @@ public sealed partial class Role
     public static class Names
     {
         public const string Admin = "Admin";
-        public const string LeadInstructor = "LeadInstructor";
-        public const string TA = "TA";
-        public const string Student = "Student";
+        public const string LeadInstructor = "عضو هيئة تدريس";
+        public const string TA = "عضو هيئة معاونة";
+        public const string Student = "طالب";
     }
 
     public static class Errors
