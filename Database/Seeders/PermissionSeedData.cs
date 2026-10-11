@@ -19,7 +19,6 @@ internal static class PermissionSeedData
         ["offerings"] = "طرح المقررات",
         ["venues"] = "الأماكن",
         ["sections"] = "السكاشن",
-        ["teaching-load"] = "متابعة التدريس",
         ["timetable"] = "الجدول",
         ["schedule-slots"] = "المواعيد المخططة",
         ["sessions"] = "الجلسات",

@@ -30,13 +30,6 @@ public sealed class SectionsController(IMediator mediator) : ApiController(media
     public async Task<ActionResult<GetAll.Response>> GetSection(Guid id, CancellationToken ct) =>
         await HandleAsync(new GetById.Query(id), ct);
 
-    [HasPermission(Permissions.TeachingLoad.View)]
-    [HttpGet("teaching-load")]
-    public async Task<ActionResult<List<TeachingLoad.RowDto>>> GetTeachingLoad(
-        [FromQuery] TeachingLoad.Query query,
-        CancellationToken ct
-    ) => await HandleAsync(query, ct);
-
     [HasPermission(Permissions.Sections.Create)]
     [HttpPost]
     public async Task<ActionResult<BaseResponse>> CreateSection(

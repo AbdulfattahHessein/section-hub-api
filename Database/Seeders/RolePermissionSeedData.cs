@@ -14,7 +14,6 @@ internal static class RolePermissionSeedData
         Courses.View,
         Offerings.View,
         Offerings.UpdateScore,
-        TeachingLoad.View,
         Timetable.View,
         Venues.View,
         Sections.View,

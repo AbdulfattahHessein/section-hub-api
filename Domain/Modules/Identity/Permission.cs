@@ -93,11 +93,6 @@ public sealed partial class Permission
             public const string Delete = "sections:delete";
         }
 
-        public static class TeachingLoad
-        {
-            public const string View = "teaching-load:view";
-        }
-
         public static class Timetable
         {
             public const string View = "timetable:view";
