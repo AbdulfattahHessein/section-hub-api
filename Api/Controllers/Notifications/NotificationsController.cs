@@ -19,6 +19,12 @@ public sealed class NotificationsController(IMediator mediator) : ApiController(
     ) => await HandleAsync(query);
 
     [HasPermission(Permissions.Notifications.View)]
+    [HttpGet("stats")]
+    public async Task<ActionResult<GetStats.Response>> GetMyNotificationsStats(
+        CancellationToken ct
+    ) => await HandleAsync(new GetStats.Query(), ct);
+
+    [HasPermission(Permissions.Notifications.View)]
     [HttpGet("unread-count")]
     public async Task<ActionResult<GetUnreadCount.Response>> GetUnreadCount() =>
         await HandleAsync(new GetUnreadCount.Query());

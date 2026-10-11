@@ -19,6 +19,11 @@ public sealed class VenuesController(IMediator mediator) : ApiController(mediato
     ) => await HandleAsync(query, ct);
 
     [HasPermission(Permissions.Venues.View)]
+    [HttpGet("stats")]
+    public async Task<ActionResult<GetStats.Response>> GetVenuesStats(CancellationToken ct) =>
+        await HandleAsync(new GetStats.Query(), ct);
+
+    [HasPermission(Permissions.Venues.View)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<GetAll.Response>> GetVenue(Guid id, CancellationToken ct) =>
         await HandleAsync(new GetById.Query(id), ct);

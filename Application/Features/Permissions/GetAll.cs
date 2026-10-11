@@ -11,7 +11,7 @@ namespace Application.Features.Permissions;
 public sealed class GetAll(IAppDbContext context)
     : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
 {
-    public sealed record Query(string? SearchTerm, string? Resource)
+    public sealed record Query(string? SearchTerm, string? Resource, string? Action)
         : IResultRequest<List<Response>>;
 
     public sealed record Response
@@ -53,6 +53,8 @@ file static class Filter
             query = query.SearchBy(q.SearchTerm, x => x.Name, x => x.DisplayName);
         if (q.Resource is not null)
             query = query.Where(x => x.Resource == q.Resource);
+        if (q.Action is not null)
+            query = query.Where(x => x.Action == q.Action);
         return query;
     }
 }

@@ -15,6 +15,7 @@ internal static class RolePermissionSeedData
         Offerings.View,
         Offerings.UpdateScore,
         TeachingLoad.View,
+        Timetable.View,
         Venues.View,
         Sections.View,
         ScheduleSlots.View,
@@ -50,8 +51,8 @@ internal static class RolePermissionSeedData
 
     private static readonly IReadOnlyList<string> TA = new[]
     {
-        Sections.View,
-        ScheduleSlots.View,
+        Timetable.View,
+        Sections.View,        ScheduleSlots.View,
         Sessions.View,
         Sessions.Create,
         Sessions.Update,
@@ -80,6 +81,7 @@ internal static class RolePermissionSeedData
 
     private static readonly IReadOnlyList<string> Student = new[]
     {
+        Timetable.View,
         Sessions.View,
         ScheduleSlots.View,
         CurriculumWeeks.View,

@@ -19,6 +19,11 @@ public sealed class PermissionsController(IMediator mediator) : ApiController(me
     ) => await HandleAsync(query, ct);
 
     [HasPermission(Permissions.PermissionsResource.View)]
+    [HttpGet("stats")]
+    public async Task<ActionResult<GetStats.Response>> GetPermissionsStats(CancellationToken ct) =>
+        await HandleAsync(new GetStats.Query(), ct);
+
+    [HasPermission(Permissions.PermissionsResource.View)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<GetAll.Response>> GetPermission(
         Guid id,

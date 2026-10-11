@@ -11,13 +11,13 @@ public sealed class GetStats(IAppDbContext context)
 {
     public sealed record Query() : IResultRequest<Response>;
 
-    public sealed record UserTypeCount(UserType UserType, int Count);
-
     public sealed record Response(
-        int Total,
-        int Active,
-        int Inactive,
-        IReadOnlyList<UserTypeCount> ByUserType
+        int Total = 0,
+        int Active = 0,
+        int Inactive = 0,
+        int StaffCount = 0,
+        int AssistantsCount = 0,
+        int StudentsCount = 0
     );
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
@@ -25,7 +25,7 @@ public sealed class GetStats(IAppDbContext context)
         var total = await context.Users.CountAsync(ct);
 
         if (total == 0)
-            return new Response(0, 0, 0, []);
+            return new Response();
 
         var active = await context.Users.CountAsync(x => x.IsActive, ct);
 
@@ -34,11 +34,13 @@ public sealed class GetStats(IAppDbContext context)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Status, x => x.Count, ct);
 
-        var byUserType = Enum.GetValues<UserType>()
-            .Where(u => u != UserType.None)
-            .Select(s => new UserTypeCount(s, userTypeCountsDic.GetValueOrDefault(s)))
-            .ToList();
-
-        return new Response(total, active, total - active, byUserType);
+        return new Response(
+            total,
+            active,
+            total - active,
+            userTypeCountsDic.GetValueOrDefault(UserType.Professor),
+            userTypeCountsDic.GetValueOrDefault(UserType.TeachingAssistant),
+            userTypeCountsDic.GetValueOrDefault(UserType.Student)
+        );
     }
 }

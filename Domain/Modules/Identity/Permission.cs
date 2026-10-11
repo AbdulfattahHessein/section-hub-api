@@ -98,6 +98,11 @@ public sealed partial class Permission
             public const string View = "teaching-load:view";
         }
 
+        public static class Timetable
+        {
+            public const string View = "timetable:view";
+        }
+
         public static class ScheduleSlots
         {
             public const string Create = "schedule-slots:create";

@@ -1,7 +1,7 @@
+using System.Reflection;
 using Application.Database;
 using Domain.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
-using System.Reflection;
 
 namespace Database.Seeders;
 
@@ -20,6 +20,7 @@ internal static class PermissionSeedData
         ["venues"] = "الأماكن",
         ["sections"] = "السكاشن",
         ["teaching-load"] = "متابعة التدريس",
+        ["timetable"] = "الجدول",
         ["schedule-slots"] = "المواعيد المخططة",
         ["sessions"] = "الجلسات",
         ["curriculum-weeks"] = "أسابيع المنهج",
@@ -47,7 +48,9 @@ internal static class PermissionSeedData
         typeof(Permission.Permissions)
             .GetNestedTypes()
             .SelectMany(t =>
-                t.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+                t.GetFields(
+                    BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy
+                )
             )
             .Where(f => f.IsLiteral && !f.IsInitOnly && f.FieldType == typeof(string))
             .Select(f => (string)f.GetValue(null)!)
@@ -58,9 +61,7 @@ internal static class PermissionSeedData
         CancellationToken cancellationToken = default
     )
     {
-        var existing = await context
-            .Permissions.Select(x => x.Name)
-            .ToListAsync(cancellationToken);
+        var existing = await context.Permissions.Select(x => x.Name).ToListAsync(cancellationToken);
         var existingSet = existing.ToHashSet();
 
         foreach (var name in CatalogNames())

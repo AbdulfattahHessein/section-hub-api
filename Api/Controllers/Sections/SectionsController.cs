@@ -19,6 +19,13 @@ public sealed class SectionsController(IMediator mediator) : ApiController(media
     ) => await HandleAsync(query, ct);
 
     [HasPermission(Permissions.Sections.View)]
+    [HttpGet("stats")]
+    public async Task<ActionResult<GetStats.Response>> GetSectionsStats(
+        [FromQuery] GetStats.Query query,
+        CancellationToken ct
+    ) => await HandleAsync(query, ct);
+
+    [HasPermission(Permissions.Sections.View)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<GetAll.Response>> GetSection(Guid id, CancellationToken ct) =>
         await HandleAsync(new GetById.Query(id), ct);

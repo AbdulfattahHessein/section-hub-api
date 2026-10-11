@@ -19,6 +19,13 @@ public sealed class CurriculumWeeksController(IMediator mediator) : ApiControlle
     ) => await HandleAsync(query, ct);
 
     [HasPermission(Permissions.CurriculumWeeks.View)]
+    [HttpGet("stats")]
+    public async Task<ActionResult<GetStats.Response>> GetWeeksStats(
+        [FromQuery] GetStats.Query query,
+        CancellationToken ct
+    ) => await HandleAsync(query, ct);
+
+    [HasPermission(Permissions.CurriculumWeeks.View)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<GetAll.Response>> GetWeek(Guid id, CancellationToken ct) =>
         await HandleAsync(new GetById.Query(id), ct);

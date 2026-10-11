@@ -19,6 +19,11 @@ public sealed class AcademicYearsController(IMediator mediator) : ApiController(
     ) => await HandleAsync(query, ct);
 
     [HasPermission(Permissions.AcademicYears.View)]
+    [HttpGet("stats")]
+    public async Task<ActionResult<GetStats.Response>> GetYearsStats(CancellationToken ct) =>
+        await HandleAsync(new GetStats.Query(), ct);
+
+    [HasPermission(Permissions.AcademicYears.View)]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<GetAll.Response>> GetYear(Guid id, CancellationToken ct) =>
         await HandleAsync(new GetById.Query(id), ct);

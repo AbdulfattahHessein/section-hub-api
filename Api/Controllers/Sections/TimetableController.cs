@@ -11,7 +11,7 @@ namespace Api.Controllers.Sections;
 [Route("api/timetable")]
 public sealed class TimetableController(IMediator mediator) : ApiController(mediator)
 {
-    [HasPermission(Permissions.ScheduleSlots.View)]
+    [HasPermission(Permissions.Timetable.View)]
     [HttpGet("ta/{taId:guid}")]
     public async Task<ActionResult<List<TaSchedule.Row>>> TaSchedule(
         Guid taId,
@@ -28,7 +28,7 @@ public sealed class TimetableController(IMediator mediator) : ApiController(medi
             ct
         );
 
-    [HasPermission(Permissions.ScheduleSlots.View)]
+    [HasPermission(Permissions.Timetable.View)]
     [HttpGet("venue/{venueId:guid}")]
     public async Task<ActionResult<List<VenueSchedule.Row>>> VenueSchedule(
         Guid venueId,
@@ -45,7 +45,7 @@ public sealed class TimetableController(IMediator mediator) : ApiController(medi
             ct
         );
 
-    [HasPermission(Permissions.Sections.View)]
+    [HasPermission(Permissions.Timetable.View)]
     [HttpGet("student/{studentId:guid}")]
     public async Task<ActionResult<List<StudentSchedule.Row>>> StudentSchedule(
         Guid studentId,
@@ -62,7 +62,7 @@ public sealed class TimetableController(IMediator mediator) : ApiController(medi
             ct
         );
 
-    [HasPermission(Permissions.ScheduleSlots.View)]
+    [HasPermission(Permissions.Timetable.View)]
     [HttpGet("live")]
     public async Task<ActionResult<List<LiveCourses.Row>>> LiveCourses(
         [FromQuery] Guid? termId,
@@ -78,7 +78,7 @@ public sealed class TimetableController(IMediator mediator) : ApiController(medi
             ct
         );
 
-    [HasPermission(Permissions.ScheduleSlots.View)]
+    [HasPermission(Permissions.Timetable.View)]
     [HttpGet("free-venues")]    public async Task<ActionResult<List<FreeVenues.Row>>> FreeVenues(
         [FromQuery] List<DayOfWeek>? days,
         [FromQuery] TimeOnly? start,

@@ -12,7 +12,7 @@ namespace Application.Features.Notifications;
 public sealed class GetMy(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetMy.Query, PagedList<GetMy.Response>>
 {
-    public sealed record Query(string? SearchTerm) : PagedRequest<Response>;
+    public sealed record Query(string? SearchTerm, bool? IsRead) : PagedRequest<Response>;
 
     public sealed record Response(
         Guid Id,
@@ -63,6 +63,8 @@ file static class Filter
     {
         if (q.SearchTerm is not null)
             query = query.SearchBy(q.SearchTerm, x => x.Title, x => x.Message);
+        if (q.IsRead.HasValue)
+            query = query.Where(x => x.IsRead == q.IsRead.Value);
         return query;
     }
 }
