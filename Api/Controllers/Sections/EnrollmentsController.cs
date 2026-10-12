@@ -26,6 +26,38 @@ public sealed class EnrollmentsController(IMediator mediator) : ApiController(me
         CancellationToken ct
     ) => await HandleAsync(command with { SectionId = sectionId }, ct);
 
+    [HasPermission(Permissions.Enrollments.Create)]
+    [HttpPost("import")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<ActionResult<Import.Response>> ImportEnrollments(
+        Guid sectionId,
+        IFormFile file,
+        CancellationToken ct
+    )
+    {
+        byte[] content = [];
+        var fileName = file?.FileName ?? string.Empty;
+        if (file is not null)
+        {
+            using var stream = new MemoryStream();
+            await file.CopyToAsync(stream, ct);
+            content = stream.ToArray();
+        }
+
+        return await HandleAsync(new Import.Command(sectionId, content, fileName), ct);
+    }
+
+    [HasPermission(Permissions.Enrollments.Create)]
+    [HttpGet("import/template")]
+    public async Task<ActionResult> DownloadImportTemplate(Guid sectionId, CancellationToken ct)
+    {
+        var result = await Mediator.Send(new ImportTemplate.Query(), ct);
+        if (result.IsFailed)
+            return ApiResult(Result.Failure(result.Error));
+
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+    }
+
     [HasPermission(Permissions.Enrollments.Delete)]
     [HttpDelete("{studentId:guid}")]
     public async Task<ActionResult> Unenroll(

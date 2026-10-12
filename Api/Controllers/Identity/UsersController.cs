@@ -63,6 +63,37 @@ public sealed class UsersController(IMediator mediator) : ApiController(mediator
         CancellationToken ct
     ) => await HandleNoContentAsync(command with { Id = id }, ct);
 
+    [HasPermission(Permissions.Users.Create)]
+    [HttpPost("import")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<ActionResult<Import.Response>> ImportUsers(
+        IFormFile file,
+        CancellationToken ct
+    )
+    {
+        byte[] content = [];
+        var fileName = file?.FileName ?? string.Empty;
+        if (file is not null)
+        {
+            using var stream = new MemoryStream();
+            await file.CopyToAsync(stream, ct);
+            content = stream.ToArray();
+        }
+
+        return await HandleAsync(new Import.Command(content, fileName), ct);
+    }
+
+    [HasPermission(Permissions.Users.Create)]
+    [HttpGet("import/template")]
+    public async Task<ActionResult> DownloadImportTemplate(CancellationToken ct)
+    {
+        var result = await Mediator.Send(new ImportTemplate.Query(), ct);
+        if (result.IsFailed)
+            return ApiResult(Result.Failure(result.Error));
+
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+    }
+
     [HasPermission(Permissions.Users.Update)]
     [HttpPut("{id:guid}/roles")]
     public async Task<ActionResult> SetRoles(

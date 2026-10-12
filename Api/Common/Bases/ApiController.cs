@@ -11,6 +11,8 @@ namespace Api.Common.Bases;
 [Route("api/[controller]")]
 public abstract class ApiController(IMediator mediator) : ControllerBase
 {
+    protected IMediator Mediator => mediator;
+
     [NonAction]
     public ActionResult<T> ApiResult<T>(Result<T> result)
         where T : notnull

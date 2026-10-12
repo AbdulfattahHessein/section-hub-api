@@ -32,4 +32,27 @@ public sealed class ExcelService : IExcelService
         workbook.SaveAs(stream);
         return stream.ToArray();
     }
+
+    public IReadOnlyList<IReadOnlyList<string>> ReadRows(byte[] content)
+    {
+        using var stream = new MemoryStream(content);
+        using var workbook = new XLWorkbook(stream);
+        var sheet = workbook.Worksheets.FirstOrDefault();
+        if (sheet is null)
+            return [];
+
+        var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 0;
+        var lastColumn = sheet.LastColumnUsed()?.ColumnNumber() ?? 0;
+
+        var rows = new List<IReadOnlyList<string>>(lastRow);
+        for (var r = 1; r <= lastRow; r++)
+        {
+            var cells = new List<string>(lastColumn);
+            for (var c = 1; c <= lastColumn; c++)
+                cells.Add(sheet.Cell(r, c).GetValue<string>()?.Trim() ?? string.Empty);
+            rows.Add(cells);
+        }
+
+        return rows;
+    }
 }
