@@ -18,12 +18,6 @@ public sealed class ScheduleSlotsController(IMediator mediator) : ApiController(
         CancellationToken ct
     ) => await HandleAsync(query, ct);
 
-    [HasPermission(Permissions.ScheduleSlots.View)]
-    [HttpGet("{id:guid}")]
-    public async Task<ActionResult<GetAll.Response>> GetSlot(Guid id, CancellationToken ct) =>
-        await HandleAsync(new GetById.Query(id), ct);
-
-    [HasPermission(Permissions.ScheduleSlots.Create)]
     [HttpPost]
     public async Task<ActionResult<BaseResponse>> CreateSlot(
         Create.Command command,

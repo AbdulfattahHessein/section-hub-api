@@ -23,6 +23,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         public required string CourseTitle { get; init; }
         public required Guid VenueId { get; init; }
         public required string VenueName { get; init; }
+        public required string TaName { get; init; }
         public required DayOfWeek DayOfWeek { get; init; }
         public required TimeOnly StartTime { get; init; }
         public required TimeOnly EndTime { get; init; }
@@ -38,6 +39,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             CourseTitle = s.Section.CourseOffering.Course.Title,
             VenueId = s.VenueId,
             VenueName = s.Venue.Name,
+            TaName = s.Section.Staff.Where(st => st.IsPrimary).Select(st => st.TA.Name).FirstOrDefault() ?? "",
             DayOfWeek = s.DayOfWeek,
             StartTime = s.StartTime,
             EndTime = s.EndTime,
