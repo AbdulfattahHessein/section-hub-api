@@ -28,4 +28,8 @@ public sealed class AuthController(IMediator mediator, ICookieService cookieServ
     [HttpGet("me")]
     public async Task<ActionResult<GetMe.Response>> Me(CancellationToken ct) =>
         await HandleAsync(new GetMe.Query(), ct);
+
+    [HttpPost("change-password")]
+    public async Task<ActionResult> ChangePassword(ChangePassword.Command command, CancellationToken ct) =>
+        await HandleNoContentAsync(command, ct);
 }
