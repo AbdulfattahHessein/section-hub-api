@@ -3,8 +3,7 @@ using Api.Background;
 using Api.Infrastructure;
 using Api.OpenApi;
 using Infrastructure.Common;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.OpenApi;
+using Microsoft.AspNetCore.ResponseCompression;
 
 namespace Api;
 
@@ -14,7 +13,19 @@ public static class DependencyInjection
     {
         services.AddControllers(options => options.ModelValidatorProviders.Clear());
 
-        services.AddOpenApi().AddSwagger();
+        services.AddOpenApi();
+
+        // Compress JSON payloads (brotli first, gzip fallback). Static files are
+        // served as-is so only dynamic responses take the compression path.
+        services.AddResponseCompression(options =>
+        {
+            options.EnableForHttps = true;
+            options.Providers.Add<BrotliCompressionProvider>();
+            options.Providers.Add<GzipCompressionProvider>();
+            options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
+                ["application/problem+json"]
+            );
+        });
 
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
@@ -22,7 +33,10 @@ public static class DependencyInjection
 
         services.AddOptions();
 
-        // services.AddHostedService<OutboxBackgroundWorker>();
+        // Consumes the outbox queue: retries failed messages and prunes old
+        // rows (30d processed / 90d dead). Empty tables cost a single indexed
+        // query every 10s.
+        services.AddHostedService<OutboxBackgroundWorker>();
 
         services.ConfigureHttpJsonOptions(options =>
         {
@@ -39,33 +53,7 @@ public static class DependencyInjection
         return services;
     }
 
-    public static IServiceCollection AddSwagger(this IServiceCollection services)
-    {
-        services.AddSwaggerGen(options =>
-        {
-            options.CustomSchemaIds(id =>
-                id.FullName?.Replace("Application.Features.", "").Replace('+', '-')
-            );
-
-            var securityScheme = new OpenApiSecurityScheme
-            {
-                Name = "JWT Authentication",
-                Description = "Enter your JWT token in this field",
-                In = ParameterLocation.Header,
-                Type = SecuritySchemeType.Http,
-                Scheme = JwtBearerDefaults.AuthenticationScheme,
-                BearerFormat = "JWT",
-            };
-
-            options.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, securityScheme);
-
-            options.AddSecurityRequirement(document => new() { [new("bearer", document)] = [] });
-        });
-
-        return services;
-    }
-
-    private static IServiceCollection AddOpenApi(this IServiceCollection services)
+    public static IServiceCollection AddOpenApi(this IServiceCollection services)
     {
         return services.AddOpenApi(options =>
         {

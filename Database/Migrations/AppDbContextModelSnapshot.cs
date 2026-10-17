@@ -324,15 +324,15 @@ namespace Database.Migrations
                     b.Property<Guid>("CurriculumWeekId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("ResourceType")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
-
                     b.Property<bool>("IsPublic")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
+
+                    b.Property<string>("ResourceType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -817,7 +817,9 @@ namespace Database.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("OutboxMessages");
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("OutboxMessages", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Modules.Sections.ActualSectionSession", b =>
@@ -873,6 +875,8 @@ namespace Database.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Date");
 
                     b.HasIndex("EffectiveTA_Id");
 
@@ -1396,7 +1400,7 @@ namespace Database.Migrations
             modelBuilder.Entity("Domain.Modules.Sections.SectionEnrollment", b =>
                 {
                     b.HasOne("Domain.Modules.Sections.Section", "Section")
-                        .WithMany()
+                        .WithMany("Enrollments")
                         .HasForeignKey("SectionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1529,6 +1533,8 @@ namespace Database.Migrations
 
             modelBuilder.Entity("Domain.Modules.Sections.Section", b =>
                 {
+                    b.Navigation("Enrollments");
+
                     b.Navigation("ScheduleSlots");
 
                     b.Navigation("Sessions");

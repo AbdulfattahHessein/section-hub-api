@@ -1,5 +1,6 @@
 using Application.Common.Academic;
 using Application.Common.CQRS;
+using Application.Common.Venues;
 using Application.Database;
 using Domain.Common;
 using Domain.Modules.Sections;
@@ -58,14 +59,12 @@ public sealed class Makeup(IAppDbContext context)
 
         // Conflict check: the venue is booked by another session on the same day and time.
         if (
-            await context.ActualSectionSessions.AnyAsync(
-                x =>
-                    x.VenueId == command.VenueId
-                    && x.Date == command.Date
-                    && x.StartTime < command.EndTime
-                    && command.StartTime < x.EndTime
-                    && x.Status != SessionStatus.Cancelled,
-                ct
+            await context.HasSessionConflictAsync(
+                command.VenueId,
+                command.Date,
+                command.StartTime,
+                command.EndTime,
+                ct: ct
             )
         )
             return SectionScheduleSlot.Errors.VenueConflict();

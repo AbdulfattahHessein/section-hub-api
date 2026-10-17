@@ -73,7 +73,10 @@ internal sealed class GlobalExceptionHandler(
     private static (int StatusCode, string Message) MapException(Exception ex) =>
         ex switch
         {
-            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, ex.Message),
+            UnauthorizedAccessException => (
+                StatusCodes.Status401Unauthorized,
+                "unauthorized, please login"
+            ),
 
             DbEntityRecordNotFoundException => (StatusCodes.Status404NotFound, ex.Message),
 

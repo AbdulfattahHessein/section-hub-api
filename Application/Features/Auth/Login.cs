@@ -1,8 +1,10 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Services.Notifications;
 using Domain.Common;
 using Domain.Modules.Identity;
+using Domain.Modules.Notifications;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +14,8 @@ public sealed class Login(
     IAppDbContext context,
     IPasswordService passwords,
     ITokenProvider tokenProvider,
-    ICookieService cookieService
+    ICookieService cookieService,
+    INotificationDispatcher notifications
 ) : IResultRequestHandler<Login.Command, Login.Response>
 {
     public sealed record Command(string Email, string Password) : IResultRequest<Response>;
@@ -56,6 +59,16 @@ public sealed class Login(
 
         var token = tokenProvider.Generate(user, roles);
         cookieService.SaveToken(token, tokenProvider.GetExpiresAt());
+
+        // Acknowledge the successful login — the first message flows through the
+        // notification pipeline (persisted, then pushed over SignalR).
+        await notifications.NotifyAsync(
+            user.Id,
+            NotificationType.Login,
+            "تسجيل دخول جديد",
+            "تم تسجيل الدخول إلى حسابك بنجاح.",
+            ct: ct
+        );
 
         return new Response(user.Id, user.Name, user.Email, user.UserType, roles);
     }

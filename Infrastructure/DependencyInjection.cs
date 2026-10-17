@@ -127,8 +127,42 @@ public static class DependencyInjection
     {
         services.AddRateLimiter(options =>
         {
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            // Tighter window for credential endpoints — brute-force protection on
+            // top of the global 100/min/IP limiter (both apply).
+            options.AddPolicy("login", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0,
+                    }
+                )
+            );
+
+            // Match the unified error shape ({ message }) used by the rest of the API.
+            options.OnRejected = (context, ct) =>
+            {
+                context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                return new ValueTask(
+                    context.HttpContext.Response.WriteAsJsonAsync(
+                        new { message = "too many requests, please slow down" },
+                        ct
+                    )
+                );
+            };
+
+            // Health probes must never be throttled by global IP windows.
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            {
+                if (context.Request.Path == "/health")
+                    return RateLimitPartition.GetNoLimiter("health");
+
+                return RateLimitPartition.GetFixedWindowLimiter(
                     partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
@@ -137,10 +171,8 @@ public static class DependencyInjection
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                         QueueLimit = 0,
                     }
-                )
-            );
-
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                );
+            });
         });
 
         return services;

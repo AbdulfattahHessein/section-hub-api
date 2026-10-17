@@ -4,6 +4,7 @@ using Application.Features.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Api.Controllers.Identity;
 
@@ -12,6 +13,7 @@ public sealed class AuthController(IMediator mediator, ICookieService cookieServ
     : ApiController(mediator)
 {
     [AllowAnonymous]
+    [EnableRateLimiting("login")] // stricter window than the global limiter
     [HttpPost("login")]
     public async Task<ActionResult<Login.Response>> Login(
         Login.Command command,

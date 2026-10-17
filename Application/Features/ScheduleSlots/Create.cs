@@ -1,5 +1,6 @@
 using Application.Common.Academic;
 using Application.Common.CQRS;
+using Application.Common.Venues;
 using Application.Database;
 using Domain.Common;
 using Domain.Modules.Sections;
@@ -46,14 +47,12 @@ public sealed class Create(IAppDbContext context)
             return Venue.Errors.NotFound(command.VenueId);
 
         if (
-            await HasOverlapAsync(
-                context,
-                null,
+            await context.HasSlotConflictAsync(
                 command.VenueId,
                 command.DayOfWeek,
                 command.StartTime,
                 command.EndTime,
-                ct
+                ct: ct
             )
         )
             return SectionScheduleSlot.Errors.VenueConflict();
@@ -71,25 +70,5 @@ public sealed class Create(IAppDbContext context)
         await context.SaveChangesAsync(ct);
 
         return new BaseResponse(slot.Id);
-    }
-
-    internal static Task<bool> HasOverlapAsync(
-        IAppDbContext context,
-        Guid? excludeSlotId,
-        Guid venueId,
-        DayOfWeek day,
-        TimeOnly start,
-        TimeOnly end,
-        CancellationToken ct
-    )
-    {
-        var query = context.SectionScheduleSlots.Where(x =>
-            x.VenueId == venueId && x.DayOfWeek == day && x.StartTime < end && start < x.EndTime
-        );
-
-        if (excludeSlotId.HasValue)
-            query = query.Where(x => x.Id != excludeSlotId.Value);
-
-        return query.AnyAsync(ct);
     }
 }

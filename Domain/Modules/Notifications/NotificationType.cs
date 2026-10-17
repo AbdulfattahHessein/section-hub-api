@@ -1,15 +1,26 @@
 namespace Domain.Modules.Notifications;
 
+/// <summary>
+/// Categories of user-facing notifications. Keep values stable — they are
+/// persisted as integers in the Notifications table.
+/// </summary>
 public enum NotificationType
 {
-    SubmissionStatusChanged = 1,
-    SubmissionCommentAdded = 2,
-    IdeaSubmitted = 3,
-    SolutionLiked = 4,
-    ReplyAdded = 5,
-    CommentLiked = 6,
-    EvaluationSubmitted = 7,
-    PrizeAwarded = 8,
-    NewChallengePublished = 9,
-    TeamMemberJoined = 10,
+    /// <summary>Auth-related events (e.g. a successful login).</summary>
+    Login = 1,
+
+    /// <summary>Scheduling: session created, moved, cancelled or substituted.</summary>
+    Session = 2,
+
+    /// <summary>Attendance: absence warnings and threshold alerts.</summary>
+    Attendance = 3,
+
+    /// <summary>Curriculum: notices, resources and week publications.</summary>
+    Curriculum = 4,
+
+    /// <summary>Grades: grade entries and year-work totals published to students.</summary>
+    Grades = 5,
+
+    /// <summary>Fallback for system-level announcements.</summary>
+    System = 6,
 }

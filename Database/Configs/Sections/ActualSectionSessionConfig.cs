@@ -19,6 +19,9 @@ internal sealed class ActualSectionSessionConfig : IEntityTypeConfiguration<Actu
 
         builder.HasIndex(x => new { x.SectionId, x.WeekNumber });
         builder.HasIndex(x => new { x.VenueId, x.Date });
+        // Exact-date lookups (timetable grids, free-venue checks, day agenda)
+        // filter by Date without a leading VenueId.
+        builder.HasIndex(x => x.Date);
 
         builder
             .HasOne(x => x.Venue)

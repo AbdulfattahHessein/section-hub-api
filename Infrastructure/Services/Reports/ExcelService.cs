@@ -1,3 +1,4 @@
+using System.Globalization;
 using Application.Services.Reports;
 using ClosedXML.Excel;
 
@@ -37,11 +38,25 @@ public sealed class ExcelService : IExcelService
     {
         using var stream = new MemoryStream(content);
         using var workbook = new XLWorkbook(stream);
-        var sheet = workbook.Worksheets.FirstOrDefault();
+
+        // Real spreadsheets often carry an empty default sheet plus the data
+        // sheet. Prefer the first visible sheet that actually holds data;
+        // fall back to the first visible one, then the first at all.
+        var sheet =
+            workbook.Worksheets.FirstOrDefault(w =>
+                w.Visibility == XLWorksheetVisibility.Visible
+                && w.LastRowUsed() is not null
+            )
+            ?? workbook.Worksheets.FirstOrDefault(w => w.Visibility == XLWorksheetVisibility.Visible)
+            ?? workbook.Worksheets.FirstOrDefault();
+
         if (sheet is null)
             return [];
 
         var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 0;
+        if (lastRow == 0)
+            return [];
+
         var lastColumn = sheet.LastColumnUsed()?.ColumnNumber() ?? 0;
 
         var rows = new List<IReadOnlyList<string>>(lastRow);
@@ -49,10 +64,50 @@ public sealed class ExcelService : IExcelService
         {
             var cells = new List<string>(lastColumn);
             for (var c = 1; c <= lastColumn; c++)
-                cells.Add(sheet.Cell(r, c).GetValue<string>()?.Trim() ?? string.Empty);
+                cells.Add(Render(sheet.Cell(r, c)));
             rows.Add(cells);
         }
 
         return rows;
+    }
+
+    /// <summary>
+    /// Turns any cell into trimmed display text. Numeric codes must never leak
+    /// scientific notation ("1E+15") or culture noise; dates render in a fixed
+    /// invariant format; errors and formulas degrade to their text form.
+    /// </summary>
+    private static string Render(IXLCell cell)
+    {
+        var value = cell.Value;
+
+        switch (cell.DataType)
+        {
+            case XLDataType.Number:
+                var number = value.GetNumber();
+                // Whole numbers (university codes, counts) print raw — doubles
+                // beyond 1e15 would otherwise come back as scientific notation.
+                return number == Math.Truncate(number) && Math.Abs(number) < 1e15
+                    ? number.ToString("0", CultureInfo.InvariantCulture)
+                    : number.ToString(CultureInfo.InvariantCulture);
+
+            case XLDataType.DateTime:
+                return value.GetDateTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+            case XLDataType.TimeSpan:
+                return value.GetTimeSpan().ToString( @"hh\:mm\:ss");
+
+            case XLDataType.Boolean:
+                return value.GetBoolean() ? "true" : "false";
+
+            case XLDataType.Error:
+                return string.Empty;
+
+            case XLDataType.Text:
+                return value.GetText().Trim();
+
+            case XLDataType.Blank:
+            default:
+                return string.Empty;
+        }
     }
 }

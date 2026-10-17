@@ -1,5 +1,6 @@
 using Application.Common.Academic;
 using Application.Common.CQRS;
+using Application.Common.Venues;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
@@ -45,14 +46,13 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
             return Venue.Errors.NotFound(command.VenueId);
 
         if (
-            await Create.HasOverlapAsync(
-                context,
-                slot.Id,
+            await context.HasSlotConflictAsync(
                 command.VenueId,
                 command.DayOfWeek,
                 command.StartTime,
                 command.EndTime,
-                ct
+                excludeSlotId: command.Id,
+                ct: ct
             )
         )
             return SectionScheduleSlot.Errors.VenueConflict();

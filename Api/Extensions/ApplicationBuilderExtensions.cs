@@ -30,8 +30,6 @@ public static class ApplicationBuilderExtensions
                 return;
 
             app.UseScalarApi();
-
-            app.UseSwaggerWithUi();
         }
 
         private void UseScalarApi()
@@ -51,16 +49,6 @@ public static class ApplicationBuilderExtensions
                     .WithTheme(ScalarTheme.BluePlanet)
                     .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient);
             });
-        }
-
-        private void UseSwaggerWithUi()
-        {
-            app.UseSwagger()
-                .UseSwaggerUI(options =>
-                {
-                    // Enables the "Try it out" mode for all endpoints by default
-                    options.EnableTryItOutByDefault();
-                });
         }
     }
 }

@@ -1,9 +1,7 @@
-using MediatR;
-
 namespace Application.Features.Notifications.Outbox;
 
 public interface IOutboxWriter
 {
-    Task WriteAsync<TEvent>(TEvent @event, CancellationToken ct = default)
-        where TEvent : INotification;
+    /// <summary>Queues a durable message; persisted on the caller's next SaveChanges.</summary>
+    Task WriteAsync<T>(T payload, CancellationToken ct = default) where T : notnull;
 }

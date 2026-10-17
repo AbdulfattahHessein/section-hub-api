@@ -1,16 +1,23 @@
 using Application.Features.Notifications.Outbox;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Api.Background;
 
+/// <summary>
+/// Poll-based outbox pump: 20-message batches, 10s idle / 2s busy cadence, and
+/// a daily cleanup (30d processed / 90d dead). Registered in
+/// Api/DependencyInjection.cs; it stays silent while the queue is empty.
+/// </summary>
 public sealed class OutboxBackgroundWorker(
-    IServiceScopeFactory scopes,
+    IServiceScopeFactory scopeFactory,
     ILogger<OutboxBackgroundWorker> logger
 ) : BackgroundService
 {
-    private const int BatchSize = 20;
     private static readonly TimeSpan IdleDelay = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan BusyDelay = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan CleanupInterval = TimeSpan.FromHours(24);
+    private static readonly TimeSpan CleanupInterval = TimeSpan.FromDays(1);
     private static readonly TimeSpan ProcessedRetention = TimeSpan.FromDays(30);
     private static readonly TimeSpan DeadRetention = TimeSpan.FromDays(90);
 
@@ -20,39 +27,40 @@ public sealed class OutboxBackgroundWorker(
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            var processed = 0;
             try
             {
-                using var scope = scopes.CreateScope();
+                using var scope = scopeFactory.CreateScope();
                 var processor = scope.ServiceProvider.GetRequiredService<OutboxProcessor>();
-                var processed = await processor.ProcessBatchAsync(BatchSize, stoppingToken);
 
-                lastCleanup = await CleanupIfDueAsync(processor, lastCleanup, stoppingToken);
+                processed = await processor.ProcessPendingAsync(stoppingToken);
 
-                await Task.Delay(processed == 0 ? IdleDelay : BusyDelay, stoppingToken);
+                if (DateTimeOffset.UtcNow - lastCleanup >= CleanupInterval)
+                {
+                    await processor.CleanupAsync(ProcessedRetention, DeadRetention, stoppingToken);
+                    lastCleanup = DateTimeOffset.UtcNow;
+                }
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+            catch (OperationCanceledException)
+            {
+                // Shutdown — nothing to report.
+                break;
+            }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Outbox worker iteration failed");
-                await Task.Delay(IdleDelay, stoppingToken);
+                logger.LogError(ex, "Outbox worker failure");
+            }
+
+            // A full batch hints that more messages may be pending — poll faster.
+            var delay = processed >= OutboxProcessor.BatchSize ? BusyDelay : IdleDelay;
+            try
+            {
+                await Task.Delay(delay, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
             }
         }
-    }
-
-    private async Task<DateTimeOffset> CleanupIfDueAsync(
-        OutboxProcessor processor,
-        DateTimeOffset lastCleanup,
-        CancellationToken ct
-    )
-    {
-        if (DateTimeOffset.UtcNow - lastCleanup < CleanupInterval)
-            return lastCleanup;
-
-        var deleted = await processor.CleanupAsync(ProcessedRetention, DeadRetention, ct);
-
-        if (deleted > 0)
-            logger.LogInformation("Outbox cleanup deleted {DeletedCount} old messages", deleted);
-
-        return DateTimeOffset.UtcNow;
     }
 }

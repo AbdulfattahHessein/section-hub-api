@@ -1,5 +1,6 @@
 using Application.Common.Academic;
 using Application.Common.CQRS;
+using Application.Common.Venues;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
@@ -51,6 +52,20 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
             && string.IsNullOrWhiteSpace(command.ChangeReason)
         )
             return ActualSectionSession.Errors.ChangeReasonRequired();
+
+        // Cancelled sessions free the venue — only live bookings can conflict.
+        if (
+            command.Status != SessionStatus.Cancelled
+            && await context.HasSessionConflictAsync(
+                command.VenueId,
+                command.Date,
+                command.StartTime,
+                command.EndTime,
+                excludeSessionId: command.Id,
+                ct: ct
+            )
+        )
+            return SectionScheduleSlot.Errors.VenueConflict();
 
         session.VenueId = command.VenueId;
         session.Date = command.Date;

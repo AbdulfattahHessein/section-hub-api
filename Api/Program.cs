@@ -17,6 +17,9 @@ var app = builder.Build();
 
 app.UseCors("AllowClientApp");
 
+// Early so every dynamic response body can be compressed.
+app.UseResponseCompression();
+
 app.UseExceptionHandler();
 
 if (!app.Environment.IsDevelopment())

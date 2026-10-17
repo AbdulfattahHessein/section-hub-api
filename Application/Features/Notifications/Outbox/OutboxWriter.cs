@@ -1,23 +1,24 @@
-using System.Text.Json;
 using Application.Database;
 using Domain.Modules.Notifications;
-using MediatR;
 
 namespace Application.Features.Notifications.Outbox;
 
+/// <summary>
+/// Persists durable messages for the OutboxProcessor. Messages are written with
+/// the caller's SaveChanges (one unit of work — never committed alone).
+/// </summary>
 public sealed class OutboxWriter(IAppDbContext context) : IOutboxWriter
 {
-    public Task WriteAsync<TEvent>(TEvent @event, CancellationToken ct = default)
-        where TEvent : INotification
+    public Task WriteAsync<T>(T payload, CancellationToken ct = default)
+        where T : notnull
     {
         var message = new OutboxMessage
         {
-            EventType = typeof(TEvent).AssemblyQualifiedName!,
-            Payload = JsonSerializer.Serialize(@event, OutboxJson.Options),
+            EventType = typeof(T).AssemblyQualifiedName!,
+            Payload = OutboxJson.Serialize(payload),
         };
 
         context.Set<OutboxMessage>().Add(message);
-
         return Task.CompletedTask;
     }
 }

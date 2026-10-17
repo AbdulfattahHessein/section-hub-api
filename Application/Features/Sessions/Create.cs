@@ -1,5 +1,6 @@
 using Application.Common.Academic;
 using Application.Common.CQRS;
+using Application.Common.Venues;
 using Application.Database;
 using Domain.Common;
 using Domain.Modules.Sections;
@@ -67,14 +68,28 @@ public sealed class Create(IAppDbContext context)
         if (!await context.Venues.AnyAsync(x => x.Id == venueId.Value, ct))
             return Venue.Errors.NotFound(venueId.Value);
 
+        var start = command.StartTime ?? slot?.StartTime ?? new TimeOnly(8, 0);
+        var end = command.EndTime ?? slot?.EndTime ?? new TimeOnly(10, 0);
+
+        if (
+            await context.HasSessionConflictAsync(
+                venueId.Value,
+                command.Date,
+                start,
+                end,
+                ct: ct
+            )
+        )
+            return SectionScheduleSlot.Errors.VenueConflict();
+
         var session = new ActualSectionSession
         {
             SectionId = section.Id,
             WeekNumber = command.WeekNumber,
             VenueId = venueId.Value,
             Date = command.Date,
-            StartTime = command.StartTime ?? slot?.StartTime ?? new TimeOnly(8, 0),
-            EndTime = command.EndTime ?? slot?.EndTime ?? new TimeOnly(10, 0),
+            StartTime = start,
+            EndTime = end,
             OriginalTA_Id = primary.TA_UserId,
             EffectiveTA_Id = primary.TA_UserId,
             Status = SessionStatus.Scheduled,
