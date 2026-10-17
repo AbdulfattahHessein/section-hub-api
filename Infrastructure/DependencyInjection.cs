@@ -61,7 +61,6 @@ public static class DependencyInjection
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
         services.AddScoped<IExcelService, ExcelService>();
         services.AddScoped<IPdfService, PdfService>();
-        services.AddScoped<IPdfService, PdfService>();
 
         return services;
     }

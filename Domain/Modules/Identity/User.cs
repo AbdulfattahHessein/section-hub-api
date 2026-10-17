@@ -43,6 +43,6 @@ public partial class User
             new UnauthorizedError($"{nameof(User)}.InvalidCredentials", "بيانات الدخول غير صحيحة.");
 
         public static Error Forbidden() =>
-            new UnauthorizedError($"{nameof(User)}.Forbidden", "غير مصرح لك بتنفيذ هذا الإجراء.");
+            new ForbiddenError($"{nameof(User)}.Forbidden", "غير مصرح لك بتنفيذ هذا الإجراء.");
     }
 }

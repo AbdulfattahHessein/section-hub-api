@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Api.Infrastructure;
 
 internal sealed class GlobalExceptionHandler(
+    IHostEnvironment environment,
     ILogger<GlobalExceptionHandler> logger
-// , IHostEnvironment environment
 ) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
@@ -57,8 +57,9 @@ internal sealed class GlobalExceptionHandler(
 
     private ErrorResponse BuildErrorResponse(string message, Exception ex)
     {
-        // if (!environment.IsDevelopment())
-        //     return new ErrorResponse(message);
+        // Internal details never leave the server outside the development environment.
+        if (!environment.IsDevelopment())
+            return new ErrorResponse(message);
 
         return new ErrorResponse(
             message,

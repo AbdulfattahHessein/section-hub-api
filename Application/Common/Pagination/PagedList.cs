@@ -22,6 +22,10 @@ public static class PagedListExtensions
         CancellationToken ct = default
     )
     {
+        // Normalize untrusted input before it reaches the database query.
+        pageNumber = Math.Max(Pagination.MIN_PAGE_NUMBER, pageNumber);
+        pageSize = Math.Clamp(pageSize, Pagination.MIN_PAGE_SIZE, Pagination.MAX_PAGE_SIZE);
+
         var totalCount = await source.CountAsync(ct);
 
         var items = await source.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync(ct);

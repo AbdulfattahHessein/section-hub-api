@@ -30,3 +30,10 @@ public record UnauthorizedError(string Code, string? Description = null) : Error
 
     public static implicit operator UnauthorizedError(string code) => new(code);
 }
+
+public record ForbiddenError(string Code, string? Description = null) : Error(Code, Description)
+{
+    public static implicit operator string(ForbiddenError error) => error.Code;
+
+    public static implicit operator ForbiddenError(string code) => new(code);
+}
