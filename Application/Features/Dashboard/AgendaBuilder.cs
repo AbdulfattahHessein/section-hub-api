@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Database;
 using Domain.Common;
 using Domain.Modules.Attendance;
@@ -58,6 +59,7 @@ public static class AgendaBuilder
             slots = slots.Where(sl => scope.Contains(sl.SectionId));
 
         var rows = await slots
+            .AsNoTracking()
             .OrderBy(sl => sl.StartTime)
             .Select(sl => new
             {
@@ -78,10 +80,21 @@ public static class AgendaBuilder
 
         var sectionIds = rows.Select(r => r.SectionId).Distinct().ToList();
 
-        // Section-scope sessions excluding cancelled — matched by exact date, then same week.
+        // The week each section resolves to for this date (sections can span terms).
+        var weeks = rows
+            .Select(r => AcademicWeekResolver.Resolve(date, r.TermStart))
+            .Distinct()
+            .ToList();
+
+        // Bounded fetch: exact-date matches plus only the sessions of the target weeks —
+        // never the whole term. Section-scope, excluding cancelled; matched by exact
+        // date first, then same week.
         var sessions = await context
-            .ActualSectionSessions.Where(s =>
-                sectionIds.Contains(s.SectionId) && s.Status != SessionStatus.Cancelled
+            .ActualSectionSessions.AsNoTracking()
+            .Where(s =>
+                sectionIds.Contains(s.SectionId)
+                && s.Status != SessionStatus.Cancelled
+                && (s.Date == date || weeks.Contains(s.WeekNumber))
             )
             .Select(s => new SessionDto(
                 s.Id,
@@ -106,7 +119,8 @@ public static class AgendaBuilder
         {
             var sessionIds = sessions.Select(s => s.Id).ToList();
             var myRecords = await context
-                .AttendanceRecords.Where(r =>
+                .AttendanceRecords.AsNoTracking()
+                .Where(r =>
                     r.StudentId == meStudentId && sessionIds.Contains(r.ActualSectionSessionId)
                 )
                 .Select(r => new { r.ActualSectionSessionId, r.Status })
@@ -119,7 +133,7 @@ public static class AgendaBuilder
 
         foreach (var r in rows)
         {
-            var week = ResolveWeek(date, r.TermStart);
+            var week = AcademicWeekResolver.Resolve(date, r.TermStart);
             var mySessions = sessionsBySection.GetValueOrDefault(r.SectionId) ?? [];
 
             // 1) A session on exactly this date.
@@ -158,13 +172,5 @@ public static class AgendaBuilder
         }
 
         return result;
-    }
-
-    /// <summary>Academic week number = weeks elapsed since term start (minimum 1).</summary>
-    private static int ResolveWeek(DateOnly date, DateTimeOffset termStart)
-    {
-        var days = (date.ToDateTime(TimeOnly.MinValue) - termStart.Date).TotalDays;
-        var week = (int)Math.Floor(days / 7) + 1;
-        return Math.Max(week, 1);
     }
 }

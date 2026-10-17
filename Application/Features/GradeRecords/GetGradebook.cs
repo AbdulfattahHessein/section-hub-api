@@ -35,10 +35,9 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
-        var offering = await context.CourseOfferings.SingleOrDefaultAsync(
-            x => x.Id == query.CourseOfferingId,
-            ct
-        );
+        var offering = await context
+            .CourseOfferings.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == query.CourseOfferingId, ct);
         if (offering is null)
             return CourseOffering.Errors.NotFound(query.CourseOfferingId);
 
@@ -90,29 +89,39 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
             })
             .ToListAsync(ct);
 
+        // Dictionary-based lookups — one pass over each table instead of a
+        // linear scan per (student, item) pair, and no entity tracking.
         var scores = await context
-            .StudentGradeRecords.Where(x =>
-                itemIds.Contains(x.AssessmentItemId) && studentIds.Contains(x.StudentId)
-            )
+            .StudentGradeRecords.AsNoTracking()
+            .Where(x => itemIds.Contains(x.AssessmentItemId) && studentIds.Contains(x.StudentId))
+            .Select(r => new { r.StudentId, r.AssessmentItemId, Score = (decimal?)r.Score })
             .ToListAsync(ct);
 
-        var bonuses = await context
-            .StudentBonusRecords.Where(x =>
-                x.CourseOfferingId == offering.Id && studentIds.Contains(x.StudentId)
-            )
-            .ToListAsync(ct);
+        var scoreMap = scores.ToDictionary(
+            r => (r.StudentId, r.AssessmentItemId),
+            r => r.Score
+        );
+
+        var bonusTotals = (
+            await context
+                .StudentBonusRecords.AsNoTracking()
+                .Where(x =>
+                    x.CourseOfferingId == offering.Id && studentIds.Contains(x.StudentId)
+                )
+                .Select(b => new { b.StudentId, b.Points })
+                .ToListAsync(ct)
+        )
+            .GroupBy(b => b.StudentId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Points));
 
         var rows = students
             .Select(s =>
             {
                 var map = items.ToDictionary(
                     i => i.Id,
-                    i =>
-                        scores
-                            .SingleOrDefault(r => r.AssessmentItemId == i.Id && r.StudentId == s.Id)
-                            ?.Score
+                    i => scoreMap.GetValueOrDefault((s.Id, i.Id))
                 );
-                var bonusTotal = bonuses.Where(b => b.StudentId == s.Id).Sum(b => b.Points);
+                var bonusTotal = bonusTotals.GetValueOrDefault(s.Id);
                 var raw = map.Values.Sum(v => v ?? 0) + bonusTotal;
                 return new RowDto(
                     s.Id,

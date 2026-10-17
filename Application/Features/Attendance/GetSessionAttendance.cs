@@ -45,7 +45,8 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
             .ToListAsync(ct);
 
         var records = await context
-            .AttendanceRecords.Where(x => x.ActualSectionSessionId == session.Id)
+            .AttendanceRecords.AsNoTracking()
+            .Where(x => x.ActualSectionSessionId == session.Id)
             .ToDictionaryAsync(x => x.StudentId, ct);
 
         var result = roster

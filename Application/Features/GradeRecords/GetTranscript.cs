@@ -39,10 +39,9 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
-        var offering = await context.CourseOfferings.SingleOrDefaultAsync(
-            x => x.Id == query.CourseOfferingId,
-            ct
-        );
+        var offering = await context
+            .CourseOfferings.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == query.CourseOfferingId, ct);
         if (offering is null)
             return CourseOffering.Errors.NotFound(query.CourseOfferingId);
 
@@ -64,17 +63,23 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
             }
         }
 
+        // DB projections only — items and scores never load as tracked entities.
         var items = await context
-            .AssessmentItems.Where(x => x.CourseOfferingId == offering.Id)
+            .AssessmentItems.AsNoTracking()
+            .Where(x => x.CourseOfferingId == offering.Id)
             .OrderBy(x => x.Title)
+            .Select(i => new GradeDto(i.Id, i.Title, i.MaxScore, null, null))
             .ToListAsync(ct);
 
         var scores = await context
-            .StudentGradeRecords.Where(x =>
+            .StudentGradeRecords.AsNoTracking()
+            .Where(x =>
                 x.StudentId == query.StudentId
-                && items.Select(i => i.Id).Contains(x.AssessmentItemId)
+                && x.AssessmentItem.CourseOfferingId == offering.Id
             )
-            .ToDictionaryAsync(x => x.AssessmentItemId, ct);
+            .Select(r => new { r.AssessmentItemId, r.Score, r.Notes })
+            .ToListAsync(ct);
+        var scoreMap = scores.ToDictionary(r => r.AssessmentItemId);
 
         var bonuses = await context
             .StudentBonusRecords.Where(x =>
@@ -87,8 +92,8 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
         var grades = items
             .Select(i =>
             {
-                scores.TryGetValue(i.Id, out var r);
-                return new GradeDto(i.Id, i.Title, i.MaxScore, r?.Score, r?.Notes);
+                scoreMap.TryGetValue(i.AssessmentItemId, out var r);
+                return i with { Score = r?.Score, Notes = r?.Notes };
             })
             .ToList();
 

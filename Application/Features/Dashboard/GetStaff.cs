@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -22,7 +23,7 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
     /// <summary>Minimum attendance rate before a student counts as at risk.</summary>
     private const int RiskThresholdPercent = 75;
 
-    public sealed record Query() : IResultRequest<Response>;
+    public sealed record Query(DateOnly? Date = null) : IResultRequest<Response>;
 
     public sealed record Response(
         int PendingAttendanceCount,
@@ -43,7 +44,7 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
         // Null = unrestricted (admin).
         var scope = context.TeachingSectionIds(userContext);
 
-        var sectionQuery = context.Sections.AsQueryable();
+        var sectionQuery = context.Sections.AsNoTracking().AsQueryable();
         if (scope is not null)
             sectionQuery = sectionQuery.Where(x => scope.Contains(x.Id));
 
@@ -61,12 +62,24 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
             return new Response(0, null, null, 0);
 
         var sectionIds = sections.Select(x => x.Id).ToList();
-        var termStart = sections.ToDictionary(x => x.Id, x => x.TermStart);
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = query.Date ?? DateOnly.FromDateTime(DateTime.Today);
 
+        // Current academic week per section, resolved once and reused below.
+        var weekBySection = sections.ToDictionary(
+            x => x.Id,
+            x => AcademicWeekResolver.Resolve(today, x.TermStart)
+        );
+        // Distinct weeks (sections can span terms) — keeps the SQL below bounded.
+        var weeks = weekBySection.Values.Distinct().ToList();
+
+        // 1) Current-week sessions with no attendance marked — the week filter is
+        //    pushed into SQL; per-section refinement happens in memory.
         var sessions = await context
-            .ActualSectionSessions.Where(s =>
-                sectionIds.Contains(s.SectionId) && s.Status != SessionStatus.Cancelled
+            .ActualSectionSessions.AsNoTracking()
+            .Where(s =>
+                sectionIds.Contains(s.SectionId)
+                && s.Status != SessionStatus.Cancelled
+                && weeks.Contains(s.WeekNumber)
             )
             .Select(s => new
             {
@@ -82,42 +95,52 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
             })
             .ToListAsync(ct);
 
-        // 1) Current-week sessions (per-section week resolved from term start) with no attendance marked.
         var pending = sessions
-            .Where(s => !s.Marked && s.WeekNumber == ResolveWeek(today, termStart[s.SectionId]))
+            .Where(s => !s.Marked && s.WeekNumber == weekBySection.GetValueOrDefault(s.SectionId))
             .OrderBy(s => s.Date)
             .ThenBy(s => s.StartTime)
             .ToList();
         var firstPending = pending.FirstOrDefault();
 
-        // 2) Last actually-marked session + its absence count (unmarked sessions excluded).
-        var lastMarked = sessions
-            .Where(s => s.Marked)
+        // 2) Last actually-marked session — the whole ORDER BY/TOP 1 and its
+        //    absence count run on the database, only comparable rows are touched.
+        var lastMarked = await context
+            .ActualSectionSessions.AsNoTracking()
+            .Where(s =>
+                sectionIds.Contains(s.SectionId)
+                && s.Status != SessionStatus.Cancelled
+                && context.AttendanceRecords.Any(r => r.ActualSectionSessionId == s.Id)
+            )
             .OrderByDescending(s => s.Date)
             .ThenByDescending(s => s.StartTime)
-            .FirstOrDefault();
-        var lastSession = lastMarked is null
-            ? null
-            : sections
-                .ToLookup(x => x.Id)[lastMarked.SectionId]
-                .Select(x => new LastSessionDto(
-                    x.Code,
-                    x.SectionNumber,
+            .Select(s => new
+            {
+                s.SectionId,
+                s.Date,
+                Absent = context.AttendanceRecords.Count(r =>
+                    r.ActualSectionSessionId == s.Id && r.Status == AttendanceStatus.Absent
+                ),
+            })
+            .FirstOrDefaultAsync(ct);
+
+        var lastMarkedSection =
+            lastMarked is null ? null : sections.FirstOrDefault(x => x.Id == lastMarked.SectionId);
+        var lastSession =
+            lastMarkedSection is null || lastMarked is null
+                ? null
+                : new LastSessionDto(
+                    lastMarkedSection.Code,
+                    lastMarkedSection.SectionNumber,
                     lastMarked.Date,
                     lastMarked.Absent
-                ))
-                .First();
+                );
 
-        // 3) Enrolled students in my sections below the threshold (late and excused count as attended).
-        var enrolledIds = (
-            await context
-                .SectionEnrollments.Where(e => sectionIds.Contains(e.SectionId))
-                .Select(e => e.StudentId)
-                .ToListAsync(ct)
-        ).ToHashSet();
-
-        var perStudent = await context
-            .AttendanceRecords.Where(r => !r.IsGuest && sectionIds.Contains(r.Session.SectionId))
+        // 3) Enrolled students in my sections below the threshold — one server-side
+        //    aggregate; the enrollment filter is an EXISTS, no lists are materialized
+        //    (late and excused count as attended).
+        var riskCount = await context
+            .AttendanceRecords.AsNoTracking()
+            .Where(r => !r.IsGuest && sectionIds.Contains(r.Session.SectionId))
             .GroupBy(r => r.StudentId)
             .Select(g => new
             {
@@ -125,22 +148,15 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
                 Total = g.Count(),
                 Attended = g.Count(x => x.Status != AttendanceStatus.Absent),
             })
-            .ToListAsync(ct);
-
-        var riskCount = perStudent.Count(s =>
-            enrolledIds.Contains(s.StudentId)
-            && s.Total > 0
-            && 100.0 * s.Attended / s.Total < RiskThresholdPercent
-        );
+            .Where(s =>
+                s.Total > 0
+                && 100.0 * s.Attended / s.Total < RiskThresholdPercent
+                && context.SectionEnrollments.Any(e =>
+                    sectionIds.Contains(e.SectionId) && e.StudentId == s.StudentId
+                )
+            )
+            .CountAsync(ct);
 
         return new Response(pending.Count, firstPending?.Id, lastSession, riskCount);
-    }
-
-    /// <summary>Academic week number = weeks elapsed since term start (minimum 1).</summary>
-    private static int ResolveWeek(DateOnly date, DateTimeOffset termStart)
-    {
-        var days = (date.ToDateTime(TimeOnly.MinValue) - termStart.Date).TotalDays;
-        var week = (int)Math.Floor(days / 7) + 1;
-        return Math.Max(week, 1);
     }
 }
