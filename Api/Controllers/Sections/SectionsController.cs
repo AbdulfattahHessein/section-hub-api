@@ -1,4 +1,5 @@
 using Api.Common.Bases;
+using Application.Common.Pagination;
 using Application.Features.Sections;
 using Domain.Common;
 using Infrastructure.Authorization;
@@ -13,7 +14,7 @@ public sealed class SectionsController(IMediator mediator) : ApiController(media
 {
     [HasPermission(Permissions.Sections.View)]
     [HttpGet]
-    public async Task<ActionResult<List<GetAll.Response>>> GetSections(
+    public async Task<ActionResult<PagedList<GetAll.Response>>> GetSections(
         [FromQuery] GetAll.Query query,
         CancellationToken ct
     ) => await HandleAsync(query, ct);

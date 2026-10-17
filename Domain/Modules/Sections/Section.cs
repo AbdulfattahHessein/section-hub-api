@@ -13,6 +13,7 @@ public sealed partial class Section : Entity
     public ICollection<SectionStaff> Staff { get; set; } = [];
     public ICollection<SectionScheduleSlot> ScheduleSlots { get; set; } = [];
     public ICollection<ActualSectionSession> Sessions { get; set; } = [];
+    public ICollection<SectionEnrollment> Enrollments { get; set; } = [];
 }
 
 public sealed partial class Section

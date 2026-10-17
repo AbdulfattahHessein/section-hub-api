@@ -14,7 +14,7 @@ internal sealed class SectionEnrollmentConfig : IEntityTypeConfiguration<Section
 
         builder
             .HasOne(x => x.Section)
-            .WithMany()
+            .WithMany(x => x.Enrollments)
             .HasForeignKey(x => x.SectionId)
             .OnDelete(DeleteBehavior.Cascade);
 

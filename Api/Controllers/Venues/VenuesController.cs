@@ -1,4 +1,5 @@
 using Api.Common.Bases;
+using Application.Common.Pagination;
 using Application.Features.Venues;
 using Domain.Common;
 using Infrastructure.Authorization;
@@ -13,15 +14,17 @@ public sealed class VenuesController(IMediator mediator) : ApiController(mediato
 {
     [HasPermission(Permissions.Venues.View)]
     [HttpGet]
-    public async Task<ActionResult<List<GetAll.Response>>> GetVenues(
+    public async Task<ActionResult<PagedList<GetAll.Response>>> GetVenues(
         [FromQuery] GetAll.Query query,
         CancellationToken ct
     ) => await HandleAsync(query, ct);
 
     [HasPermission(Permissions.Venues.View)]
     [HttpGet("stats")]
-    public async Task<ActionResult<GetStats.Response>> GetVenuesStats(CancellationToken ct) =>
-        await HandleAsync(new GetStats.Query(), ct);
+    public async Task<ActionResult<GetStats.Response>> GetVenuesStats(
+        [FromQuery] GetStats.Query query,
+        CancellationToken ct
+    ) => await HandleAsync(query, ct);
 
     [HasPermission(Permissions.Venues.View)]
     [HttpGet("{id:guid}")]

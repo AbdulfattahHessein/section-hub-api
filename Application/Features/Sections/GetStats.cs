@@ -10,23 +10,21 @@ namespace Application.Features.Sections;
 public sealed class GetStats(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetStats.Query, GetStats.Response>
 {
-    public sealed record Query(Guid? CourseOfferingId, Guid? TermId) : IResultRequest<Response>;
+    /// <summary>نفس فلاتر GetAll — بدون صفحات، عشان العدّادات تعكس الفلاتر الظاهرة.</summary>
+    public sealed record Query(
+        Guid? CourseOfferingId,
+        Guid? TermId,
+        string? SearchTerm,
+        Guid? VenueId,
+        Guid? TAUserId,
+        bool? IsFull
+    ) : ISectionFilter, IResultRequest<Response>;
 
     public sealed record Response(int Total = 0, int Capacity = 0, int Enrolled = 0);
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
-        var sections = context.Sections.AsQueryable();
-
-        if (query.CourseOfferingId.HasValue)
-            sections = sections.Where(x => x.CourseOfferingId == query.CourseOfferingId.Value);
-        if (query.TermId.HasValue)
-            sections = sections.Where(x => x.CourseOffering.TermId == query.TermId.Value);
-
-        // نفس سكوب العلاقة بتاع GetAll: سكاشن أنا فيها — بدون أسماء أدوار.
-        var scope = context.RelatedSectionIds(userContext);
-        if (scope is not null)
-            sections = sections.Where(x => scope.Contains(x.Id));
+        var sections = context.Sections.ApplyFilters(query, context, userContext);
 
         var total = await sections.CountAsync(ct);
 

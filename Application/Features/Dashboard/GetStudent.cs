@@ -2,15 +2,18 @@ using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
+using Domain.Modules.Attendance;
+using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Dashboard;
 
 /// <summary>
-/// Student home: my sections and unread notifications.
-/// Strictly the caller's own data. Session-related info intentionally
-/// lives off the dashboard: the official source is the fixed weekly
-/// slots, not actual sessions.
+/// Student home (strictly own data): enrolled sections + their attendance
+/// summary — the dashboard cards' source. Unread notifications live in the
+/// navbar bell only; the agenda lives in /dashboard/student/agenda.
+/// Cancelled sessions don't count toward totals; late & excused count as
+/// attended (same convention as student profiles summary).
 /// </summary>
 public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetStudent.Query, GetStudent.Response>
@@ -24,9 +27,20 @@ public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
         string CourseTitle
     );
 
+    public sealed record AttendanceDto(
+        int Marked,
+        int Present,
+        int Absent,
+        int Late,
+        int Excused,
+        int Rate,
+        int TotalSessions,
+        int Unmarked
+    );
+
     public sealed record Response(
         int EnrolledSectionsCount,
-        int UnreadNotificationsCount,
+        AttendanceDto Attendance,
         List<EnrolledSectionDto> MySections
     );
 
@@ -45,14 +59,49 @@ public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
             })
             .ToListAsync(ct);
 
-        var unread = await context.Notifications.CountAsync(
-            n => n.UserId == me && !n.IsRead,
-            ct
-        );
+        var sectionIds = enrollments.Select(x => x.SectionId).ToList();
+
+        // جلسات سكاشني بدون الملغاة.
+        var totalSessions = await context
+            .ActualSectionSessions.Where(s =>
+                sectionIds.Contains(s.SectionId) && s.Status != SessionStatus.Cancelled
+            )
+            .CountAsync(ct);
+
+        var counts = await context
+            .AttendanceRecords.Where(r =>
+                r.StudentId == me
+                && !r.IsGuest
+                && sectionIds.Contains(r.Session.SectionId)
+            )
+            .GroupBy(r => r.Status)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToListAsync(ct);
+
+        int Count(AttendanceStatus status) =>
+            counts.Where(x => x.Key == status).Sum(x => x.Count);
+
+        var present = Count(AttendanceStatus.Present);
+        var absent = Count(AttendanceStatus.Absent);
+        var late = Count(AttendanceStatus.Late);
+        var excused = Count(AttendanceStatus.Excused);
+        // المتأخر والمستأذن يُحسبان حضوراً.
+        var marked = present + absent + late + excused;
+        var attended = present + late + excused;
+        var rate = marked == 0 ? 0 : (int)Math.Round(100.0 * attended / marked);
 
         return new Response(
             enrollments.Count,
-            unread,
+            new AttendanceDto(
+                marked,
+                present,
+                absent,
+                late,
+                excused,
+                rate,
+                totalSessions,
+                Math.Max(0, totalSessions - marked)
+            ),
             enrollments
                 .Select(e => new EnrolledSectionDto(e.SectionId, e.SectionNumber, e.Code, e.Title))
                 .OrderBy(s => s.CourseCode)

@@ -17,9 +17,32 @@ public sealed class DashboardController(IMediator mediator) : ApiController(medi
     public async Task<ActionResult<GetStaff.Response>> GetStaffDashboard(CancellationToken ct) =>
         await HandleAsync(new GetStaff.Query(), ct);
 
+    [HasPermission(Permissions.Sections.View)]
+    [HttpGet("agenda")]
+    public async Task<ActionResult<List<AgendaBuilder.Row>>> GetAgenda(
+        [FromQuery] GetAgenda.Query query,
+        CancellationToken ct
+    ) => await HandleAsync(query, ct);
+
     // Strictly the caller's own data (same precedent as api/auth/me).
     [Authorize]
     [HttpGet("student")]
-    public async Task<ActionResult<GetStudent.Response>> GetStudentDashboard(CancellationToken ct) =>
-        await HandleAsync(new GetStudent.Query(), ct);
+    public async Task<ActionResult<GetStudent.Response>> GetStudentDashboard(
+        CancellationToken ct
+    ) => await HandleAsync(new GetStudent.Query(), ct);
+
+    [Authorize]
+    [HttpGet("student/agenda")]
+    public async Task<ActionResult<List<AgendaBuilder.Row>>> GetStudentAgenda(
+        [FromQuery] GetStudentAgenda.Query query,
+        CancellationToken ct
+    ) => await HandleAsync(query, ct);
+
+    // Agenda-row expansion (teacher or enrolled student — validated in handler).
+    [Authorize]
+    [HttpGet("week-content")]
+    public async Task<ActionResult<GetWeekContent.Response>> GetWeekContent(
+        [FromQuery] GetWeekContent.Query query,
+        CancellationToken ct
+    ) => await HandleAsync(query, ct);
 }

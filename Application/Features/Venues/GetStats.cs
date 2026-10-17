@@ -9,7 +9,9 @@ namespace Application.Features.Venues;
 public sealed class GetStats(IAppDbContext context)
     : IResultRequestHandler<GetStats.Query, GetStats.Response>
 {
-    public sealed record Query() : IResultRequest<Response>;
+    /// <summary>نفس فلاتر GetAll — العدّادات تتبع الفلاتر.</summary>
+    public sealed record Query(string? SearchTerm, VenueType? VenueType, int? MinCapacity)
+        : IVenueFilter, IResultRequest<Response>;
 
     public sealed record Response(
         int Total = 0,
@@ -20,13 +22,15 @@ public sealed class GetStats(IAppDbContext context)
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
-        var total = await context.Venues.CountAsync(ct);
+        var venues = context.Venues.ApplyFilters(query);
+
+        var total = await venues.CountAsync(ct);
 
         if (total == 0)
             return new Response();
 
-        var typeCountsDic = await context
-            .Venues.GroupBy(x => x.VenueType)
+        var typeCountsDic = await venues
+            .GroupBy(x => x.VenueType)
             .Select(g => new { Type = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Type, x => x.Count, ct);
 

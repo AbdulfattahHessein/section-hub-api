@@ -1,6 +1,6 @@
 using Application.Common.CQRS;
+using Application.Common.Pagination;
 using Application.Database;
-using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Venues;
 using Microsoft.EntityFrameworkCore;
@@ -9,10 +9,10 @@ using System.Linq.Expressions;
 namespace Application.Features.Venues;
 
 public sealed class GetAll(IAppDbContext context)
-    : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
+    : IResultRequestHandler<GetAll.Query, PagedList<GetAll.Response>>
 {
     public sealed record Query(string? SearchTerm, VenueType? VenueType, int? MinCapacity)
-        : IResultRequest<List<Response>>;
+        : PagedRequest<Response>, IVenueFilter;
 
     public sealed record LabDetailsDto(
         int? ComputersCount,
@@ -58,24 +58,10 @@ public sealed class GetAll(IAppDbContext context)
                 ),
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
+    public async Task<Result<PagedList<Response>>> Handle(Query query, CancellationToken ct = default) =>
         await context
             .Venues.ApplyFilters(query)
             .OrderBy(x => x.Name)
             .Select(Selector)
-            .ToListAsync(ct);
-}
-
-file static class Filter
-{
-    public static IQueryable<Venue> ApplyFilters(this IQueryable<Venue> query, GetAll.Query q)
-    {
-        if (q.SearchTerm is not null)
-            query = query.SearchBy(q.SearchTerm, x => x.Name, x => x.Building!);
-        if (q.VenueType.HasValue)
-            query = query.Where(x => x.VenueType == q.VenueType.Value);
-        if (q.MinCapacity.HasValue)
-            query = query.Where(x => x.Capacity >= q.MinCapacity.Value);
-        return query;
-    }
+            .ToPagedListAsync(query.Page, query.PageSize, ct);
 }
