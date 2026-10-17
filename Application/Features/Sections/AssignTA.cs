@@ -16,10 +16,8 @@ public sealed class AssignTA(IAppDbContext context)
         : IResultRequest<BaseResponse>,
             IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>
@@ -38,7 +36,7 @@ public sealed class AssignTA(IAppDbContext context)
 
         var ta = await context
             .Users.Include(x => x.UserRoles)
-            .ThenInclude(x => x.Role)
+                .ThenInclude(x => x.Role)
             .SingleOrDefaultAsync(x => x.Id == command.TA_UserId, ct);
 
         if (ta is null || !ta.IsActive || ta.UserType != UserType.TeachingAssistant)

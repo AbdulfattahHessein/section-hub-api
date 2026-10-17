@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
@@ -5,7 +6,6 @@ using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace Application.Features.ScheduleSlots;
 
@@ -39,7 +39,9 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             CourseTitle = s.Section.CourseOffering.Course.Title,
             VenueId = s.VenueId,
             VenueName = s.Venue.Name,
-            TaName = s.Section.Staff.Where(st => st.IsPrimary).Select(st => st.TA.Name).FirstOrDefault() ?? "",
+            TaName =
+                s.Section.Staff.Where(st => st.IsPrimary).Select(st => st.TA.Name).FirstOrDefault()
+                ?? "",
             DayOfWeek = s.DayOfWeek,
             StartTime = s.StartTime,
             EndTime = s.EndTime,
@@ -68,7 +70,7 @@ file static class Filter
         if (q.TermId.HasValue)
             slots = slots.Where(x => x.Section.CourseOffering.TermId == q.TermId.Value);
 
-        // سكوب بالعلاقة: سكاشن أنا فيها — بدون أسماء أدوار.
+        // Relation-based scope: sections I belong to — no role names.
         var scope = context.RelatedSectionIds(userContext);
         if (scope is not null)
             slots = slots.Where(x => scope.Contains(x.SectionId));
@@ -76,5 +78,3 @@ file static class Filter
         return slots;
     }
 }
-
-

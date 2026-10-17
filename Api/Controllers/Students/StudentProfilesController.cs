@@ -28,7 +28,8 @@ public sealed class StudentProfilesController(IMediator mediator) : ApiControlle
     ) => await HandleAsync(new GetSchedule.Query(studentId, termId), ct);
 
     [HasPermission(Permissions.StudentProfiles.View)]
-    [HttpGet("{studentId:guid}/attendance")]    public async Task<ActionResult<GetAttendance.Response>> GetAttendance(
+    [HttpGet("{studentId:guid}/attendance")]
+    public async Task<ActionResult<GetAttendance.Response>> GetAttendance(
         Guid studentId,
         [FromQuery] Guid? termId,
         CancellationToken ct

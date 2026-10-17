@@ -46,32 +46,34 @@ internal static class SectionsSeedData
         CancellationToken cancellationToken = default
     )
     {
-        var offerings = await context.CourseOfferings
-            .Include(x => x.Course)
+        var offerings = await context
+            .CourseOfferings.Include(x => x.Course)
             .Include(x => x.Term)
-            .ThenInclude(x => x.AcademicYear)
-            .Where(x => x.Term.TermType == Domain.Modules.Academic.TermType.Fall
-                && x.Term.AcademicYear.Name == AcademicSeedData.YearName)
+                .ThenInclude(x => x.AcademicYear)
+            .Where(x =>
+                x.Term.TermType == Domain.Modules.Academic.TermType.Fall
+                && x.Term.AcademicYear.Name == AcademicSeedData.YearName
+            )
             .OrderBy(x => x.Course.Code)
             .ToListAsync(cancellationToken);
         if (offerings.Count == 0)
             return;
 
-        var tas = await context.Users
-            .Where(x => TaEmails.Contains(x.Email))
+        var tas = await context
+            .Users.Where(x => TaEmails.Contains(x.Email))
             .ToListAsync(cancellationToken);
-        var labs = await context.Venues
-            .Where(x => LabNames.Contains(x.Name))
+        var labs = await context
+            .Venues.Where(x => LabNames.Contains(x.Name))
             .ToListAsync(cancellationToken);
         if (tas.Count == 0 || labs.Count == 0)
             return;
 
-        var students = await context.Users
-            .Include(x => x.UserRoles)
-            .ThenInclude(x => x.Role)
-            .Where(x => x.IsActive
-                && x.Email.StartsWith("student")
-                && x.UserType == UserType.Student)
+        var students = await context
+            .Users.Include(x => x.UserRoles)
+                .ThenInclude(x => x.Role)
+            .Where(x =>
+                x.IsActive && x.Email.StartsWith("student") && x.UserType == UserType.Student
+            )
             .OrderBy(x => x.Email)
             .ToListAsync(cancellationToken);
 
@@ -142,8 +144,8 @@ internal static class SectionsSeedData
             await context.SaveChangesAsync(cancellationToken);
 
             // Split all students across this offering's sections (round-robin).
-            var offeringSections = await context.Sections
-                .Where(x => x.CourseOfferingId == offering.Id)
+            var offeringSections = await context
+                .Sections.Where(x => x.CourseOfferingId == offering.Id)
                 .OrderBy(x => x.SectionNumber)
                 .ToListAsync(cancellationToken);
             for (var i = 0; i < students.Count; i++)
@@ -156,7 +158,11 @@ internal static class SectionsSeedData
                 if (!enrolled)
                 {
                     await context.SectionEnrollments.AddAsync(
-                        new SectionEnrollment { SectionId = section.Id, StudentId = students[i].Id },
+                        new SectionEnrollment
+                        {
+                            SectionId = section.Id,
+                            StudentId = students[i].Id,
+                        },
                         cancellationToken
                     );
                 }

@@ -19,10 +19,8 @@ public sealed class Create(IAppDbContext context)
         bool IsPublic
     ) : IResultRequest<BaseResponse>, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromCurriculumWeekAsync(db, CurriculumWeekId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromCurriculumWeekAsync(db, CurriculumWeekId, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>

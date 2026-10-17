@@ -51,7 +51,8 @@ internal static class RolePermissionSeedData
     private static readonly IReadOnlyList<string> TA = new[]
     {
         Timetable.View,
-        Sections.View,        ScheduleSlots.View,
+        Sections.View,
+        ScheduleSlots.View,
         Sessions.View,
         Sessions.Create,
         Sessions.Update,

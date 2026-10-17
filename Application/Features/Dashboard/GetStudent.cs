@@ -61,7 +61,7 @@ public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
 
         var sectionIds = enrollments.Select(x => x.SectionId).ToList();
 
-        // جلسات سكاشني بدون الملغاة.
+        // My sections' sessions excluding cancelled.
         var totalSessions = await context
             .ActualSectionSessions.Where(s =>
                 sectionIds.Contains(s.SectionId) && s.Status != SessionStatus.Cancelled
@@ -70,22 +70,19 @@ public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
 
         var counts = await context
             .AttendanceRecords.Where(r =>
-                r.StudentId == me
-                && !r.IsGuest
-                && sectionIds.Contains(r.Session.SectionId)
+                r.StudentId == me && !r.IsGuest && sectionIds.Contains(r.Session.SectionId)
             )
             .GroupBy(r => r.Status)
             .Select(g => new { g.Key, Count = g.Count() })
             .ToListAsync(ct);
 
-        int Count(AttendanceStatus status) =>
-            counts.Where(x => x.Key == status).Sum(x => x.Count);
+        int Count(AttendanceStatus status) => counts.Where(x => x.Key == status).Sum(x => x.Count);
 
         var present = Count(AttendanceStatus.Present);
         var absent = Count(AttendanceStatus.Absent);
         var late = Count(AttendanceStatus.Late);
         var excused = Count(AttendanceStatus.Excused);
-        // المتأخر والمستأذن يُحسبان حضوراً.
+        // Late and excused count as attended.
         var marked = present + absent + late + excused;
         var attended = present + late + excused;
         var rate = marked == 0 ? 0 : (int)Math.Round(100.0 * attended / marked);

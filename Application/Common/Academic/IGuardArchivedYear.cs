@@ -9,8 +9,5 @@ namespace Application.Common.Academic;
 /// </summary>
 public interface IGuardArchivedYear
 {
-    Task<Guid?> ResolveAcademicYearIdAsync(
-        IAppDbContext db,
-        CancellationToken cancellationToken
-    );
+    Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken cancellationToken);
 }

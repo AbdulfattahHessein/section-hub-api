@@ -57,12 +57,12 @@ file static class Filter
         if (query.AcademicYearId.HasValue)
             q = q.Where(x => x.Term.AcademicYearId == query.AcademicYearId.Value);
 
-        // سكوب بالعلاقة: طروحات سكاشني فقط — بدون أسماء أدوار.
+        // Relation-based scope: offerings whose sections I belong to only — no role names.
         var related = context.RelatedSectionIds(userContext);
         if (related is not null)
         {
-            var myOfferings = context.Sections
-                .Where(s => related.Contains(s.Id))
+            var myOfferings = context
+                .Sections.Where(s => related.Contains(s.Id))
                 .Select(s => s.CourseOfferingId);
             q = q.Where(x => myOfferings.Contains(x.Id));
         }
@@ -70,5 +70,3 @@ file static class Filter
         return q;
     }
 }
-
-

@@ -16,7 +16,13 @@ internal static class AcademicSeedData
     public const string CourseCode2 = "CS351";
     public const string LeadEmail = "lead@sectionhub.local";
 
-    private static readonly (string Code, string Title, string Department, int Level, string LeadEmail)[] Courses =
+    private static readonly (
+        string Code,
+        string Title,
+        string Department,
+        int Level,
+        string LeadEmail
+    )[] Courses =
     [
         ("CS101", "Introduction to Computing", "CS", 1, "lead2@sectionhub.local"),
         (CourseCode1, "Data Structures", "CS", 2, LeadEmail),
@@ -49,8 +55,8 @@ internal static class AcademicSeedData
             await context.SaveChangesAsync(cancellationToken);
 
             // Only one active year: deactivate any other that was active.
-            await context.AcademicYears
-                .Where(x => x.IsActive && x.Id != year.Id)
+            await context
+                .AcademicYears.Where(x => x.IsActive && x.Id != year.Id)
                 .ExecuteUpdateAsync(x => x.SetProperty(y => y.IsActive, false), cancellationToken);
         }
 
@@ -71,8 +77,8 @@ internal static class AcademicSeedData
             await context.Terms.AddAsync(fall, cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
 
-            await context.Terms
-                .Where(x => x.IsCurrent && x.Id != fall.Id)
+            await context
+                .Terms.Where(x => x.IsCurrent && x.Id != fall.Id)
                 .ExecuteUpdateAsync(x => x.SetProperty(t => t.IsCurrent, false), cancellationToken);
         }
 

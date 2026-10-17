@@ -64,7 +64,7 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
             })
             .ToList();
 
-        // ضيوف مسجلون وليسوا من أعضاء السكشن.
+        // Enrolled guests who are not members of this section.
         var rosterIds = roster.Select(x => x.StudentId).ToHashSet();
         var guests = await context
             .AttendanceRecords.Where(x =>

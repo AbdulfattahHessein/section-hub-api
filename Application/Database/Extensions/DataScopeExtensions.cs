@@ -12,24 +12,21 @@ namespace Application.Database.Extensions;
 /// </summary>
 public static class DataScopeExtensions
 {
-    public static IQueryable<Guid>? RelatedSectionIds(
-        this IAppDbContext context,
-        IUserContext user
-    )
+    public static IQueryable<Guid>? RelatedSectionIds(this IAppDbContext context, IUserContext user)
     {
         if (user.IsAdmin)
             return null;
 
-        var staff = context.SectionStaff
-            .Where(s => s.TA_UserId == user.UserId)
+        var staff = context
+            .SectionStaff.Where(s => s.TA_UserId == user.UserId)
             .Select(s => s.SectionId);
 
-        var enrolled = context.SectionEnrollments
-            .Where(e => e.StudentId == user.UserId)
+        var enrolled = context
+            .SectionEnrollments.Where(e => e.StudentId == user.UserId)
             .Select(e => e.SectionId);
 
-        var led = context.Sections
-            .Where(s => s.CourseOffering.LeadInstructorId == user.UserId)
+        var led = context
+            .Sections.Where(s => s.CourseOffering.LeadInstructorId == user.UserId)
             .Select(s => s.Id);
 
         return staff.Concat(enrolled).Concat(led).Distinct();
@@ -47,12 +44,12 @@ public static class DataScopeExtensions
         if (user.IsAdmin)
             return null;
 
-        var staff = context.SectionStaff
-            .Where(s => s.TA_UserId == user.UserId)
+        var staff = context
+            .SectionStaff.Where(s => s.TA_UserId == user.UserId)
             .Select(s => s.SectionId);
 
-        var led = context.Sections
-            .Where(s => s.CourseOffering.LeadInstructorId == user.UserId)
+        var led = context
+            .Sections.Where(s => s.CourseOffering.LeadInstructorId == user.UserId)
             .Select(s => s.Id);
 
         return staff.Concat(led).Distinct();

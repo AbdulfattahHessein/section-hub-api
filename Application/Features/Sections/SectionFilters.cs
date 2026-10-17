@@ -6,8 +6,8 @@ using Domain.Modules.Sections;
 namespace Application.Features.Sections;
 
 /// <summary>
-/// فلاتر مشتركة بين كل استعلامات سرد السكاشن (GetAll / GetStats)
-/// عشان السرد والعدّادات يفضلوا متزامنين على نفس مجموعة السكاشن.
+/// Shared filters for every section listing query (GetAll / GetStats)
+/// so the list and its counters stay in sync on the same section set.
 /// </summary>
 internal interface ISectionFilter
 {
@@ -41,23 +41,23 @@ internal static class SectionFilter
                 x => x.CourseOffering.Course.Title
             );
 
-        // سكاشن ليها ميعاد في القاعة المحددة.
+        // Sections with a slot in the selected venue.
         if (q.VenueId.HasValue)
             sections = sections.Where(x =>
                 x.ScheduleSlots.Any(sl => sl.VenueId == q.VenueId.Value)
             );
 
-        // سكاشن فيها المعيد المحدد (أساسي أو مساعد).
+        // Sections staffed with the selected TA (primary or support).
         if (q.TAUserId.HasValue)
             sections = sections.Where(x => x.Staff.Any(st => st.TA_UserId == q.TAUserId.Value));
 
-        // حالة الامتلاء: المسكّنين بالسعة الكلية.
+        // Fullness: enrolled count equals capacity.
         if (q.IsFull.HasValue)
             sections = q.IsFull.Value
                 ? sections.Where(x => x.Enrollments.Count() >= x.MaxCapacity)
                 : sections.Where(x => x.Enrollments.Count() < x.MaxCapacity);
 
-        // سكوب بالعلاقة: سكاشن أنا فيها — بدون أسماء أدوار.
+        // Relation-based scope: sections I belong to — no role names.
         var scope = context.RelatedSectionIds(userContext);
         if (scope is not null)
             sections = sections.Where(x => scope.Contains(x.Id));

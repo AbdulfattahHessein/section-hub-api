@@ -24,7 +24,7 @@ public static class PagedListExtensions
     {
         var totalCount = await source.CountAsync(ct);
 
-        var items = await source.Skip(( pageNumber - 1 ) * pageSize).Take(pageSize).ToListAsync(ct);
+        var items = await source.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync(ct);
 
         return new PagedList<T>(items, totalCount, pageNumber, pageSize);
     }

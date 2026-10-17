@@ -8,11 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Roles;
 
-public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
 {
-    public sealed record Command(Guid Id, string Name, string? Description)
-        : IResultRequest;
+    public sealed record Command(Guid Id, string Name, string? Description) : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
     {

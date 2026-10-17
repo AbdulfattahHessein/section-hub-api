@@ -1,10 +1,10 @@
+using System.Linq.Expressions;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Academic;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace Application.Features.Courses;
 

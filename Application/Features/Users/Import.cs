@@ -9,11 +9,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Users;
 
-public sealed class Import(
-    IAppDbContext context,
-    IPasswordService passwords,
-    IExcelService excel
-) : IResultRequestHandler<Import.Command, Import.Response>
+public sealed class Import(IAppDbContext context, IPasswordService passwords, IExcelService excel)
+    : IResultRequestHandler<Import.Command, Import.Response>
 {
     private const string StudentEmailDomain = "sectionhub.local";
     private const long MaxFileSizeInBytes = 5 * 1024 * 1024;
@@ -41,8 +38,7 @@ public sealed class Import(
         "كود الطالب",
     ];
 
-    public sealed record Command(byte[] FileContent, string FileName)
-        : IResultRequest<Response>;
+    public sealed record Command(byte[] FileContent, string FileName) : IResultRequest<Response>;
 
     public sealed record RowError(int Row, string? Name, string? UniversityCode, string Reason);
 
@@ -95,10 +91,7 @@ public sealed class Import(
                 "أعمدة الشيت يجب أن تحتوي على الاسم والكود الجامعي (Name, UniversityCode)."
             );
 
-        var role = await context.Roles.SingleOrDefaultAsync(
-            x => x.Name == Role.Names.Student,
-            ct
-        );
+        var role = await context.Roles.SingleOrDefaultAsync(x => x.Name == Role.Names.Student, ct);
         if (role is null)
             return Role.Errors.NotFoundByName(Role.Names.Student);
 
@@ -159,7 +152,10 @@ public sealed class Import(
         }
 
         if (dataRowCount == 0)
-            return new ValidationError("Users.Import.EmptyFile", "ملف الإكسيل لا يحتوي على بيانات.");
+            return new ValidationError(
+                "Users.Import.EmptyFile",
+                "ملف الإكسيل لا يحتوي على بيانات."
+            );
 
         var codes = valid.Select(x => x.Code).ToList();
         var emails = valid.Select(x => x.Email).ToList();
@@ -175,7 +171,10 @@ public sealed class Import(
             .ToListAsync(ct);
 
         var existingCodeSet = new HashSet<string>(existingCodes, StringComparer.OrdinalIgnoreCase);
-        var existingEmailSet = new HashSet<string>(existingEmails, StringComparer.OrdinalIgnoreCase);
+        var existingEmailSet = new HashSet<string>(
+            existingEmails,
+            StringComparer.OrdinalIgnoreCase
+        );
 
         var toCreate = new List<(int Row, string Name, string Code, string Email)>();
         foreach (var row in valid)

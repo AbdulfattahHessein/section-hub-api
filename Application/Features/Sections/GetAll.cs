@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Common.Pagination;
@@ -6,14 +7,13 @@ using Domain.Common;
 using Domain.Modules.Academic;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace Application.Features.Sections;
 
 public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetAll.Query, PagedList<GetAll.Response>>
 {
-    /// <summary>صفحات + نفس فلاتر GetStats (بحث / قاعة / معيد / امتلاء).</summary>
+    /// <summary>Paged + same filters as GetStats (search / venue / TA / fullness).</summary>
     public sealed record Query(
         Guid? CourseOfferingId,
         Guid? TermId,
@@ -25,7 +25,13 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
 
     public sealed record StaffDto(Guid TA_UserId, string TA_Name, bool IsPrimary);
 
-    public sealed record SlotDto(Guid VenueId, string VenueName, DayOfWeek DayOfWeek, TimeOnly StartTime, TimeOnly EndTime);
+    public sealed record SlotDto(
+        Guid VenueId,
+        string VenueName,
+        DayOfWeek DayOfWeek,
+        TimeOnly StartTime,
+        TimeOnly EndTime
+    );
 
     public sealed record Response
     {
@@ -57,22 +63,30 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             SectionNumber = s.SectionNumber,
             MaxCapacity = s.MaxCapacity,
             Enrolled = s.Enrollments.Count(),
-            Staff = s.Staff.Select(st => new StaffDto(st.TA_UserId, st.TA.Name, st.IsPrimary))
+            Staff = s
+                .Staff.Select(st => new StaffDto(st.TA_UserId, st.TA.Name, st.IsPrimary))
                 .ToList(),
-            Slots = s.ScheduleSlots
-                .OrderBy(sl => sl.DayOfWeek)
+            Slots = s
+                .ScheduleSlots.OrderBy(sl => sl.DayOfWeek)
                 .ThenBy(sl => sl.StartTime)
-                .Select(sl => new SlotDto(sl.VenueId, sl.Venue.Name, sl.DayOfWeek, sl.StartTime, sl.EndTime))
+                .Select(sl => new SlotDto(
+                    sl.VenueId,
+                    sl.Venue.Name,
+                    sl.DayOfWeek,
+                    sl.StartTime,
+                    sl.EndTime
+                ))
                 .ToList(),
             ScheduleSlotsCount = s.ScheduleSlots.Count,
         };
 
-    public async Task<Result<PagedList<Response>>> Handle(Query query, CancellationToken ct = default) =>
+    public async Task<Result<PagedList<Response>>> Handle(
+        Query query,
+        CancellationToken ct = default
+    ) =>
         await context
             .Sections.ApplyFilters(query, context, userContext)
             .OrderBy(x => x.SectionNumber)
             .Select(Selector)
             .ToPagedListAsync(query.Page, query.PageSize, ct);
 }
-
-

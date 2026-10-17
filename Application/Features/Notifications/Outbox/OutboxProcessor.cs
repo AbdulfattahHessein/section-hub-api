@@ -1,9 +1,9 @@
+using System.Text.Json;
 using Application.Database;
 using Domain.Modules.Notifications;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using System.Text.Json;
 
 namespace Application.Features.Notifications.Outbox;
 
@@ -85,7 +85,7 @@ public sealed class OutboxProcessor(
         return await context
             .Set<OutboxMessage>()
             .Where(m =>
-                ( m.Status == OutboxStatus.Processed && m.ProcessedAt < now - processedRetention )
+                (m.Status == OutboxStatus.Processed && m.ProcessedAt < now - processedRetention)
                 || (
                     m.Status == OutboxStatus.Dead
                     && m.ProcessedAt != null

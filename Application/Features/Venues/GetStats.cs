@@ -9,9 +9,10 @@ namespace Application.Features.Venues;
 public sealed class GetStats(IAppDbContext context)
     : IResultRequestHandler<GetStats.Query, GetStats.Response>
 {
-    /// <summary>نفس فلاتر GetAll — العدّادات تتبع الفلاتر.</summary>
+    /// <summary>Same filters as GetAll — counters follow the filters.</summary>
     public sealed record Query(string? SearchTerm, VenueType? VenueType, int? MinCapacity)
-        : IVenueFilter, IResultRequest<Response>;
+        : IVenueFilter,
+            IResultRequest<Response>;
 
     public sealed record Response(
         int Total = 0,

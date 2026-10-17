@@ -8,17 +8,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Sections;
 
-public sealed class SetPrimary(IAppDbContext context)
-    : IResultRequestHandler<SetPrimary.Command>
+public sealed class SetPrimary(IAppDbContext context) : IResultRequestHandler<SetPrimary.Command>
 {
     public sealed record Command(Guid SectionId, Guid TA_UserId)
         : IResultRequest,
             IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>

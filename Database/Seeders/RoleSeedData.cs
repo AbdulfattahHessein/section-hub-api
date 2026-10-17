@@ -23,11 +23,7 @@ internal static class RoleSeedData
 
         var missing = Defaults
             .Where(x => existing.All(r => r.Name != x.Name))
-            .Select(x => new Role
-            {
-                Name = x.Name,
-                Description = x.Description,
-            })
+            .Select(x => new Role { Name = x.Name, Description = x.Description })
             .ToList();
 
         if (missing.Count != 0)

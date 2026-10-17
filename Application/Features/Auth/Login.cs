@@ -17,7 +17,13 @@ public sealed class Login(
 {
     public sealed record Command(string Email, string Password) : IResultRequest<Response>;
 
-    public sealed record Response(Guid Id, string Name, string Email, UserType UserType, IReadOnlyList<string> Roles);
+    public sealed record Response(
+        Guid Id,
+        string Name,
+        string Email,
+        UserType UserType,
+        IReadOnlyList<string> Roles
+    );
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -34,7 +40,7 @@ public sealed class Login(
 
         var user = await context
             .Users.Include(x => x.UserRoles)
-            .ThenInclude(x => x.Role)
+                .ThenInclude(x => x.Role)
             .SingleOrDefaultAsync(x => x.Email == email, ct);
 
         if (user is null)

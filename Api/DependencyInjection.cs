@@ -1,10 +1,10 @@
+using System.Text.Json.Serialization;
 using Api.Background;
 using Api.Infrastructure;
 using Api.OpenApi;
 using Infrastructure.Common;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.OpenApi;
-using System.Text.Json.Serialization;
 
 namespace Api;
 

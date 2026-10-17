@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Permissions;
 
-public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(Guid Id, string DisplayName, string Resource, string Action)
         : IResultRequest;
@@ -29,7 +28,7 @@ public sealed class Update(IAppDbContext context)
     {
         var permission = await context.Permissions.GetByIdAsync(command.Id, ct);
 
-        // الاسم الكودي لا يتغير حتى لا تنكسر الـ policies التي تشير إليه.
+        // The code name never changes so policies referencing it keep working.
         permission.DisplayName = command.DisplayName.Trim();
         permission.Resource = command.Resource.Trim();
         permission.Action = command.Action.Trim();

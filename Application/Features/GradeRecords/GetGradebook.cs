@@ -13,8 +13,7 @@ namespace Application.Features.GradeRecords;
 public sealed class GetGradebook(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetGradebook.Query, GetGradebook.Response>
 {
-    public sealed record Query(Guid CourseOfferingId, Guid? SectionId)
-        : IResultRequest<Response>;
+    public sealed record Query(Guid CourseOfferingId, Guid? SectionId) : IResultRequest<Response>;
 
     public sealed record ItemDto(Guid Id, string Title, decimal MaxScore);
 
@@ -45,13 +44,13 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
 
         var enrollments = context.SectionEnrollments.ApplyFilters(query, offering.Id);
 
-        // سكوب بالعلاقة — بدون أسماء أدوار: خارج نطاقي = ممنوع،
-        // وداخل نطاقي بلا تدريس = صفي فقط.
+        // Relation-based scope — no role names: outside my scope = forbidden,
+        // inside my scope without teaching = course level only.
         var related = context.RelatedSectionIds(userContext);
         if (related is not null)
         {
-            var offeringSections = context.Sections
-                .Where(s => s.CourseOfferingId == offering.Id)
+            var offeringSections = context
+                .Sections.Where(s => s.CourseOfferingId == offering.Id)
                 .Select(s => s.Id);
 
             if (!await related.Where(id => offeringSections.Contains(id)).AnyAsync(ct))
@@ -83,7 +82,12 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
         var students = await context
             .Users.Where(x => studentIds.Contains(x.Id))
             .OrderBy(x => x.Name)
-            .Select(x => new { x.Id, x.Name, x.UniversityCode })
+            .Select(x => new
+            {
+                x.Id,
+                x.Name,
+                x.UniversityCode,
+            })
             .ToListAsync(ct);
 
         var scores = await context
@@ -103,9 +107,10 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
             {
                 var map = items.ToDictionary(
                     i => i.Id,
-                    i => scores
-                        .SingleOrDefault(r => r.AssessmentItemId == i.Id && r.StudentId == s.Id)
-                        ?.Score
+                    i =>
+                        scores
+                            .SingleOrDefault(r => r.AssessmentItemId == i.Id && r.StudentId == s.Id)
+                            ?.Score
                 );
                 var bonusTotal = bonuses.Where(b => b.StudentId == s.Id).Sum(b => b.Points);
                 var raw = map.Values.Sum(v => v ?? 0) + bonusTotal;
@@ -141,5 +146,3 @@ file static class Filter
         return enrollments;
     }
 }
-
-

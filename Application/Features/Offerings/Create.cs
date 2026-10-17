@@ -19,10 +19,8 @@ public sealed class Create(IAppDbContext context)
         decimal YearWorkMaxScore
     ) : IResultRequest<BaseResponse>, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromTermAsync(db, TermId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromTermAsync(db, TermId, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>

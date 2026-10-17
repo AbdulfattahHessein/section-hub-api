@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.StudentProfiles;
 
 /// <summary>
-/// ملخص الطالب للـ hero: بياناته وإحصائيات حضوره وسكاشنه (بالمعيد ونسب الحضور).
+/// Student hero summary: profile, attendance stats and sections (with TA and rates).
 /// </summary>
 public sealed class GetSummary(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetSummary.Query, GetSummary.Response>
@@ -42,11 +42,21 @@ public sealed class GetSummary(IAppDbContext context, IUserContext userContext)
         int Unmarked
     );
 
-    public sealed record Response(StudentInfo Student, StatsDto Stats, IReadOnlyList<SectionDto> Sections);
+    public sealed record Response(
+        StudentInfo Student,
+        StatsDto Stats,
+        IReadOnlyList<SectionDto> Sections
+    );
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
-        var scope = await StudentProfileScope.ResolveAsync(context, userContext, query.StudentId, query.TermId, ct);
+        var scope = await StudentProfileScope.ResolveAsync(
+            context,
+            userContext,
+            query.StudentId,
+            query.TermId,
+            ct
+        );
         if (scope.IsFailed)
             return scope.Error;
         var (student, visible) = scope.Value;
@@ -58,7 +68,12 @@ public sealed class GetSummary(IAppDbContext context, IUserContext userContext)
                 r.StudentId == query.StudentId && sectionIds.Contains(r.Session.SectionId)
             )
             .GroupBy(r => new { r.Session.SectionId, r.Status })
-            .Select(g => new { g.Key.SectionId, g.Key.Status, Count = g.Count() })
+            .Select(g => new
+            {
+                g.Key.SectionId,
+                g.Key.Status,
+                Count = g.Count(),
+            })
             .ToListAsync(ct);
 
         int Count(Guid sectionId, AttendanceStatus status) =>
@@ -106,7 +121,7 @@ public sealed class GetSummary(IAppDbContext context, IUserContext userContext)
             })
             .ToList();
 
-        // المتأخر والمستأذن يُحتسبان حضورا.
+        // Late and excused count as attended.
         var attended = sections.Sum(s => s.Present + s.Late + s.Excused);
         var markedTotal = sections.Sum(s => s.Marked);
         var totalSessions = sections.Sum(s => s.TotalSessions);

@@ -10,21 +10,13 @@ namespace Application.Common.Academic;
 /// </summary>
 public static class AcademicYearResolver
 {
-    public static Task<Guid?> FromYearAsync(
-        IAppDbContext db,
-        Guid yearId,
-        CancellationToken ct
-    ) =>
+    public static Task<Guid?> FromYearAsync(IAppDbContext db, Guid yearId, CancellationToken ct) =>
         db
             .AcademicYears.Where(y => y.Id == yearId)
             .Select(y => (Guid?)y.Id)
             .SingleOrDefaultAsync(ct);
 
-    public static Task<Guid?> FromTermAsync(
-        IAppDbContext db,
-        Guid termId,
-        CancellationToken ct
-    ) =>
+    public static Task<Guid?> FromTermAsync(IAppDbContext db, Guid termId, CancellationToken ct) =>
         db
             .Terms.Where(t => t.Id == termId)
             .Select(t => (Guid?)t.AcademicYearId)

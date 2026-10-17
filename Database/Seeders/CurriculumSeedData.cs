@@ -15,12 +15,13 @@ internal static class CurriculumSeedData
         CancellationToken cancellationToken = default
     )
     {
-        var offering = await context.CourseOfferings
-            .Include(x => x.Course)
+        var offering = await context
+            .CourseOfferings.Include(x => x.Course)
             .Include(x => x.Term)
-            .ThenInclude(x => x.AcademicYear)
+                .ThenInclude(x => x.AcademicYear)
             .SingleOrDefaultAsync(
-                x => x.Course.Code == AcademicSeedData.CourseCode1
+                x =>
+                    x.Course.Code == AcademicSeedData.CourseCode1
                     && x.Term.TermType == Domain.Modules.Academic.TermType.Fall
                     && x.Term.AcademicYear.Name == AcademicSeedData.YearName,
                 cancellationToken
@@ -37,9 +38,19 @@ internal static class CurriculumSeedData
                 Objectives = "مراجعة المصفوفات وتحليل التعقيد Big-O",
                 Resources = new (string Title, ResourceType Type, string Url, bool IsPublic)[]
                 {
-                    ("Slides - Week 1", ResourceType.Slides, "https://example.com/cs211/w1-slides.pdf", true),
+                    (
+                        "Slides - Week 1",
+                        ResourceType.Slides,
+                        "https://example.com/cs211/w1-slides.pdf",
+                        true
+                    ),
                     ("Lab Sheet 1", ResourceType.Pdf, "https://example.com/cs211/lab1.pdf", true),
-                    ("Model Solution - Lab 1", ResourceType.Pdf, "https://example.com/cs211/lab1-solution.pdf", false),
+                    (
+                        "Model Solution - Lab 1",
+                        ResourceType.Pdf,
+                        "https://example.com/cs211/lab1-solution.pdf",
+                        false
+                    ),
                 },
             },
             new
@@ -49,8 +60,18 @@ internal static class CurriculumSeedData
                 Objectives = "القوائم المرتبطة: تنفيذ وعمليات أساسية",
                 Resources = new (string Title, ResourceType Type, string Url, bool IsPublic)[]
                 {
-                    ("Slides - Week 2", ResourceType.Slides, "https://example.com/cs211/w2-slides.pdf", true),
-                    ("Starter Code Repo", ResourceType.Link, "https://example.com/cs211/w2-starter", true),
+                    (
+                        "Slides - Week 2",
+                        ResourceType.Slides,
+                        "https://example.com/cs211/w2-slides.pdf",
+                        true
+                    ),
+                    (
+                        "Starter Code Repo",
+                        ResourceType.Link,
+                        "https://example.com/cs211/w2-starter",
+                        true
+                    ),
                 },
             },
             new
@@ -60,8 +81,18 @@ internal static class CurriculumSeedData
                 Objectives = "المكدس والطابور وتطبيقات عملية",
                 Resources = new (string Title, ResourceType Type, string Url, bool IsPublic)[]
                 {
-                    ("Slides - Week 3", ResourceType.Slides, "https://example.com/cs211/w3-slides.pdf", true),
-                    ("Lecture Video", ResourceType.Video, "https://example.com/cs211/w3-video", true),
+                    (
+                        "Slides - Week 3",
+                        ResourceType.Slides,
+                        "https://example.com/cs211/w3-slides.pdf",
+                        true
+                    ),
+                    (
+                        "Lecture Video",
+                        ResourceType.Video,
+                        "https://example.com/cs211/w3-video",
+                        true
+                    ),
                 },
             },
         };

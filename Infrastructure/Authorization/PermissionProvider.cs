@@ -13,24 +13,9 @@ internal sealed class PermissionProvider(IAppDbContext dbContext)
     {
         return dbContext
             .Users.Where(u => u.Id == userId && u.IsActive)
-            .Join(
-                dbContext.UserRoles,
-                u => u.Id,
-                ur => ur.UserId,
-                (u, ur) => ur
-            )
-            .Join(
-                dbContext.RolePermissions,
-                ur => ur.RoleId,
-                rp => rp.RoleId,
-                (ur, rp) => rp
-            )
-            .Join(
-                dbContext.Permissions,
-                rp => rp.PermissionId,
-                p => p.Id,
-                (rp, p) => p.Name
-            )
+            .Join(dbContext.UserRoles, u => u.Id, ur => ur.UserId, (u, ur) => ur)
+            .Join(dbContext.RolePermissions, ur => ur.RoleId, rp => rp.RoleId, (ur, rp) => rp)
+            .Join(dbContext.Permissions, rp => rp.PermissionId, p => p.Id, (rp, p) => p.Name)
             .AnyAsync(name => name == permissionName, ct);
     }
 }

@@ -20,10 +20,8 @@ public sealed class Mark(IAppDbContext context, IUserContext userContext)
         string? ExcusedReason
     ) : IResultRequest<BaseResponse>, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromSessionAsync(db, SessionId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromSessionAsync(db, SessionId, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>
@@ -65,7 +63,7 @@ public sealed class Mark(IAppDbContext context, IUserContext userContext)
         var isGuest = false;
         if (!enrolled)
         {
-            // طالب ضيف: يجب أن يكون مسكنا في سكشن آخر لنفس الطرح.
+            // Guest student: must be enrolled in another section of the same offering.
             homeSectionId = await context
                 .SectionEnrollments.Where(x =>
                     x.StudentId == command.StudentId
@@ -79,7 +77,7 @@ public sealed class Mark(IAppDbContext context, IUserContext userContext)
 
             isGuest = true;
 
-            // منع تكرار الحضور في نفس الأسبوع لنفس المقرر.
+            // Prevent duplicate attendance in the same week for the same course.
             var duplicate = await context.AttendanceRecords.AnyAsync(
                 x =>
                     x.StudentId == command.StudentId

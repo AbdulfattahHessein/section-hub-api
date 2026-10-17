@@ -6,8 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Venues;
 
-public sealed class Delete(IAppDbContext context)
-    : IResultRequestHandler<Delete.Command>
+public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete.Command>
 {
     public sealed record Command(Guid Id) : IResultRequest;
 

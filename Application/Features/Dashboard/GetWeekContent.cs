@@ -47,14 +47,13 @@ public sealed class GetWeekContent(IAppDbContext context, IUserContext userConte
         var me = userContext.UserId;
         var teaching = context.TeachingSectionIds(userContext); // Null = admin.
 
-        // الوصول = يدرسك / يشرف عليك / مسكن فيه (إكسست واحد رخيص لكل حالة).
+        // Access = teaching / leading / enrolled (one cheap EXISTS per case).
         var teachingAccess =
-            userContext.IsAdmin
-            || await teaching!.AnyAsync(t => t == query.SectionId, ct);
-        var enrolledAccess = await context
-            .SectionEnrollments.AnyAsync(e =>
-                e.StudentId == me && e.SectionId == query.SectionId, ct
-            );
+            userContext.IsAdmin || await teaching!.AnyAsync(t => t == query.SectionId, ct);
+        var enrolledAccess = await context.SectionEnrollments.AnyAsync(
+            e => e.StudentId == me && e.SectionId == query.SectionId,
+            ct
+        );
         if (!teachingAccess && !enrolledAccess)
             return new Response(null);
 
@@ -71,7 +70,7 @@ public sealed class GetWeekContent(IAppDbContext context, IUserContext userConte
         if (offeringId == Guid.Empty)
             return new Response(null);
 
-        // غير المنشور يظهر للمعيد/المشرف/الأدمن فقط — الطالب لا يراه كأنه غير موجود.
+        // Unpublished weeks are visible to staff/lead/admin only — students cannot see them at all.
         var week = await context
             .CurriculumWeeks.Where(w =>
                 w.CourseOfferingId == offeringId
@@ -83,32 +82,25 @@ public sealed class GetWeekContent(IAppDbContext context, IUserContext userConte
                 w.Title,
                 w.Objectives,
                 w.IsPublished,
-                w.Resources
-                    .Where(r => r.IsPublic || canViewPrivate)
-                    .Select(r => new ResourceDto(
-                        r.Id,
-                        r.Title,
-                        r.ResourceType,
-                        r.Url,
-                        r.IsPublic
-                    ))
+                w.Resources.Where(r => r.IsPublic || canViewPrivate)
+                    .Select(r => new ResourceDto(r.Id, r.Title, r.ResourceType, r.Url, r.IsPublic))
                     .ToList(),
-                new List<NoticeDto>() // تُملأ لاحقاً بالسؤال الثاني.
+                new List<NoticeDto>() // filled below with the retrieved notices.
             ))
             .FirstOrDefaultAsync(ct);
 
         if (week is null)
             return new Response(null);
 
-        // إعلانات هذا الأسبوع لهذا السكشن — أحدث ثلاثة.
+        // This week's notices for the section — latest three.
         var notices = await context
             .SectionNotices.Where(n =>
-                n.SectionId == query.SectionId
-                && n.CurriculumWeek.WeekNumber == query.WeekNumber
+                n.SectionId == query.SectionId && n.CurriculumWeek.WeekNumber == query.WeekNumber
             )
             .OrderByDescending(n => n.CreatedAt)
             .Take(3)
-            .Select(n => new NoticeDto(n.TA.Name, n.Content, n.CreatedAt))            .ToListAsync(ct);
+            .Select(n => new NoticeDto(n.TA.Name, n.Content, n.CreatedAt))
+            .ToListAsync(ct);
 
         return new Response(week with { Notices = notices });
     }

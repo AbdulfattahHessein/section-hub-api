@@ -10,8 +10,7 @@ namespace Application.Features.Roles;
 public sealed class Create(IAppDbContext context)
     : IResultRequestHandler<Create.Command, BaseResponse>
 {
-    public sealed record Command(string Name, string? Description)
-        : IResultRequest<BaseResponse>;
+    public sealed record Command(string Name, string? Description) : IResultRequest<BaseResponse>;
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -29,11 +28,7 @@ public sealed class Create(IAppDbContext context)
         if (await context.Roles.AnyAsync(x => x.Name == name, ct))
             return Role.Errors.DuplicateName(name);
 
-        var role = new Role
-        {
-            Name = name,
-            Description = command.Description?.Trim(),
-        };
+        var role = new Role { Name = name, Description = command.Description?.Trim() };
 
         context.Roles.Add(role);
         await context.SaveChangesAsync(ct);

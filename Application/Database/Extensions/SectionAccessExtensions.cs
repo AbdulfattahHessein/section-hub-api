@@ -48,11 +48,7 @@ public static class SectionAccessExtensions
         IUserContext user,
         Guid sectionId,
         CancellationToken ct = default
-    ) =>
-        sections
-            .AsNoTracking()
-            .WhereAccessible(user)
-            .AnyAsync(s => s.Id == sectionId, ct);
+    ) => sections.AsNoTracking().WhereAccessible(user).AnyAsync(s => s.Id == sectionId, ct);
 
     /// <summary>
     /// Single filtered query with only the navigation callers need
@@ -68,7 +64,7 @@ public static class SectionAccessExtensions
             .AsNoTracking()
             .WhereAccessible(user)
             .Include(s => s.Section)
-            .ThenInclude(s => s.CourseOffering)
+                .ThenInclude(s => s.CourseOffering)
             .SingleOrDefaultAsync(s => s.Id == sessionId, ct);
 
     /// <summary>
@@ -86,10 +82,10 @@ public static class SectionAccessExtensions
         if (user.IsAdmin)
             return Task.FromResult(true);
 
-        var offeringSections = sections.Where(s => s.CourseOfferingId == offeringId).Select(s => s.Id);
+        var offeringSections = sections
+            .Where(s => s.CourseOfferingId == offeringId)
+            .Select(s => s.Id);
         var teaching = context.TeachingSectionIds(user)!;
         return teaching.Where(id => offeringSections.Contains(id)).AnyAsync(ct);
     }
 }
-
-

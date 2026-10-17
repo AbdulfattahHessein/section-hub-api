@@ -7,7 +7,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.StudentProfiles;
 
-public sealed record StudentInfo(Guid Id, string Name, string Email, string? UniversityCode, bool IsActive);
+public sealed record StudentInfo(
+    Guid Id,
+    string Name,
+    string Email,
+    string? UniversityCode,
+    bool IsActive
+);
 
 public sealed record VisibleSection(
     Guid SectionId,
@@ -18,12 +24,14 @@ public sealed record VisibleSection(
 );
 
 /// <summary>
-/// فحص مشترك: وجود الطالب + سكاشنه المرئية للمستخدم الحالي حسب النطاق
-/// (الأدمن للكل، الليد لطرحه، المعيد لسكاشنه).
+/// Shared check: student exists + sections visible to the current user by scope
+/// (admin sees all, lead sees their offerings, TA sees their sections).
 /// </summary>
 internal static class StudentProfileScope
 {
-    public static async Task<Result<(StudentInfo Student, List<VisibleSection> Sections)>> ResolveAsync(
+    public static async Task<
+        Result<(StudentInfo Student, List<VisibleSection> Sections)>
+    > ResolveAsync(
         IAppDbContext context,
         IUserContext userContext,
         Guid studentId,

@@ -18,7 +18,9 @@ public sealed class Create(IAppDbContext context)
         public Validator()
         {
             RuleFor(x => x.Name).NotEmpty().MaximumLength(32);
-            RuleFor(x => x.EndDate).GreaterThan(x => x.StartDate).WithMessage("تاريخ النهاية يجب أن يكون بعد تاريخ البداية.");
+            RuleFor(x => x.EndDate)
+                .GreaterThan(x => x.StartDate)
+                .WithMessage("تاريخ النهاية يجب أن يكون بعد تاريخ البداية.");
         }
     }
 

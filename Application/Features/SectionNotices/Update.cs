@@ -13,14 +13,10 @@ namespace Application.Features.SectionNotices;
 public sealed class Update(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Update.Command>
 {
-    public sealed record Command(Guid Id, string Content)
-        : IResultRequest,
-            IGuardArchivedYear
+    public sealed record Command(Guid Id, string Content) : IResultRequest, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromNoticeAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromNoticeAsync(db, Id, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>
@@ -36,7 +32,7 @@ public sealed class Update(IAppDbContext context, IUserContext userContext)
     {
         var notice = await context.SectionNotices.GetByIdAsync(command.Id, ct);
 
-        // الكاتب أو الأدمن فقط.
+        // Author or admin only.
         if (notice.TA_Id != userContext.UserId && !userContext.IsAdmin)
             return User.Errors.Forbidden();
 
@@ -46,4 +42,3 @@ public sealed class Update(IAppDbContext context, IUserContext userContext)
         return Result.Success();
     }
 }
-

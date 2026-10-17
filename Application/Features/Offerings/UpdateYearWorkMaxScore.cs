@@ -20,10 +20,8 @@ public sealed class UpdateYearWorkMaxScore(IAppDbContext context, IUserContext u
         : IResultRequest,
             IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromOfferingAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromOfferingAsync(db, Id, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>

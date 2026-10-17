@@ -14,14 +14,14 @@ namespace Application.Features.SectionNotices;
 public sealed class Create(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Create.Command, Create.Response>
 {
-    public sealed record Command(Guid CurriculumWeekId, IReadOnlyList<Guid> SectionIds, string Content)
-        : IResultRequest<Response>,
-            IGuardArchivedYear
+    public sealed record Command(
+        Guid CurriculumWeekId,
+        IReadOnlyList<Guid> SectionIds,
+        string Content
+    ) : IResultRequest<Response>, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromCurriculumWeekAsync(db, CurriculumWeekId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromCurriculumWeekAsync(db, CurriculumWeekId, ct);
     }
 
     public sealed record Response(int CreatedCount);
@@ -46,9 +46,7 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
             return CurriculumWeek.Errors.NotFound(command.CurriculumWeekId);
 
         var sectionIds = command.SectionIds.Distinct().ToList();
-        var sections = await context
-            .Sections.Where(x => sectionIds.Contains(x.Id))
-            .ToListAsync(ct);
+        var sections = await context.Sections.Where(x => sectionIds.Contains(x.Id)).ToListAsync(ct);
 
         if (sections.Count != sectionIds.Count)
         {
@@ -62,18 +60,21 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
                 "الأسبوع الأكاديمي لا ينتمي لنفس طرح مقرر السكشن."
             );
 
-        // النشر في سكاشن أنا أساسي فيها — عدا الأدمن وليد الطرح. بدون أسماء أدوار.
+        // Publishing into sections where I am primary — except admin and the offering lead. No role names.
         if (!userContext.IsAdmin)
         {
-            var leadId = await context.CourseOfferings
-                .Where(o => o.Id == week.CourseOfferingId)
+            var leadId = await context
+                .CourseOfferings.Where(o => o.Id == week.CourseOfferingId)
                 .Select(o => o.LeadInstructorId)
                 .SingleAsync(ct);
 
             if (leadId != userContext.UserId)
             {
                 var primaryCount = await context.SectionStaff.CountAsync(
-                    x => sectionIds.Contains(x.SectionId) && x.TA_UserId == userContext.UserId && x.IsPrimary,
+                    x =>
+                        sectionIds.Contains(x.SectionId)
+                        && x.TA_UserId == userContext.UserId
+                        && x.IsPrimary,
                     ct
                 );
                 if (primaryCount != sectionIds.Count)
@@ -100,4 +101,3 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
         return new Response(sections.Count);
     }
 }
-

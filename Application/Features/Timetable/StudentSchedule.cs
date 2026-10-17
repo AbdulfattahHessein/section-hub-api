@@ -65,8 +65,8 @@ public sealed class StudentSchedule(IAppDbContext context)
 
         var day = query.Date?.DayOfWeek ?? query.DayOfWeek;
 
-        var enrolled = context.SectionEnrollments
-            .Where(e => e.StudentId == query.StudentId)
+        var enrolled = context
+            .SectionEnrollments.Where(e => e.StudentId == query.StudentId)
             .Select(e => e.SectionId)
             .Distinct();
 
@@ -103,10 +103,11 @@ public sealed class StudentSchedule(IAppDbContext context)
                 CourseTitle = s.Section.CourseOffering.Course.Title,
                 VenueId = s.VenueId,
                 VenueName = s.Venue.Name,
-                TaName = s
-                    .Section.Staff.Where(st => st.IsPrimary)
-                    .Select(st => st.TA.Name)
-                    .FirstOrDefault() ?? "",
+                TaName =
+                    s.Section.Staff.Where(st => st.IsPrimary)
+                        .Select(st => st.TA.Name)
+                        .FirstOrDefault()
+                    ?? "",
                 DayOfWeek = s.DayOfWeek,
                 StartTime = s.StartTime,
                 EndTime = s.EndTime,

@@ -15,12 +15,13 @@ internal static class GradingSeedData
         CancellationToken cancellationToken = default
     )
     {
-        var offering = await context.CourseOfferings
-            .Include(x => x.Course)
+        var offering = await context
+            .CourseOfferings.Include(x => x.Course)
             .Include(x => x.Term)
-            .ThenInclude(x => x.AcademicYear)
+                .ThenInclude(x => x.AcademicYear)
             .SingleOrDefaultAsync(
-                x => x.Course.Code == AcademicSeedData.CourseCode1
+                x =>
+                    x.Course.Code == AcademicSeedData.CourseCode1
                     && x.Term.TermType == Domain.Modules.Academic.TermType.Fall
                     && x.Term.AcademicYear.Name == AcademicSeedData.YearName,
                 cancellationToken
@@ -41,8 +42,20 @@ internal static class GradingSeedData
 
         var items = new[]
         {
-            new { Title = "Quiz 1", Category = AssessmentCategory.Quiz, MaxScore = 10m, WeekId = (Guid?)week1?.Id },
-            new { Title = "Lab Task 1", Category = AssessmentCategory.LabTask, MaxScore = 5m, WeekId = (Guid?)week1?.Id },
+            new
+            {
+                Title = "Quiz 1",
+                Category = AssessmentCategory.Quiz,
+                MaxScore = 10m,
+                WeekId = (Guid?)week1?.Id,
+            },
+            new
+            {
+                Title = "Lab Task 1",
+                Category = AssessmentCategory.LabTask,
+                MaxScore = 5m,
+                WeekId = (Guid?)week1?.Id,
+            },
         };
 
         var created = new List<(Guid Id, decimal Max)>();
@@ -69,8 +82,8 @@ internal static class GradingSeedData
             created.Add((existing.Id, existing.MaxScore));
         }
 
-        var studentIds = await context.SectionEnrollments
-            .Include(x => x.Section)
+        var studentIds = await context
+            .SectionEnrollments.Include(x => x.Section)
             .Where(x => x.Section.CourseOfferingId == offering.Id)
             .Select(x => x.StudentId)
             .Distinct()

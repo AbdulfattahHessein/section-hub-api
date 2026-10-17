@@ -20,10 +20,8 @@ public sealed class Create(IAppDbContext context)
         TimeOnly EndTime
     ) : IResultRequest<BaseResponse>, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>
@@ -47,7 +45,17 @@ public sealed class Create(IAppDbContext context)
         if (!await context.Venues.AnyAsync(x => x.Id == command.VenueId, ct))
             return Venue.Errors.NotFound(command.VenueId);
 
-        if (await HasOverlapAsync(context, null, command.VenueId, command.DayOfWeek, command.StartTime, command.EndTime, ct))
+        if (
+            await HasOverlapAsync(
+                context,
+                null,
+                command.VenueId,
+                command.DayOfWeek,
+                command.StartTime,
+                command.EndTime,
+                ct
+            )
+        )
             return SectionScheduleSlot.Errors.VenueConflict();
 
         var slot = new SectionScheduleSlot

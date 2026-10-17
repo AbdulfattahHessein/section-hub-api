@@ -22,10 +22,8 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
         string? Notes
     ) : IResultRequest, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromAssessmentItemAsync(db, AssessmentItemId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromAssessmentItemAsync(db, AssessmentItemId, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>
@@ -69,7 +67,7 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
                 return User.Errors.Forbidden();
             sessionId = session.Id;
         }
-        // بدون جلسة: تدريس/قيادة في الطرح — EXISTS واحد بدل 3 roundtrips.
+        // Without a session: teaching/lead within the offering — one EXISTS instead of 3 roundtrips.
         else if (
             !await context.Sections.CanAccessOfferingAsync(
                 context,

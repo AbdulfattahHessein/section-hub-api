@@ -7,17 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.CurriculumWeeks;
 
-public sealed class Delete(IAppDbContext context)
-    : IResultRequestHandler<Delete.Command>
+public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete.Command>
 {
-    public sealed record Command(Guid Id)
-        : IResultRequest,
-            IGuardArchivedYear
+    public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromCurriculumWeekAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromCurriculumWeekAsync(db, Id, ct);
     }
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
@@ -27,7 +22,7 @@ public sealed class Delete(IAppDbContext context)
         if (week is null)
             return CurriculumWeek.Errors.NotFound(command.Id);
 
-        // الموارد والإعلانات المرتبطة تحذف تلقائيا (Cascade).
+        // Related resources and notices cascade-delete automatically.
         context.CurriculumWeeks.Remove(week);
         await context.SaveChangesAsync(ct);
 

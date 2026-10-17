@@ -1,10 +1,10 @@
+using System.Linq.Expressions;
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
 using Domain.Modules.Academic;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace Application.Features.Offerings;
 
@@ -47,22 +47,20 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     {
         var offerings = context.CourseOfferings.ApplyFilters(query);
 
-        // سكوب بالعلاقة: مقرراتي فقط (قائدها أو مشرف على سكاشنها) — بدون أسماء أدوار.
-        // الأدمن بلا قيد. الطرح بلا سكاشن يظهر لقائده فقط.
+        // Relation-based scope: my courses (leading them or managing their sections) — no role names.
+        // Admin: unrestricted. Offerings without sections are visible to their lead only.
         if (!userContext.IsAdmin)
         {
             var me = userContext.UserId;
-            var mySectionOfferingIds = context.Sections
-                .Where(s => s.Staff.Any(st => st.TA_UserId == me))
+            var mySectionOfferingIds = context
+                .Sections.Where(s => s.Staff.Any(st => st.TA_UserId == me))
                 .Select(s => s.CourseOfferingId);
             offerings = offerings.Where(x =>
-                x.LeadInstructorId == me || mySectionOfferingIds.Contains(x.Id));
+                x.LeadInstructorId == me || mySectionOfferingIds.Contains(x.Id)
+            );
         }
 
-        return await offerings
-            .OrderBy(x => x.Course.Code)
-            .Select(Selector)
-            .ToListAsync(ct);
+        return await offerings.OrderBy(x => x.Course.Code).Select(Selector).ToListAsync(ct);
     }
 }
 

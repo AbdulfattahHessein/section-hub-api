@@ -7,11 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Users;
 
-public sealed class SetRoles(IAppDbContext context)
-    : IResultRequestHandler<SetRoles.Command>
+public sealed class SetRoles(IAppDbContext context) : IResultRequestHandler<SetRoles.Command>
 {
-    public sealed record Command(Guid Id, IReadOnlyList<string> RoleNames)
-        : IResultRequest;
+    public sealed record Command(Guid Id, IReadOnlyList<string> RoleNames) : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
     {

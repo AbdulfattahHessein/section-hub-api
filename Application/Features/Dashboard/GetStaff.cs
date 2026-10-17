@@ -19,7 +19,7 @@ namespace Application.Features.Dashboard;
 public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetStaff.Query, GetStaff.Response>
 {
-    /// <summary>الحد الأدنى لنسبة الحضور قبل اعتبار الطالب تحت الخطر.</summary>
+    /// <summary>Minimum attendance rate before a student counts as at risk.</summary>
     private const int RiskThresholdPercent = 75;
 
     public sealed record Query() : IResultRequest<Response>;
@@ -82,7 +82,7 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
             })
             .ToListAsync(ct);
 
-        // 1) جلسات الأسبوع الجاري (لكل سكشن أسبوعه المشتق من بداية ترمه) بدون تحضير.
+        // 1) Current-week sessions (per-section week resolved from term start) with no attendance marked.
         var pending = sessions
             .Where(s => !s.Marked && s.WeekNumber == ResolveWeek(today, termStart[s.SectionId]))
             .OrderBy(s => s.Date)
@@ -90,7 +90,7 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
             .ToList();
         var firstPending = pending.FirstOrDefault();
 
-        // 2) آخر جلسة أتحضرت فعلاً + عدد غيابها (الجلسات غير المحضَّرة مستثناة).
+        // 2) Last actually-marked session + its absence count (unmarked sessions excluded).
         var lastMarked = sessions
             .Where(s => s.Marked)
             .OrderByDescending(s => s.Date)
@@ -98,7 +98,8 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
             .FirstOrDefault();
         var lastSession = lastMarked is null
             ? null
-            : sections.ToLookup(x => x.Id)[lastMarked.SectionId]
+            : sections
+                .ToLookup(x => x.Id)[lastMarked.SectionId]
                 .Select(x => new LastSessionDto(
                     x.Code,
                     x.SectionNumber,
@@ -107,7 +108,7 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
                 ))
                 .First();
 
-        // 3) الطلبة المسكنون في سكاشني اللي نسبة حضورهم أقل من الحد (المتأخر والمستأذن يُحسبان حضوراً).
+        // 3) Enrolled students in my sections below the threshold (late and excused count as attended).
         var enrolledIds = (
             await context
                 .SectionEnrollments.Where(e => sectionIds.Contains(e.SectionId))
@@ -132,15 +133,10 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
             && 100.0 * s.Attended / s.Total < RiskThresholdPercent
         );
 
-        return new Response(
-            pending.Count,
-            firstPending?.Id,
-            lastSession,
-            riskCount
-        );
+        return new Response(pending.Count, firstPending?.Id, lastSession, riskCount);
     }
 
-    /// <summary>رقم الأسبوع الأكاديمي = الأسابيع المنقضية من بداية الترم (أقل حداً 1).</summary>
+    /// <summary>Academic week number = weeks elapsed since term start (minimum 1).</summary>
     private static int ResolveWeek(DateOnly date, DateTimeOffset termStart)
     {
         var days = (date.ToDateTime(TimeOnly.MinValue) - termStart.Date).TotalDays;

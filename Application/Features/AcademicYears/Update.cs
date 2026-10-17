@@ -8,11 +8,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.AcademicYears;
 
-public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
 {
-    public sealed record Command(Guid Id, string Name, DateTimeOffset StartDate, DateTimeOffset EndDate)
-        : IResultRequest;
+    public sealed record Command(
+        Guid Id,
+        string Name,
+        DateTimeOffset StartDate,
+        DateTimeOffset EndDate
+    ) : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -20,7 +23,9 @@ public sealed class Update(IAppDbContext context)
         {
             RuleFor(x => x.Id).NotEmpty();
             RuleFor(x => x.Name).NotEmpty().MaximumLength(32);
-            RuleFor(x => x.EndDate).GreaterThan(x => x.StartDate).WithMessage("تاريخ النهاية يجب أن يكون بعد تاريخ البداية.");
+            RuleFor(x => x.EndDate)
+                .GreaterThan(x => x.StartDate)
+                .WithMessage("تاريخ النهاية يجب أن يكون بعد تاريخ البداية.");
         }
     }
 

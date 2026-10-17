@@ -49,7 +49,7 @@ public abstract class BaseEntity<TKey> : IAuditable, IBaseEntity<TKey>
         left is null ? right is null : left.Equals(right);
 
     public static bool operator !=(BaseEntity<TKey>? left, BaseEntity<TKey>? right) =>
-        !( left == right );
+        !(left == right);
 
     public override string ToString() => $"{GetType().Name} [Id: {Id}]";
 }

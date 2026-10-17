@@ -72,14 +72,11 @@ public sealed class TimetableController(IMediator mediator) : ApiController(medi
         [FromQuery] TimeOnly? end,
         [FromQuery] DateOnly? date,
         CancellationToken ct
-    ) =>
-        await HandleAsync(
-            new LiveCourses.Query(termId, dayOfWeek, time, start, end, date),
-            ct
-        );
+    ) => await HandleAsync(new LiveCourses.Query(termId, dayOfWeek, time, start, end, date), ct);
 
     [HasPermission(Permissions.Timetable.View)]
-    [HttpGet("free-venues")]    public async Task<ActionResult<List<FreeVenues.Row>>> FreeVenues(
+    [HttpGet("free-venues")]
+    public async Task<ActionResult<List<FreeVenues.Row>>> FreeVenues(
         [FromQuery] List<DayOfWeek>? days,
         [FromQuery] TimeOnly? start,
         [FromQuery] TimeOnly? end,

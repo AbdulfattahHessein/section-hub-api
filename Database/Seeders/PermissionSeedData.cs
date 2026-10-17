@@ -87,7 +87,7 @@ internal static class PermissionSeedData
 
         await context.SaveChangesAsync(cancellationToken);
 
-        // تنظيف أي صلاحيات قديمة خارج الكتالوج الحالي.
+        // Remove stale permissions no longer part of the current catalog.
         var catalog = CatalogNames().ToHashSet();
         var stale = await context
             .Permissions.Where(x => !catalog.Contains(x.Name))

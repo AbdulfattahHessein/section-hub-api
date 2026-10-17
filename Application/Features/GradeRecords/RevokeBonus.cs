@@ -13,14 +13,10 @@ namespace Application.Features.GradeRecords;
 public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<RevokeBonus.Command>
 {
-    public sealed record Command(Guid Id)
-        : IResultRequest,
-            IGuardArchivedYear
+    public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromBonusRecordAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromBonusRecordAsync(db, Id, ct);
     }
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
@@ -32,16 +28,14 @@ public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
         if (bonus is null)
             return StudentBonusRecord.Errors.NotFound(command.Id);
 
-        // المانح أو الأعلى صلاحية فقط.
+        // Only the granter or a higher privilege may revoke.
         if (bonus.AwardedBy_TA_Id != userContext.UserId)
         {
             var offering = await context.CourseOfferings.SingleAsync(
                 x => x.Id == bonus.CourseOfferingId,
                 ct
             );
-            var canRevoke =
-                userContext.IsAdmin
-                || offering.LeadInstructorId == userContext.UserId;
+            var canRevoke = userContext.IsAdmin || offering.LeadInstructorId == userContext.UserId;
             if (!canRevoke)
                 return User.Errors.Forbidden();
         }
@@ -52,4 +46,3 @@ public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
         return Result.Success();
     }
 }
-

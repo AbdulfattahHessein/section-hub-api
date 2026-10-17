@@ -7,8 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.AcademicYears;
 
-public sealed class SetActive(IAppDbContext context)
-    : IResultRequestHandler<SetActive.Command>
+public sealed class SetActive(IAppDbContext context) : IResultRequestHandler<SetActive.Command>
 {
     public sealed record Command(Guid Id) : IResultRequest;
 

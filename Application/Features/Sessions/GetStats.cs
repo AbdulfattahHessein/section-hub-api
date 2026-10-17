@@ -29,7 +29,7 @@ public sealed class GetStats(IAppDbContext context, IUserContext userContext)
         if (query.SectionId.HasValue)
             sessions = sessions.Where(x => x.SectionId == query.SectionId.Value);
 
-        // نفس سكوب العلاقة بتاع GetAll: سكاشن أنا فيها — بدون أسماء أدوار.
+        // Same relation scope as GetAll: sections I belong to — no role names.
         var scope = context.RelatedSectionIds(userContext);
         if (scope is not null)
             sessions = sessions.Where(x => scope.Contains(x.SectionId));

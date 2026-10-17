@@ -29,10 +29,8 @@ public sealed class GradebookController(IMediator mediator) : ApiController(medi
 
     [HasPermission(Permissions.GradeRecords.Update)]
     [HttpPut("records")]
-    public async Task<ActionResult> UpsertRecord(
-        Upsert.Command command,
-        CancellationToken ct
-    ) => await HandleNoContentAsync(command, ct);
+    public async Task<ActionResult> UpsertRecord(Upsert.Command command, CancellationToken ct) =>
+        await HandleNoContentAsync(command, ct);
 
     [HasPermission(Permissions.Bonus.Create)]
     [HttpPost("bonus")]

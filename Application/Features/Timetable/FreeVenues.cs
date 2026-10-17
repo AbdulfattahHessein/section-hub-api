@@ -51,9 +51,7 @@ public sealed class FreeVenues(IAppDbContext context)
                 .GreaterThan(x => x.Start)
                 .When(x => x.Start.HasValue && x.End.HasValue)
                 .WithMessage("وقت النهاية يجب أن يكون بعد وقت البداية.");
-            RuleFor(x => x.MinCapacity)
-                .GreaterThanOrEqualTo(0)
-                .When(x => x.MinCapacity.HasValue);
+            RuleFor(x => x.MinCapacity).GreaterThanOrEqualTo(0).When(x => x.MinCapacity.HasValue);
         }
     }
 
@@ -79,8 +77,7 @@ public sealed class FreeVenues(IAppDbContext context)
         if (query.MinCapacity.HasValue)
             free = free.Where(v => v.Capacity >= query.MinCapacity.Value);
 
-        return await free
-            .OrderBy(v => v.Name)
+        return await free.OrderBy(v => v.Name)
             .Select(v => new Row
             {
                 Id = v.Id,

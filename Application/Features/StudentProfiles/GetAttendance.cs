@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.StudentProfiles;
 
 /// <summary>
-/// سجل حضور الطالب في سكاشنه المرئية (الأحدث أولا).
+/// Student's attendance log across visible sections (newest first).
 /// </summary>
 public sealed class GetAttendance(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetAttendance.Query, GetAttendance.Response>
@@ -31,7 +31,13 @@ public sealed class GetAttendance(IAppDbContext context, IUserContext userContex
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
-        var scope = await StudentProfileScope.ResolveAsync(context, userContext, query.StudentId, query.TermId, ct);
+        var scope = await StudentProfileScope.ResolveAsync(
+            context,
+            userContext,
+            query.StudentId,
+            query.TermId,
+            ct
+        );
         if (scope.IsFailed)
             return scope.Error;
         var (_, visible) = scope.Value;

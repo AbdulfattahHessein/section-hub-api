@@ -7,17 +7,12 @@ using FluentValidation;
 
 namespace Application.Features.CurriculumWeeks;
 
-public sealed class Unpublish(IAppDbContext context)
-    : IResultRequestHandler<Unpublish.Command>
+public sealed class Unpublish(IAppDbContext context) : IResultRequestHandler<Unpublish.Command>
 {
-    public sealed record Command(Guid Id)
-        : IResultRequest,
-            IGuardArchivedYear
+    public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromCurriculumWeekAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromCurriculumWeekAsync(db, Id, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>

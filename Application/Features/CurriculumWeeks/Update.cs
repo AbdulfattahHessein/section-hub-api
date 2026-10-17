@@ -9,17 +9,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.CurriculumWeeks;
 
-public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(Guid Id, int WeekNumber, string Title, string? Objectives)
         : IResultRequest,
             IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromCurriculumWeekAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromCurriculumWeekAsync(db, Id, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>
@@ -40,7 +37,9 @@ public sealed class Update(IAppDbContext context)
         if (
             command.WeekNumber != week.WeekNumber
             && await context.CurriculumWeeks.AnyAsync(
-                x => x.CourseOfferingId == week.CourseOfferingId && x.WeekNumber == command.WeekNumber,
+                x =>
+                    x.CourseOfferingId == week.CourseOfferingId
+                    && x.WeekNumber == command.WeekNumber,
                 ct
             )
         )

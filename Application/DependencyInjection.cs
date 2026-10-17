@@ -1,3 +1,4 @@
+using System.Globalization;
 using Application.Common.CQRS.Behaviors;
 using Application.Database;
 using Application.Features.Notifications;
@@ -5,7 +6,6 @@ using Application.Features.Notifications.Outbox;
 using Application.Services.Notifications;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
-using System.Globalization;
 
 namespace Application;
 

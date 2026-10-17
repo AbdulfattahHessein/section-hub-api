@@ -74,8 +74,8 @@ public sealed class VenueSchedule(IAppDbContext context)
         HashSet<Guid> overridden = [];
         if (query.Date.HasValue)
         {
-            var sectionsAtVenue = context.SectionScheduleSlots
-                .Where(s => s.VenueId == query.VenueId)
+            var sectionsAtVenue = context
+                .SectionScheduleSlots.Where(s => s.VenueId == query.VenueId)
                 .Select(s => s.SectionId)
                 .Distinct();
 
@@ -103,22 +103,23 @@ public sealed class VenueSchedule(IAppDbContext context)
             .ApplyTimeFilter(query.Time, query.Start, query.End)
             .SelectMany(
                 s => s.Section.Staff,
-                (s, staff) => new Row
-                {
-                    SectionId = s.SectionId,
-                    SectionNumber = s.Section.SectionNumber,
-                    CourseCode = s.Section.CourseOffering.Course.Code,
-                    CourseTitle = s.Section.CourseOffering.Course.Title,
-                    TaId = staff.TA_UserId,
-                    TaName = staff.TA.Name,
-                    IsPrimary = staff.IsPrimary,
-                    VenueId = s.VenueId,
-                    VenueName = s.Venue.Name,
-                    DayOfWeek = s.DayOfWeek,
-                    StartTime = s.StartTime,
-                    EndTime = s.EndTime,
-                    IsActual = false,
-                }
+                (s, staff) =>
+                    new Row
+                    {
+                        SectionId = s.SectionId,
+                        SectionNumber = s.Section.SectionNumber,
+                        CourseCode = s.Section.CourseOffering.Course.Code,
+                        CourseTitle = s.Section.CourseOffering.Course.Title,
+                        TaId = staff.TA_UserId,
+                        TaName = staff.TA.Name,
+                        IsPrimary = staff.IsPrimary,
+                        VenueId = s.VenueId,
+                        VenueName = s.Venue.Name,
+                        DayOfWeek = s.DayOfWeek,
+                        StartTime = s.StartTime,
+                        EndTime = s.EndTime,
+                        IsActual = false,
+                    }
             )
             .ToListAsync(ct);
 
@@ -161,8 +162,7 @@ public sealed class VenueSchedule(IAppDbContext context)
             );
         }
 
-        return rows
-            .OrderBy(r => r.DayOfWeek)
+        return rows.OrderBy(r => r.DayOfWeek)
             .ThenBy(r => r.StartTime)
             .ThenBy(r => r.TaName)
             .ToList();

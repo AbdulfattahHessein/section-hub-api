@@ -78,7 +78,7 @@ public static class AgendaBuilder
 
         var sectionIds = rows.Select(r => r.SectionId).Distinct().ToList();
 
-        // جلسات سكاشن الscope بدون الملغاة — بالمطابقة بالتاريخ أو بنفس الأسبوع.
+        // Section-scope sessions excluding cancelled — matched by exact date, then same week.
         var sessions = await context
             .ActualSectionSessions.Where(s =>
                 sectionIds.Contains(s.SectionId) && s.Status != SessionStatus.Cancelled
@@ -100,22 +100,18 @@ public static class AgendaBuilder
             .GroupBy(s => s.SectionId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        // سجل حضور قائليه الخاص على الجلسات المطابقة — للطالب فقط.
+        // The caller's own attendance record on matched sessions — students only.
         Dictionary<Guid, AttendanceStatus> recordBySession = new();
         if (meStudentId is not null && sessions.Count > 0)
         {
             var sessionIds = sessions.Select(s => s.Id).ToList();
             var myRecords = await context
                 .AttendanceRecords.Where(r =>
-                    r.StudentId == meStudentId
-                    && sessionIds.Contains(r.ActualSectionSessionId)
+                    r.StudentId == meStudentId && sessionIds.Contains(r.ActualSectionSessionId)
                 )
                 .Select(r => new { r.ActualSectionSessionId, r.Status })
                 .ToListAsync(ct);
-            recordBySession = myRecords.ToDictionary(
-                r => r.ActualSectionSessionId,
-                r => r.Status
-            );
+            recordBySession = myRecords.ToDictionary(r => r.ActualSectionSessionId, r => r.Status);
         }
 
         var result = new List<Row>(rows.Count);
@@ -126,8 +122,8 @@ public static class AgendaBuilder
             var week = ResolveWeek(date, r.TermStart);
             var mySessions = sessionsBySection.GetValueOrDefault(r.SectionId) ?? [];
 
-            // 1) جلسة بتاريخ اليوم ده بالظبط.
-            // 2) غير كده: جلسة نفس الأسبوع (مثلاً اتعملت من يوم تاني).
+            // 1) A session on exactly this date.
+            // 2) Otherwise: the same week's session (e.g. created on another day).
             var session =
                 mySessions.FirstOrDefault(s => s.Date == date)
                 ?? mySessions
@@ -137,7 +133,7 @@ public static class AgendaBuilder
 
             if (session is not null)
             {
-                // سكشن قد يكون له ميعادان في نفس اليوم، والجلسة الواحدة أسبوعياً.
+                // A section may have two slots on one day; there is one session per week.
                 claimed.Add(session.Id);
             }
 
@@ -164,7 +160,7 @@ public static class AgendaBuilder
         return result;
     }
 
-    /// <summary>رقم الأسبوع الأكاديمي = الأسابيع المنقضية من بداية الترم (أقل حداً 1).</summary>
+    /// <summary>Academic week number = weeks elapsed since term start (minimum 1).</summary>
     private static int ResolveWeek(DateOnly date, DateTimeOffset termStart)
     {
         var days = (date.ToDateTime(TimeOnly.MinValue) - termStart.Date).TotalDays;

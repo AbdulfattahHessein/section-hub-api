@@ -7,8 +7,7 @@ using FluentValidation;
 
 namespace Application.Features.CurriculumResources;
 
-public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
         Guid Id,
@@ -18,10 +17,8 @@ public sealed class Update(IAppDbContext context)
         bool IsPublic
     ) : IResultRequest, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromCurriculumResourceAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromCurriculumResourceAsync(db, Id, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>

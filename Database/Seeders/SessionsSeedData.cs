@@ -16,12 +16,13 @@ internal static class SessionsSeedData
         CancellationToken cancellationToken = default
     )
     {
-        var offering = await context.CourseOfferings
-            .Include(x => x.Course)
+        var offering = await context
+            .CourseOfferings.Include(x => x.Course)
             .Include(x => x.Term)
-            .ThenInclude(x => x.AcademicYear)
+                .ThenInclude(x => x.AcademicYear)
             .SingleOrDefaultAsync(
-                x => x.Course.Code == AcademicSeedData.CourseCode1
+                x =>
+                    x.Course.Code == AcademicSeedData.CourseCode1
                     && x.Term.TermType == Domain.Modules.Academic.TermType.Fall
                     && x.Term.AcademicYear.Name == AcademicSeedData.YearName,
                 cancellationToken
@@ -29,8 +30,8 @@ internal static class SessionsSeedData
         if (offering is null)
             return;
 
-        var sections = await context.Sections
-            .Include(x => x.Staff)
+        var sections = await context
+            .Sections.Include(x => x.Staff)
             .Include(x => x.ScheduleSlots)
             .Where(x => x.CourseOfferingId == offering.Id)
             .ToListAsync(cancellationToken);
@@ -43,7 +44,8 @@ internal static class SessionsSeedData
                 continue;
 
             var sessionExists = await context.ActualSectionSessions.AnyAsync(
-                x => x.SectionId == section.Id
+                x =>
+                    x.SectionId == section.Id
                     && x.WeekNumber == 1
                     && x.Status != SessionStatus.Cancelled,
                 cancellationToken
@@ -52,8 +54,10 @@ internal static class SessionsSeedData
             ActualSectionSession? session;
             if (sessionExists)
             {
-                session = await context.ActualSectionSessions
-                    .Where(x => x.SectionId == section.Id && x.WeekNumber == 1)
+                session = await context
+                    .ActualSectionSessions.Where(x =>
+                        x.SectionId == section.Id && x.WeekNumber == 1
+                    )
                     .OrderBy(x => x.Date)
                     .FirstAsync(cancellationToken);
             }
@@ -76,13 +80,13 @@ internal static class SessionsSeedData
                 await context.SaveChangesAsync(cancellationToken);
             }
 
-            var studentIds = await context.SectionEnrollments
-                .Where(x => x.SectionId == section.Id)
+            var studentIds = await context
+                .SectionEnrollments.Where(x => x.SectionId == section.Id)
                 .Select(x => x.StudentId)
                 .ToListAsync(cancellationToken);
 
-            var existingIds = await context.AttendanceRecords
-                .Where(x => x.ActualSectionSessionId == session.Id)
+            var existingIds = await context
+                .AttendanceRecords.Where(x => x.ActualSectionSessionId == session.Id)
                 .Select(x => x.StudentId)
                 .ToListAsync(cancellationToken);
 

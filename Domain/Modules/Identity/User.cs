@@ -1,4 +1,3 @@
-
 using Domain.Common;
 
 namespace Domain.Modules.Identity;
@@ -41,10 +40,7 @@ public partial class User
             new UnauthorizedError($"{nameof(User)}.Inactive", "الحساب غير نشط.");
 
         public static Error InvalidCredentials() =>
-            new UnauthorizedError(
-                $"{nameof(User)}.InvalidCredentials",
-                "بيانات الدخول غير صحيحة."
-            );
+            new UnauthorizedError($"{nameof(User)}.InvalidCredentials", "بيانات الدخول غير صحيحة.");
 
         public static Error Forbidden() =>
             new UnauthorizedError($"{nameof(User)}.Forbidden", "غير مصرح لك بتنفيذ هذا الإجراء.");

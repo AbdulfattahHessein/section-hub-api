@@ -22,10 +22,8 @@ public sealed class Makeup(IAppDbContext context)
         string ChangeReason
     ) : IResultRequest<BaseResponse>, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>
@@ -58,7 +56,7 @@ public sealed class Makeup(IAppDbContext context)
         if (!await context.Venues.AnyAsync(x => x.Id == command.VenueId, ct))
             return Venue.Errors.NotFound(command.VenueId);
 
-        // Conflict Check: القاعة محجوزة لجلسة أخرى في نفس اليوم والوقت.
+        // Conflict check: the venue is booked by another session on the same day and time.
         if (
             await context.ActualSectionSessions.AnyAsync(
                 x =>

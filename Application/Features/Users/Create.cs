@@ -27,9 +27,7 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
             RuleFor(x => x.Name).NotEmpty().MaximumLength(256);
             RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(320);
             RuleFor(x => x.Password).NotEmpty().MinimumLength(8).MaximumLength(128);
-            RuleFor(x => x.RoleName)
-                .NotEmpty()
-                .WithMessage("الدور غير صالح.");
+            RuleFor(x => x.RoleName).NotEmpty().WithMessage("الدور غير صالح.");
             RuleFor(x => x.UniversityCode).MaximumLength(50);
         }
     }
@@ -48,7 +46,10 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
         string? code = command.UniversityCode?.Trim();
         if (string.IsNullOrWhiteSpace(code) && command.UserType == UserType.Student)
         {
-            return new ValidationError("User.UniversityCodeRequired", "الكود الجامعي إجباري للطالب.");
+            return new ValidationError(
+                "User.UniversityCodeRequired",
+                "الكود الجامعي إجباري للطالب."
+            );
         }
         if (!string.IsNullOrWhiteSpace(code))
         {

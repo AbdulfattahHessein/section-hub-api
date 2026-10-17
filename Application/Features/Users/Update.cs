@@ -8,11 +8,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Users;
 
-public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
 {
-    public sealed record Command(Guid Id, string Name, string? UniversityCode, UserType? UserType = null)
-        : IResultRequest;
+    public sealed record Command(
+        Guid Id,
+        string Name,
+        string? UniversityCode,
+        UserType? UserType = null
+    ) : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -33,7 +36,10 @@ public sealed class Update(IAppDbContext context)
         string? code = command.UniversityCode?.Trim();
         if (string.IsNullOrWhiteSpace(code) && newType == UserType.Student)
         {
-            return new ValidationError("User.UniversityCodeRequired", "الكود الجامعي إجباري للطالب.");
+            return new ValidationError(
+                "User.UniversityCodeRequired",
+                "الكود الجامعي إجباري للطالب."
+            );
         }
         if (!string.IsNullOrWhiteSpace(code) && code != user.UniversityCode)
         {

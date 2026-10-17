@@ -5,8 +5,7 @@ using Domain.Common;
 
 namespace Application.Features.Users;
 
-public sealed class Deactivate(IAppDbContext context)
-    : IResultRequestHandler<Deactivate.Command>
+public sealed class Deactivate(IAppDbContext context) : IResultRequestHandler<Deactivate.Command>
 {
     public sealed record Command(Guid Id) : IResultRequest;
 

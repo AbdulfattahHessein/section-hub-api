@@ -10,8 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.ScheduleSlots;
 
-public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
         Guid Id,
@@ -21,10 +20,8 @@ public sealed class Update(IAppDbContext context)
         TimeOnly EndTime
     ) : IResultRequest, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromScheduleSlotAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromScheduleSlotAsync(db, Id, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>

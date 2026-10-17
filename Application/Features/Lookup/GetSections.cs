@@ -35,7 +35,7 @@ file static class Filter
         if (query.CourseOfferingId.HasValue)
             q = q.Where(x => x.CourseOfferingId == query.CourseOfferingId.Value);
 
-        // سكوب بالعلاقة: سكاشن أنا فيها — بدون أسماء أدوار.
+        // Relation-based scope: sections I belong to — no role names.
         var scope = context.RelatedSectionIds(userContext);
         if (scope is not null)
             q = q.Where(x => scope.Contains(x.Id));
@@ -43,5 +43,3 @@ file static class Filter
         return q;
     }
 }
-
-

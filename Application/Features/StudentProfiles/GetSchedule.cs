@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.StudentProfiles;
 
 /// <summary>
-/// الجدول الأسبوعي الرسمي للطالب (slots الثابتة) في سكاشنه المرئية، بالمعيد الأساسي.
+/// Student's official weekly timetable (fixed slots) across visible sections, with the primary TA.
 /// </summary>
 public sealed class GetSchedule(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetSchedule.Query, GetSchedule.Response>
@@ -33,7 +33,13 @@ public sealed class GetSchedule(IAppDbContext context, IUserContext userContext)
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
-        var scope = await StudentProfileScope.ResolveAsync(context, userContext, query.StudentId, query.TermId, ct);
+        var scope = await StudentProfileScope.ResolveAsync(
+            context,
+            userContext,
+            query.StudentId,
+            query.TermId,
+            ct
+        );
         if (scope.IsFailed)
             return scope.Error;
         var (_, visible) = scope.Value;

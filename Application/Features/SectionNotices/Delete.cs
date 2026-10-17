@@ -12,22 +12,15 @@ namespace Application.Features.SectionNotices;
 public sealed class Delete(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Delete.Command>
 {
-    public sealed record Command(Guid Id)
-        : IResultRequest,
-            IGuardArchivedYear
+    public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromNoticeAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromNoticeAsync(db, Id, ct);
     }
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
-        var notice = await context.SectionNotices.SingleOrDefaultAsync(
-            x => x.Id == command.Id,
-            ct
-        );
+        var notice = await context.SectionNotices.SingleOrDefaultAsync(x => x.Id == command.Id, ct);
 
         if (notice is null)
             return SectionNotice.Errors.NotFound(command.Id);
@@ -41,4 +34,3 @@ public sealed class Delete(IAppDbContext context, IUserContext userContext)
         return Result.Success();
     }
 }
-

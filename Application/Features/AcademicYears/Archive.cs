@@ -6,8 +6,7 @@ using FluentValidation;
 
 namespace Application.Features.AcademicYears;
 
-public sealed class Archive(IAppDbContext context)
-    : IResultRequestHandler<Archive.Command>
+public sealed class Archive(IAppDbContext context) : IResultRequestHandler<Archive.Command>
 {
     public sealed record Command(Guid Id) : IResultRequest;
 

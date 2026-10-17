@@ -1,10 +1,10 @@
+using System.Reflection;
 using Application.Common.Academic;
 using Application.Database;
 using Domain.Common;
 using Domain.Modules.Academic;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System.Reflection;
 
 namespace Application.Common.CQRS.Behaviors;
 

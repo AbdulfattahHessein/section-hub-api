@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Features.StudentProfiles;
 
 /// <summary>
-/// ملخص درجات الطالب لكل طرح مقرر في سكاشنه المرئية (مجموع البنود + البونص + الأعظمي).
+/// Student's grade summary per offering across visible sections (item total + bonus + maximum).
 /// </summary>
 public sealed class GetGrades(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetGrades.Query, GetGrades.Response>
@@ -31,7 +31,13 @@ public sealed class GetGrades(IAppDbContext context, IUserContext userContext)
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
-        var scope = await StudentProfileScope.ResolveAsync(context, userContext, query.StudentId, query.TermId, ct);
+        var scope = await StudentProfileScope.ResolveAsync(
+            context,
+            userContext,
+            query.StudentId,
+            query.TermId,
+            ct
+        );
         if (scope.IsFailed)
             return scope.Error;
         var (_, visible) = scope.Value;
@@ -53,7 +59,8 @@ public sealed class GetGrades(IAppDbContext context, IUserContext userContext)
             .StudentGradeRecords.Where(r =>
                 r.StudentId == query.StudentId
                 && context.AssessmentItems.Any(i =>
-                    i.Id == r.AssessmentItemId && offeringIds.Contains(i.CourseOfferingId))
+                    i.Id == r.AssessmentItemId && offeringIds.Contains(i.CourseOfferingId)
+                )
             )
             .Join(
                 context.AssessmentItems,

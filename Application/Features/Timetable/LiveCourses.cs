@@ -89,24 +89,25 @@ public sealed class LiveCourses(IAppDbContext context)
             .ApplyTimeFilter(query.Time, query.Start, query.End)
             .SelectMany(
                 s => s.Section.Staff,
-                (s, staff) => new Row
-                {
-                    CourseId = s.Section.CourseOffering.CourseId,
-                    CourseCode = s.Section.CourseOffering.Course.Code,
-                    CourseTitle = s.Section.CourseOffering.Course.Title,
-                    CourseOfferingId = s.Section.CourseOfferingId,
-                    SectionId = s.SectionId,
-                    SectionNumber = s.Section.SectionNumber,
-                    VenueId = s.VenueId,
-                    VenueName = s.Venue.Name,
-                    TaId = staff.TA_UserId,
-                    TaName = staff.TA.Name,
-                    IsPrimary = staff.IsPrimary,
-                    DayOfWeek = s.DayOfWeek,
-                    StartTime = s.StartTime,
-                    EndTime = s.EndTime,
-                    IsActual = false,
-                }
+                (s, staff) =>
+                    new Row
+                    {
+                        CourseId = s.Section.CourseOffering.CourseId,
+                        CourseCode = s.Section.CourseOffering.Course.Code,
+                        CourseTitle = s.Section.CourseOffering.Course.Title,
+                        CourseOfferingId = s.Section.CourseOfferingId,
+                        SectionId = s.SectionId,
+                        SectionNumber = s.Section.SectionNumber,
+                        VenueId = s.VenueId,
+                        VenueName = s.Venue.Name,
+                        TaId = staff.TA_UserId,
+                        TaName = staff.TA.Name,
+                        IsPrimary = staff.IsPrimary,
+                        DayOfWeek = s.DayOfWeek,
+                        StartTime = s.StartTime,
+                        EndTime = s.EndTime,
+                        IsActual = false,
+                    }
             )
             .ToListAsync(ct);
 
@@ -149,8 +150,7 @@ public sealed class LiveCourses(IAppDbContext context)
             );
         }
 
-        return rows
-            .OrderBy(r => r.CourseCode)
+        return rows.OrderBy(r => r.CourseCode)
             .ThenBy(r => r.DayOfWeek)
             .ThenBy(r => r.StartTime)
             .ToList();

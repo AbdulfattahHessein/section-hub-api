@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
@@ -6,7 +7,6 @@ using Domain.Common;
 using Domain.Modules.Curriculum;
 using Domain.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace Application.Features.CurriculumWeeks;
 
@@ -46,8 +46,8 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             Title = w.Title,
             Objectives = w.Objectives,
             IsPublished = w.IsPublished,
-            Resources = w.Resources
-                .Where(r => canViewPrivate || r.IsPublic)
+            Resources = w
+                .Resources.Where(r => canViewPrivate || r.IsPublic)
                 .Select(r => new ResourceDto(r.Id, r.Title, r.ResourceType, r.Url, r.IsPublic))
                 .ToList(),
         };

@@ -1,7 +1,7 @@
+using System.Text.Json;
 using Application.Database;
 using Domain.Modules.Notifications;
 using MediatR;
-using System.Text.Json;
 
 namespace Application.Features.Notifications.Outbox;
 

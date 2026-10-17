@@ -10,7 +10,7 @@ namespace Application.Features.Sections;
 public sealed class GetStats(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetStats.Query, GetStats.Response>
 {
-    /// <summary>نفس فلاتر GetAll — بدون صفحات، عشان العدّادات تعكس الفلاتر الظاهرة.</summary>
+    /// <summary>Same filters as GetAll — unpaged, so counters mirror the visible filters.</summary>
     public sealed record Query(
         Guid? CourseOfferingId,
         Guid? TermId,

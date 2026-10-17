@@ -13,8 +13,7 @@ namespace Application.Features.GradeRecords;
 public sealed class GetTranscript(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetTranscript.Query, GetTranscript.Response>
 {
-    public sealed record Query(Guid CourseOfferingId, Guid StudentId)
-        : IResultRequest<Response>;
+    public sealed record Query(Guid CourseOfferingId, Guid StudentId) : IResultRequest<Response>;
 
     public sealed record GradeDto(
         Guid AssessmentItemId,
@@ -47,7 +46,7 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
         if (offering is null)
             return CourseOffering.Errors.NotFound(query.CourseOfferingId);
 
-        // كشفي مسموح دائما. غير ذلك: تدريس/قيادة في سكشن الطالب بنفس الطرح — بدون أسماء أدوار.
+        // Own transcript: always allowed. Otherwise teaching/lead in the student's section of the same offering — no role names.
         if (query.StudentId != userContext.UserId)
         {
             var teaching = context.TeachingSectionIds(userContext);
@@ -72,7 +71,8 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
 
         var scores = await context
             .StudentGradeRecords.Where(x =>
-                x.StudentId == query.StudentId && items.Select(i => i.Id).Contains(x.AssessmentItemId)
+                x.StudentId == query.StudentId
+                && items.Select(i => i.Id).Contains(x.AssessmentItemId)
             )
             .ToDictionaryAsync(x => x.AssessmentItemId, ct);
 
@@ -110,5 +110,3 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
         );
     }
 }
-
-

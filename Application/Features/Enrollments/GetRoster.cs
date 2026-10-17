@@ -1,9 +1,9 @@
+using System.Linq.Expressions;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace Application.Features.Enrollments;
 

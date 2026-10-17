@@ -7,17 +7,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Sections;
 
-public sealed class RemoveTA(IAppDbContext context)
-    : IResultRequestHandler<RemoveTA.Command>
+public sealed class RemoveTA(IAppDbContext context) : IResultRequestHandler<RemoveTA.Command>
 {
     public sealed record Command(Guid SectionId, Guid TA_UserId)
         : IResultRequest,
             IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
@@ -31,9 +28,15 @@ public sealed class RemoveTA(IAppDbContext context)
             return new NotFoundError("SectionStaff.NotFound", "هذا المعيد غير مسند لهذا السكشن.");
 
         if (staff.Count == 1)
-            return new ValidationError("SectionStaff.LastStaff", "لا يمكن إزالة آخر معيد من السكشن.");
+            return new ValidationError(
+                "SectionStaff.LastStaff",
+                "لا يمكن إزالة آخر معيد من السكشن."
+            );
 
-        if (assignment.IsPrimary && staff.All(x => x.TA_UserId == assignment.TA_UserId || !x.IsPrimary))
+        if (
+            assignment.IsPrimary
+            && staff.All(x => x.TA_UserId == assignment.TA_UserId || !x.IsPrimary)
+        )
             return SectionStaff.Errors.PrimaryRequired();
 
         context.SectionStaff.Remove(assignment);

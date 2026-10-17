@@ -28,7 +28,7 @@ public sealed class GetMe(IAppDbContext context, IUserContext userContext)
     {
         var user = await context
             .Users.Include(x => x.UserRoles)
-            .ThenInclude(x => x.Role)
+                .ThenInclude(x => x.Role)
             .SingleOrDefaultAsync(x => x.Id == userContext.UserId, ct);
 
         if (user is null)

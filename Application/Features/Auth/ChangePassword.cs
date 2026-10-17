@@ -8,8 +8,11 @@ using FluentValidation;
 
 namespace Application.Features.Auth;
 
-public sealed class ChangePassword(IAppDbContext context, IUserContext userContext, IPasswordService passwords)
-    : IResultRequestHandler<ChangePassword.Command>
+public sealed class ChangePassword(
+    IAppDbContext context,
+    IUserContext userContext,
+    IPasswordService passwords
+) : IResultRequestHandler<ChangePassword.Command>
 {
     public sealed record Command(string CurrentPassword, string NewPassword) : IResultRequest;
 

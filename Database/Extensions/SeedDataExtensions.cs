@@ -52,4 +52,5 @@ public static class SeedDataExtensions
         await CurriculumSeedData.SeedAsync(context);
         await GradingSeedData.SeedAsync(context);
         await SessionsSeedData.SeedAsync(context);
-    }}
+    }
+}

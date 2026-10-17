@@ -37,6 +37,13 @@ public sealed class GetStats(IAppDbContext context)
         var update = actionCountsDic.GetValueOrDefault("update");
         var delete = actionCountsDic.GetValueOrDefault("delete");
 
-        return new Response(total, view, create, update, delete, total - view - create - update - delete);
+        return new Response(
+            total,
+            view,
+            create,
+            update,
+            delete,
+            total - view - create - update - delete
+        );
     }
 }

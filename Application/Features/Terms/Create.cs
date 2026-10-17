@@ -18,10 +18,8 @@ public sealed class Create(IAppDbContext context)
         DateTimeOffset EndDate
     ) : IResultRequest<BaseResponse>, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromYearAsync(db, AcademicYearId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromYearAsync(db, AcademicYearId, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>
@@ -38,8 +36,10 @@ public sealed class Create(IAppDbContext context)
 
     public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
     {
-        var year = await context
-            .AcademicYears.SingleOrDefaultAsync(x => x.Id == command.AcademicYearId, ct);
+        var year = await context.AcademicYears.SingleOrDefaultAsync(
+            x => x.Id == command.AcademicYearId,
+            ct
+        );
 
         if (year is null)
             return AcademicYear.Errors.NotFound(command.AcademicYearId);

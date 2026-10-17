@@ -11,7 +11,13 @@ public sealed class GetTerms(IAppDbContext context)
 {
     public sealed record Query(Guid? AcademicYearId) : IResultRequest<List<Option>>;
 
-    public sealed record Option(Guid Id, Guid AcademicYearId, string AcademicYearName, TermType TermType, bool IsCurrent);
+    public sealed record Option(
+        Guid Id,
+        Guid AcademicYearId,
+        string AcademicYearName,
+        TermType TermType,
+        bool IsCurrent
+    );
 
     public async Task<Result<List<Option>>> Handle(Query query, CancellationToken ct = default) =>
         await context
@@ -19,6 +25,12 @@ public sealed class GetTerms(IAppDbContext context)
                 !query.AcademicYearId.HasValue || x.AcademicYearId == query.AcademicYearId.Value
             )
             .OrderBy(x => x.StartDate)
-            .Select(x => new Option(x.Id, x.AcademicYearId, x.AcademicYear.Name, x.TermType, x.IsCurrent))
+            .Select(x => new Option(
+                x.Id,
+                x.AcademicYearId,
+                x.AcademicYear.Name,
+                x.TermType,
+                x.IsCurrent
+            ))
             .ToListAsync(ct);
 }

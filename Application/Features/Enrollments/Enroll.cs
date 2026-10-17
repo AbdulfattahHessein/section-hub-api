@@ -16,10 +16,8 @@ public sealed class Enroll(IAppDbContext context)
         : IResultRequest<Response>,
             IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
     public sealed record Response(int EnrolledCount, int SkippedCount);
@@ -45,7 +43,7 @@ public sealed class Enroll(IAppDbContext context)
         var distinctIds = command.StudentIds.Distinct().ToList();
         var students = await context
             .Users.Include(x => x.UserRoles)
-            .ThenInclude(x => x.Role)
+                .ThenInclude(x => x.Role)
             .Where(x => distinctIds.Contains(x.Id))
             .ToListAsync(ct);
 
@@ -62,7 +60,7 @@ public sealed class Enroll(IAppDbContext context)
 
         var newIds = distinctIds.Except(alreadyInSection).ToList();
 
-        // طالب واحد في سكشن واحد لكل طرح.
+        // One student, one section, per offering.
         var offeringSectionIds = await context
             .Sections.Where(x => x.CourseOfferingId == section.CourseOfferingId)
             .Select(x => x.Id)

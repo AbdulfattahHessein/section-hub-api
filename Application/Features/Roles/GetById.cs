@@ -28,8 +28,7 @@ public sealed class GetById(IAppDbContext context)
                 x.Id,
                 x.Name,
                 x.Description,
-                x.RolePermissions
-                    .Select(rp => new PermissionDto(
+                x.RolePermissions.Select(rp => new PermissionDto(
                         rp.Permission.Id,
                         rp.Permission.Name,
                         rp.Permission.DisplayName

@@ -7,17 +7,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Enrollments;
 
-public sealed class Unenroll(IAppDbContext context)
-    : IResultRequestHandler<Unenroll.Command>
+public sealed class Unenroll(IAppDbContext context) : IResultRequestHandler<Unenroll.Command>
 {
     public sealed record Command(Guid SectionId, Guid StudentId)
         : IResultRequest,
             IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
@@ -33,7 +30,7 @@ public sealed class Unenroll(IAppDbContext context)
                 "هذا الطالب غير مسكن في هذا السكشن."
             );
 
-        // سجلات الحضور والدرجات المرتبطة بالجلسات تبقى للتوثيق ولا تحذف.
+        // Attendance and grade records tied to past sessions remain for auditing and are not deleted.
         context.SectionEnrollments.Remove(enrollment);
         await context.SaveChangesAsync(ct);
 

@@ -1,7 +1,7 @@
+using System.Linq.Expressions;
 using Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System.Linq.Expressions;
 
 namespace Database.Extensions;
 
@@ -60,7 +60,7 @@ internal static class EFCoreExtensions
             entity.Property(deletedAtPropName).IsRequired(false);
 
             // 3. Filtered Index for Deleted Records (Audit / History / Cleanup jobs)
-            // مفيد جداً للـ Background Jobs التي تحذف السجلات بعد 30 يوماً أو تسترجع المحذوفات مؤخراً
+            // Useful for background jobs that purge 30-day-old rows or restore recent soft-deletes
             entity
                 .HasIndex(deletedAtPropName)
                 .HasDatabaseName($"IX_{entityName}_{deletedAtPropName}")

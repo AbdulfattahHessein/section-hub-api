@@ -9,10 +9,8 @@ namespace Application.Features.Lookup;
 public sealed class GetPeople(IAppDbContext context)
     : IResultRequestHandler<GetPeople.Query, List<GetPeople.Option>>
 {
-    public sealed record Query(
-        UserType? UserType,
-        string? SearchTerm
-    ) : IResultRequest<List<Option>>;
+    public sealed record Query(UserType? UserType, string? SearchTerm)
+        : IResultRequest<List<Option>>;
 
     public sealed record Option(Guid Id, string Name, string Email, string? UniversityCode);
 

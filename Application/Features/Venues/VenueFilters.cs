@@ -5,8 +5,8 @@ using Domain.Modules.Venues;
 namespace Application.Features.Venues;
 
 /// <summary>
-/// فلاتر مشتركة بين سرد القاعات (GetAll) وعدّاداتها (GetStats)
-/// عشان الكروت تحسب نفس مجموعة القاعات المفلترة.
+/// Shared filters for the venue list (GetAll) and its counters (GetStats)
+/// so the stat cards aggregate exactly the same filtered venue set.
 /// </summary>
 internal interface IVenueFilter
 {

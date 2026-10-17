@@ -10,6 +10,7 @@ public sealed class GetUnreadCount(IAppDbContext context, IUserContext userConte
     : IResultRequestHandler<GetUnreadCount.Query, GetUnreadCount.Response>
 {
     public sealed record Query() : IResultRequest<Response>;
+
     public sealed record Response(int Count) : IResultRequest<int>;
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)

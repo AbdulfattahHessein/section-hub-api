@@ -1,7 +1,7 @@
+using System.Security.Claims;
 using Application.Authentication;
 using Domain.Modules.Identity;
 using Microsoft.AspNetCore.Http;
-using System.Security.Claims;
 
 namespace Infrastructure.Authentication;
 

@@ -11,11 +11,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Enrollments;
 
-public sealed class Import(
-    IAppDbContext context,
-    IPasswordService passwords,
-    IExcelService excel
-) : IResultRequestHandler<Import.Command, Import.Response>
+public sealed class Import(IAppDbContext context, IPasswordService passwords, IExcelService excel)
+    : IResultRequestHandler<Import.Command, Import.Response>
 {
     private const string StudentEmailDomain = "sectionhub.local";
     private const long MaxFileSizeInBytes = 5 * 1024 * 1024;
@@ -47,10 +44,8 @@ public sealed class Import(
         : IResultRequest<Response>,
             IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
     public sealed record RowError(int Row, string? Name, string? UniversityCode, string Reason);
@@ -238,12 +233,7 @@ public sealed class Import(
             if (!user.IsActive || user.UserType != UserType.Student)
             {
                 errors.Add(
-                    new RowError(
-                        row.Row,
-                        row.Name,
-                        row.Code,
-                        "الكود مسجل لمستخدم ليس طالبا نشطا."
-                    )
+                    new RowError(row.Row, row.Name, row.Code, "الكود مسجل لمستخدم ليس طالبا نشطا.")
                 );
                 continue;
             }
@@ -286,12 +276,7 @@ public sealed class Import(
             if (inOtherSet.Contains(id))
             {
                 errors.Add(
-                    new RowError(
-                        row,
-                        name,
-                        code,
-                        "الطالب مسكن بالفعل في سكشن آخر لنفس المادة."
-                    )
+                    new RowError(row, name, code, "الطالب مسكن بالفعل في سكشن آخر لنفس المادة.")
                 );
                 continue;
             }

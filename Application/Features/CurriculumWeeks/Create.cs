@@ -19,10 +19,8 @@ public sealed class Create(IAppDbContext context)
         string? Objectives
     ) : IResultRequest<BaseResponse>, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromOfferingAsync(db, CourseOfferingId, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromOfferingAsync(db, CourseOfferingId, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>
@@ -43,7 +41,9 @@ public sealed class Create(IAppDbContext context)
 
         if (
             await context.CurriculumWeeks.AnyAsync(
-                x => x.CourseOfferingId == command.CourseOfferingId && x.WeekNumber == command.WeekNumber,
+                x =>
+                    x.CourseOfferingId == command.CourseOfferingId
+                    && x.WeekNumber == command.WeekNumber,
                 ct
             )
         )

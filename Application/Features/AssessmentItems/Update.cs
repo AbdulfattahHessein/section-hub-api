@@ -7,17 +7,14 @@ using FluentValidation;
 
 namespace Application.Features.AssessmentItems;
 
-public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(Guid Id, string Title, Guid? CurriculumWeekId, decimal MaxScore)
         : IResultRequest,
             IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromAssessmentItemAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromAssessmentItemAsync(db, Id, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>

@@ -1,10 +1,10 @@
+using System.Linq.Expressions;
 using Application.Common.CQRS;
 using Application.Common.Pagination;
 using Application.Database;
 using Domain.Common;
 using Domain.Modules.Venues;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace Application.Features.Venues;
 
@@ -12,7 +12,8 @@ public sealed class GetAll(IAppDbContext context)
     : IResultRequestHandler<GetAll.Query, PagedList<GetAll.Response>>
 {
     public sealed record Query(string? SearchTerm, VenueType? VenueType, int? MinCapacity)
-        : PagedRequest<Response>, IVenueFilter;
+        : PagedRequest<Response>,
+            IVenueFilter;
 
     public sealed record LabDetailsDto(
         int? ComputersCount,
@@ -42,23 +43,27 @@ public sealed class GetAll(IAppDbContext context)
             Floor = v.Floor,
             Capacity = v.Capacity,
             // Empty lab-details (all defaults) carry no info: normalize to null for display.
-            LabDetails = v.LabDetails == null
+            LabDetails =
+                v.LabDetails == null
                 || (
                     v.LabDetails.ComputersCount == null
                     && !v.LabDetails.HasProjector
                     && !v.LabDetails.HasInternet
                     && v.LabDetails.Notes == null
                 )
-                ? null
-                : new LabDetailsDto(
-                    v.LabDetails.ComputersCount,
-                    v.LabDetails.HasProjector,
-                    v.LabDetails.HasInternet,
-                    v.LabDetails.Notes
-                ),
+                    ? null
+                    : new LabDetailsDto(
+                        v.LabDetails.ComputersCount,
+                        v.LabDetails.HasProjector,
+                        v.LabDetails.HasInternet,
+                        v.LabDetails.Notes
+                    ),
         };
 
-    public async Task<Result<PagedList<Response>>> Handle(Query query, CancellationToken ct = default) =>
+    public async Task<Result<PagedList<Response>>> Handle(
+        Query query,
+        CancellationToken ct = default
+    ) =>
         await context
             .Venues.ApplyFilters(query)
             .OrderBy(x => x.Name)

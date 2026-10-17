@@ -5,8 +5,7 @@ using Domain.Common;
 
 namespace Application.Features.Users;
 
-public sealed class Activate(IAppDbContext context)
-    : IResultRequestHandler<Activate.Command>
+public sealed class Activate(IAppDbContext context) : IResultRequestHandler<Activate.Command>
 {
     public sealed record Command(Guid Id) : IResultRequest;
 

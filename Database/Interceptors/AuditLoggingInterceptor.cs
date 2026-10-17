@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Application.Authentication;
 using Database.Auditing;
 using Domain.Common;
@@ -5,7 +6,6 @@ using Domain.Modules.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using System.Text.Json;
 
 namespace Database.Interceptors;
 
@@ -47,7 +47,7 @@ internal sealed class AuditLoggingInterceptor : SaveChangesInterceptor
             .Where(e =>
                 e.Entity is not AuditLog
                 && e.Entity is not OutboxMessage
-                && ( e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted )
+                && (e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             )
             .ToList();
 

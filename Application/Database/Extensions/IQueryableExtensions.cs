@@ -1,7 +1,7 @@
+using System.Linq.Expressions;
 using Domain.Common;
 using Domain.Common.Exceptions;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace Application.Database.Extensions;
 

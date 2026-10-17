@@ -10,17 +10,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Sessions;
 
-public sealed class Substitute(IAppDbContext context)
-    : IResultRequestHandler<Substitute.Command>
+public sealed class Substitute(IAppDbContext context) : IResultRequestHandler<Substitute.Command>
 {
     public sealed record Command(Guid Id, Guid SubstituteTA_Id, string ChangeReason)
         : IResultRequest,
             IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromSessionAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromSessionAsync(db, Id, ct);
     }
 
     public sealed class Validator : AbstractValidator<Command>
@@ -39,7 +36,7 @@ public sealed class Substitute(IAppDbContext context)
 
         var ta = await context
             .Users.Include(x => x.UserRoles)
-            .ThenInclude(x => x.Role)
+                .ThenInclude(x => x.Role)
             .SingleOrDefaultAsync(x => x.Id == command.SubstituteTA_Id, ct);
 
         if (ta is null || !ta.IsActive || ta.UserType != UserType.TeachingAssistant)

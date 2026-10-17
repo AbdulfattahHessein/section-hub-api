@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Venues;
 
-public sealed class Update(IAppDbContext context)
-    : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
         Guid Id,

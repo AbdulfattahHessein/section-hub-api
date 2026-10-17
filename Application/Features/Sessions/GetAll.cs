@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
@@ -5,15 +6,18 @@ using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
-using System.Linq.Expressions;
 
 namespace Application.Features.Sessions;
 
 public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
 {
-    public sealed record Query(Guid? SectionId, Guid? TermId, int? WeekNumber, SessionStatus? Status)
-        : IResultRequest<List<Response>>;
+    public sealed record Query(
+        Guid? SectionId,
+        Guid? TermId,
+        int? WeekNumber,
+        SessionStatus? Status
+    ) : IResultRequest<List<Response>>;
 
     public sealed record Response
     {
@@ -81,7 +85,7 @@ file static class Filter
         if (q.Status.HasValue)
             sessions = sessions.Where(x => x.Status == q.Status.Value);
 
-        // سكوب بالعلاقة: سكاشن أنا فيها (staff/متسكن/ليد) — بدون أسماء أدوار.
+        // Relation-based scope: sections I belong to (staff/enrolled/lead) — no role names.
         var scope = context.RelatedSectionIds(userContext);
         if (scope is not null)
             sessions = sessions.Where(x => scope.Contains(x.SectionId));
@@ -89,5 +93,3 @@ file static class Filter
         return sessions;
     }
 }
-
-

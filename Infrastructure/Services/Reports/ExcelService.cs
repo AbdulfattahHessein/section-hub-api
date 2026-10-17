@@ -23,8 +23,8 @@ public sealed class ExcelService : IExcelService
         }
 
         for (var r = 0; r < rows.Count; r++)
-            for (var c = 0; c < headers.Count; c++)
-                sheet.Cell(r + 2, c + 1).Value = rows[r][c] ?? string.Empty;
+        for (var c = 0; c < headers.Count; c++)
+            sheet.Cell(r + 2, c + 1).Value = rows[r][c] ?? string.Empty;
 
         sheet.Columns(1, headers.Count).AdjustToContents(1, Math.Max(2, rows.Count + 1), 60);
 

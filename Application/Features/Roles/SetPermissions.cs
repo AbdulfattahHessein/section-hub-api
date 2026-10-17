@@ -10,8 +10,7 @@ namespace Application.Features.Roles;
 public sealed class SetPermissions(IAppDbContext context)
     : IResultRequestHandler<SetPermissions.Command>
 {
-    public sealed record Command(Guid Id, IReadOnlyList<Guid> PermissionIds)
-        : IResultRequest;
+    public sealed record Command(Guid Id, IReadOnlyList<Guid> PermissionIds) : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
     {

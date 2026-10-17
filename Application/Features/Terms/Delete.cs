@@ -7,15 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.Terms;
 
-public sealed class Delete(IAppDbContext context)
-    : IResultRequestHandler<Delete.Command>
+public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete.Command>
 {
     public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
-        public Task<Guid?> ResolveAcademicYearIdAsync(
-            IAppDbContext db,
-            CancellationToken ct
-        ) => AcademicYearResolver.FromTermAsync(db, Id, ct);
+        public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
+            AcademicYearResolver.FromTermAsync(db, Id, ct);
     }
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
