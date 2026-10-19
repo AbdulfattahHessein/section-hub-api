@@ -7,6 +7,11 @@ namespace Application.Modules.Timetable.Timetable;
 /// Point-in-time uses a half-open interval [start, end) so back-to-back
 /// slots never double-match at the boundary.
 /// </summary>
+/// <remarks>
+/// One overload per entity, stating the same interval rule. The two types share no interface, and
+/// introducing one on the domain purely to collapse two predicates into one generic body would buy
+/// nothing at the call site — both overloads are the rule, written twice.
+/// </remarks>
 internal static class TimetableFilters
 {
     public static IQueryable<SectionScheduleSlot> ApplyTimeFilter(

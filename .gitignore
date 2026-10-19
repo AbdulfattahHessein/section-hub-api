@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local credentials kept out of the repository (see Api/Program.cs and Api/Api.csproj).
+Api/appsettings.Local.json
+

@@ -15,7 +15,12 @@ public record EmailSettingsOptions
     [Required]
     public string SmtpUser { get; init; } = string.Empty;
 
-    [Required]
+    /// <summary>
+    /// Supplied only where email is actually configured. Nothing sends email today — the channel
+    /// is declared and switched off (<c>UserNotificationSettings.SendViaEmail</c>), and the
+    /// settings screen keeps its value — so a missing password must not stop the API. A required
+    /// credential is a credential that ends up committed so that the app starts.
+    /// </summary>
     public string SmtpPass { get; init; } = string.Empty;
 
     [Required]
