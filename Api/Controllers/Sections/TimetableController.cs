@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.Timetable;
+using Application.Modules.Timetable.Timetable;
 using Domain.Modules.Venues;
 using Infrastructure.Authorization;
 using MediatR;

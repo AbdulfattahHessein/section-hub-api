@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.Enrollments;
+using Application.Modules.Sections.Enrollments;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;

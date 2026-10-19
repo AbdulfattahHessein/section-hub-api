@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.SectionNotices;
+using Application.Modules.Curriculum.SectionNotices;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;

@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.Lookup;
+using Application.Modules.Lookup.Lookup;
 using Domain.Modules.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;

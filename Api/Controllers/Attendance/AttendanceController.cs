@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.Attendance;
+using Application.Modules.Attendance.Attendance;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;

@@ -1,6 +1,6 @@
 using Api.Common.Bases;
 using Application.Authentication;
-using Application.Features.Auth;
+using Application.Modules.Identity.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

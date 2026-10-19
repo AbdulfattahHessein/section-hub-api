@@ -66,7 +66,7 @@ public static class DependencyInjection
                 if (json.Type.FullName == null)
                     return json.Type.Name;
 
-                return json.Type.FullName.Replace("Application.Features.", "");
+                return json.Type.FullName.Replace("Application.Modules.", "");
             };
         });
     }

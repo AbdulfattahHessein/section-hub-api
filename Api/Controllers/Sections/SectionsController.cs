@@ -1,6 +1,6 @@
 using Api.Common.Bases;
 using Application.Common.Pagination;
-using Application.Features.Sections;
+using Application.Modules.Sections.Sections;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;

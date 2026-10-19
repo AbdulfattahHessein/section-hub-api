@@ -1,6 +1,6 @@
 using Api.Common.Bases;
 using Application.Common.Pagination;
-using Application.Features.Users;
+using Application.Modules.Identity.Users;
 using Domain.Common;
 using Domain.Modules.Identity;
 using Infrastructure.Authorization;

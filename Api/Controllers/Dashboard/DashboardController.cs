@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.Dashboard;
+using Application.Modules.Dashboard.Dashboard;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;

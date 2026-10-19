@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.CurriculumWeeks;
+using Application.Modules.Curriculum.CurriculumWeeks;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;

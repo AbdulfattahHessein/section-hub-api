@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.Courses;
+using Application.Modules.Academic.Courses;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;

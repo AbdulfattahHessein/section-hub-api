@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.ScheduleSlots;
+using Application.Modules.Sections.ScheduleSlots;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;

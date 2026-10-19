@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.Sessions;
+using Application.Modules.Sections.Sessions;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;

@@ -1,4 +1,4 @@
-using Application.Features.Notifications.Outbox;
+using Application.Modules.Notifications.Outbox;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;

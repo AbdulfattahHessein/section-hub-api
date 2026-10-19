@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.GradeRecords;
+using Application.Modules.Grading.GradeRecords;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;

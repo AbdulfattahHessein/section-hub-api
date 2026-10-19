@@ -1,5 +1,5 @@
 using Api.Common.Bases;
-using Application.Features.StudentProfiles;
+using Application.Modules.Students.StudentProfiles;
 using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;
