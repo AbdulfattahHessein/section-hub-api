@@ -36,9 +36,11 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 
-app.UseRateLimiter();
-
+// After authentication on purpose: the global limiter partitions by user when it
+// can see one, and an IP-only window throttles a whole campus behind one NAT.
 app.UseAuthentication();
+
+app.UseRateLimiter();
 
 app.UseAuthorization();
 

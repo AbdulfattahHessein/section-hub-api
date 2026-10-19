@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using Application.Authentication;
@@ -186,14 +187,28 @@ public static class DependencyInjection
                 );
             };
 
-            // Health probes must never be throttled by global IP windows.
+            // Health probes and the notification hub must never be throttled by the
+            // global window: probes poll, and the hub keeps a long-lived connection
+            // per client whose negotiate handshake was being rejected mid-session —
+            // the app stayed usable but silently stopped receiving pushes.
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
             {
-                if (context.Request.Path == "/health")
-                    return RateLimitPartition.GetNoLimiter("health");
+                var path = context.Request.Path;
+
+                if (path == "/health" || path.StartsWithSegments("/hubs"))
+                    return RateLimitPartition.GetNoLimiter("unthrottled");
+
+                // Partition per signed-in user once we know who it is. An IP window
+                // is the wrong unit here: a campus puts every user behind one NAT
+                // address, so one busy screen consumed the budget for everyone and
+                // the app logged real sessions out mid-use. Anonymous traffic (and
+                // everything that arrives before authentication) still goes by IP.
+                var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
                 return RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    partitionKey: userId is null
+                        ? $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}"
+                        : $"user:{userId}",
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 100,
