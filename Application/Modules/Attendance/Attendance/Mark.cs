@@ -3,6 +3,7 @@ using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
+using Application.Services.Notifications;
 using Domain.Common;
 using Domain.Modules.Attendance;
 using FluentValidation;
@@ -10,8 +11,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Attendance.Attendance;
 
-public sealed class Mark(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<Mark.Command, BaseResponse>
+public sealed class Mark(
+    IAppDbContext context,
+    IUserContext userContext,
+    INotificationDispatcher notifications
+) : IResultRequestHandler<Mark.Command, BaseResponse>
 {
     public sealed record Command(
         Guid SessionId,
@@ -95,6 +99,11 @@ public sealed class Mark(IAppDbContext context, IUserContext userContext)
             ct
         );
 
+        // Both are read before the mark is applied: the notification rules compare what the
+        // student's record said before this save with what it says after it.
+        var isNewRecord = record is null;
+        var wasAbsent = record?.Status == AttendanceStatus.Absent;
+
         if (record is null)
         {
             record = new AttendanceRecord
@@ -111,6 +120,26 @@ public sealed class Mark(IAppDbContext context, IUserContext userContext)
         record.ExcusedReason = string.IsNullOrWhiteSpace(command.ExcusedReason)
             ? null
             : command.ExcusedReason.Trim();
+
+        if (isNewRecord && isGuest)
+            await AttendanceNotifications.GuestAttendanceRecordedAsync(
+                context,
+                notifications,
+                session,
+                record,
+                userContext.UserId,
+                ct
+            );
+        else if (!isGuest)
+            await AttendanceNotifications.WarnIfAbsenceCrossedAsync(
+                context,
+                notifications,
+                session,
+                record,
+                wasAbsent,
+                isNewRecord,
+                ct
+            );
 
         await context.SaveChangesAsync(ct);
 

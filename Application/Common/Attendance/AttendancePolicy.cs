@@ -1,0 +1,40 @@
+namespace Application.Common.Attendance;
+
+/// <summary>
+/// The attendance thresholds in one place, because two different readers judge the same records:
+/// the student who receives a warning, and the staff dashboard that screens for students at risk
+/// (SRS §14: إنذار غياب → إشعار فوري للمعنيين).
+/// </summary>
+/// <remarks>
+/// The two numbers are deliberately not the same. <see cref="WarningAbsencePercent"/> is the
+/// student-facing line and follows the SRS §15 proposal (15% warning, 25% denial) — it is still
+/// pending academic approval, and it is the single value to change once the regulation is
+/// confirmed. <see cref="RiskAttendancePercent"/> is a staff screening filter, not a penalty.
+/// Denial (الحرمان) is not implemented: withholding a student from an exam is an academic
+/// decision, not a notification.
+/// </remarks>
+public static class AttendancePolicy
+{
+    /// <summary>
+    /// The absence rate, in percent, that earns a student a warning
+    /// (SRS §15, question 2: المقترح 15%/25%).
+    /// </summary>
+    public const int WarningAbsencePercent = 15;
+
+    /// <summary>
+    /// The attendance rate, in percent, below which the staff dashboard counts a student as at
+    /// risk. A screening view for the TA, so it sits far later than the warning line.
+    /// </summary>
+    public const int RiskAttendancePercent = 75;
+
+    /// <summary>
+    /// Absence as a percentage of marked sessions. Late and excused count as attended — they are
+    /// the student's presence and their documented absence, not a missed session.
+    /// </summary>
+    public static double AbsencePercent(int absent, int marked) =>
+        marked <= 0 ? 0 : 100.0 * absent / marked;
+
+    /// <summary>True when <paramref name="absent"/> out of <paramref name="marked"/> reaches the warning line.</summary>
+    public static bool ReachesWarningLine(int absent, int marked) =>
+        AbsencePercent(absent, marked) >= WarningAbsencePercent;
+}

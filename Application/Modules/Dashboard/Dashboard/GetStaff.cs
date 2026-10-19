@@ -1,5 +1,6 @@
 using Application.Authentication;
 using Application.Common.Academic;
+using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -20,9 +21,6 @@ namespace Application.Modules.Dashboard.Dashboard;
 public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetStaff.Query, GetStaff.Response>
 {
-    /// <summary>Minimum attendance rate before a student counts as at risk.</summary>
-    private const int RiskThresholdPercent = 75;
-
     public sealed record Query(DateOnly? Date = null) : IResultRequest<Response>;
 
     public sealed record Response(
@@ -151,7 +149,7 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
             })
             .Where(s =>
                 s.Total > 0
-                && 100.0 * s.Attended / s.Total < RiskThresholdPercent
+                && 100.0 * s.Attended / s.Total < AttendancePolicy.RiskAttendancePercent
                 && context.SectionEnrollments.Any(e =>
                     sectionIds.Contains(e.SectionId) && e.StudentId == s.StudentId
                 )
