@@ -33,6 +33,63 @@ public sealed class AttendancePolicyTests
     }
 
     [Fact]
+    public void The_first_absence_of_a_student_with_no_history_crosses_the_line()
+    {
+        // 1 of 1 is 100%: the policy is about the share, not the count.
+        Assert.True(
+            AttendancePolicy.CrossesWarningLine(
+                marked: 0,
+                absent: 0,
+                isNewRecord: true,
+                wasAbsent: false,
+                isAbsentNow: true
+            )
+        );
+    }
+
+    [Fact]
+    public void The_mark_that_takes_the_student_to_the_line_is_the_one_that_warns()
+    {
+        // 10 marked with none absent: this absence makes it 1 of 11 — 9%, still short.
+        Assert.False(
+            AttendancePolicy.CrossesWarningLine(10, 0, isNewRecord: true, wasAbsent: false, true)
+        );
+
+        // 5 of 20 is 25%: already over, so this mark is not the crossing.
+        Assert.False(
+            AttendancePolicy.CrossesWarningLine(20, 5, isNewRecord: true, wasAbsent: false, true)
+        );
+
+        // 1 of 10 is 10%; this mark makes it 2 of 11 — 18%, the crossing.
+        Assert.True(
+            AttendancePolicy.CrossesWarningLine(10, 1, isNewRecord: true, wasAbsent: false, true)
+        );
+    }
+
+    [Fact]
+    public void Saving_the_same_absence_again_warns_nobody_twice()
+    {
+        // The record already says absent and is already counted: the rate does not move.
+        Assert.False(
+            AttendancePolicy.CrossesWarningLine(20, 3, isNewRecord: false, wasAbsent: true, true)
+        );
+    }
+
+    [Fact]
+    public void Correcting_an_absence_to_attendance_never_warns()
+    {
+        Assert.False(
+            AttendancePolicy.CrossesWarningLine(
+                marked: 20,
+                absent: 4,
+                isNewRecord: false,
+                wasAbsent: true,
+                isAbsentNow: false
+            )
+        );
+    }
+
+    [Fact]
     public void The_dashboard_screens_later_than_it_warns()
     {
         // A warning that arrives at the same moment as the staff view would be no warning at all.

@@ -92,6 +92,11 @@ internal static class AttendanceNotifications
     {
         var offeringId = session.Section.CourseOfferingId;
 
+        // Only an absence can push the rate up. A present or excused mark leaves the crossing
+        // where it was, and the two counts below cost a round trip each.
+        if (record.Status != AttendanceStatus.Absent)
+            return;
+
         // The student's own marked sessions in this course. Guest rows stay out: they belong to
         // another section's session and would count the same week twice.
         var ownRecords = context.AttendanceRecords.Where(r =>
@@ -104,19 +109,21 @@ internal static class AttendanceNotifications
         var marked = await ownRecords.CountAsync(ct);
         var absent = await ownRecords.CountAsync(r => r.Status == AttendanceStatus.Absent, ct);
 
-        // Counts read from the database describe the state before this mark is saved; add the
-        // delta the mark is about to apply to get the state after it.
-        var markedBefore = marked;
-        var absentBefore = absent - (wasAbsent ? 1 : 0);
-        var markedAfter = marked + (isNewRecord ? 1 : 0);
-        var absentAfter =
-            absent + (record.Status == AttendanceStatus.Absent ? 1 : 0) - (wasAbsent ? 1 : 0);
-
+        // The counts are the records as they stand, so the mark about to be saved is the delta on
+        // top of them: a new record adds a session, and the status change moves the absences.
         if (
-            AttendancePolicy.ReachesWarningLine(absentBefore, markedBefore)
-            || !AttendancePolicy.ReachesWarningLine(absentAfter, markedAfter)
+            !AttendancePolicy.CrossesWarningLine(
+                marked,
+                absent,
+                isNewRecord,
+                wasAbsent,
+                isAbsentNow: true
+            )
         )
             return;
+
+        var markedAfter = marked + (isNewRecord ? 1 : 0);
+        var absentAfter = absent + 1 - (wasAbsent ? 1 : 0);
 
         var studentName = await context
             .Users.Where(user => user.Id == record.StudentId)

@@ -37,4 +37,27 @@ public static class AttendancePolicy
     /// <summary>True when <paramref name="absent"/> out of <paramref name="marked"/> reaches the warning line.</summary>
     public static bool ReachesWarningLine(int absent, int marked) =>
         AbsencePercent(absent, marked) >= WarningAbsencePercent;
+
+    /// <summary>
+    /// True when this mark is the one that takes the student's rate to the line — the check is on
+    /// the crossing, so a student absent above the line is not warned again for every session, and
+    /// re-saving a mark that is already there changes nothing.
+    /// </summary>
+    /// <param name="marked">Sessions already marked for the student, as the records stand.</param>
+    /// <param name="absent">Of those, how many are absences.</param>
+    /// <param name="isNewRecord">Whether this mark is a record that does not exist yet.</param>
+    /// <param name="wasAbsent">Whether the record already said absent.</param>
+    /// <param name="isAbsentNow">Whether it says absent after this mark.</param>
+    public static bool CrossesWarningLine(
+        int marked,
+        int absent,
+        bool isNewRecord,
+        bool wasAbsent,
+        bool isAbsentNow
+    ) =>
+        !ReachesWarningLine(absent, marked)
+        && ReachesWarningLine(
+            absent + (isAbsentNow ? 1 : 0) - (wasAbsent ? 1 : 0),
+            marked + (isNewRecord ? 1 : 0)
+        );
 }
