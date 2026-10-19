@@ -1,10 +1,10 @@
 using Api.Common.Bases;
 using Application.Modules.Academic.AcademicYears;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Infrastructure.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Domain.Modules.Identity;
 
 namespace Api.Controllers.Academic;
 

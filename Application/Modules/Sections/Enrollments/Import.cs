@@ -2,6 +2,7 @@ using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Modules.Identity.Users;
 using Application.Services.Reports;
 using Domain.Common;
 using Domain.Modules.Identity;
@@ -289,21 +290,16 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
 
         var createdUsers = new List<User>();
         foreach (var row in toCreate)
-        {
-            var user = new User
-            {
-                Name = row.Name,
-                Email = row.Email,
-                PasswordHash = string.Empty,
-                UniversityCode = row.Code,
-                IsActive = true,
-                UserType = UserType.Student,
-            };
-            user.PasswordHash = passwords.HashPassword(user, row.Email);
-            user.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = studentRole.Id });
-            context.Users.Add(user);
-            createdUsers.Add(user);
-        }
+            createdUsers.Add(
+                StudentAccounts.Create(
+                    context,
+                    passwords,
+                    studentRole,
+                    row.Name,
+                    row.Code,
+                    row.Email
+                )
+            );
 
         foreach (var id in toEnrollExisting)
             context.SectionEnrollments.Add(

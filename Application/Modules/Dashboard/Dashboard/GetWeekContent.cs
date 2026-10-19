@@ -95,7 +95,9 @@ public sealed class GetWeekContent(IAppDbContext context, IUserContext userConte
         // This week's notices for the section — latest three.
         var notices = await context
             .SectionNotices.Where(n =>
-                n.SectionId == query.SectionId && n.CurriculumWeek.WeekNumber == query.WeekNumber
+                n.SectionId == query.SectionId
+                && n.CurriculumWeek != null
+                && n.CurriculumWeek.WeekNumber == query.WeekNumber
             )
             .OrderByDescending(n => n.CreatedAt)
             .Take(3)

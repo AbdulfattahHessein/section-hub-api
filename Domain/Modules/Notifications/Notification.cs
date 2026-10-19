@@ -1,7 +1,6 @@
 using Domain.Common;
-using Domain.Modules.Notifications;
 
-namespace Domain.Notifications;
+namespace Domain.Modules.Notifications;
 
 public sealed partial class Notification : Entity
 {

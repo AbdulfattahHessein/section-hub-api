@@ -44,10 +44,11 @@ public sealed class ExcelService : IExcelService
         // fall back to the first visible one, then the first at all.
         var sheet =
             workbook.Worksheets.FirstOrDefault(w =>
-                w.Visibility == XLWorksheetVisibility.Visible
-                && w.LastRowUsed() is not null
+                w.Visibility == XLWorksheetVisibility.Visible && w.LastRowUsed() is not null
             )
-            ?? workbook.Worksheets.FirstOrDefault(w => w.Visibility == XLWorksheetVisibility.Visible)
+            ?? workbook.Worksheets.FirstOrDefault(w =>
+                w.Visibility == XLWorksheetVisibility.Visible
+            )
             ?? workbook.Worksheets.FirstOrDefault();
 
         if (sheet is null)
@@ -91,10 +92,12 @@ public sealed class ExcelService : IExcelService
                     : number.ToString(CultureInfo.InvariantCulture);
 
             case XLDataType.DateTime:
-                return value.GetDateTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+                return value
+                    .GetDateTime()
+                    .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
             case XLDataType.TimeSpan:
-                return value.GetTimeSpan().ToString( @"hh\:mm\:ss");
+                return value.GetTimeSpan().ToString(@"hh\:mm\:ss");
 
             case XLDataType.Boolean:
                 return value.GetBoolean() ? "true" : "false";

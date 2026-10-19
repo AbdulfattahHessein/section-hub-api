@@ -1,5 +1,6 @@
 using Application.Authentication;
 using Application.Common.CQRS;
+using Application.Common.Grading;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
@@ -74,10 +75,14 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
         var scores = await context
             .StudentGradeRecords.AsNoTracking()
             .Where(x =>
-                x.StudentId == query.StudentId
-                && x.AssessmentItem.CourseOfferingId == offering.Id
+                x.StudentId == query.StudentId && x.AssessmentItem.CourseOfferingId == offering.Id
             )
-            .Select(r => new { r.AssessmentItemId, r.Score, r.Notes })
+            .Select(r => new
+            {
+                r.AssessmentItemId,
+                r.Score,
+                r.Notes,
+            })
             .ToListAsync(ct);
         var scoreMap = scores.ToDictionary(r => r.AssessmentItemId);
 
@@ -99,8 +104,7 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
 
         var gradesTotal = grades.Sum(g => g.Score ?? 0);
         var bonusTotal = bonuses.Sum(b => b.Points);
-        var raw = gradesTotal + bonusTotal;
-        var capped = Math.Min(raw, offering.YearWorkMaxScore);
+        var yearWork = new YearWorkScore(gradesTotal, bonusTotal, offering.YearWorkMaxScore);
 
         return new Response(
             query.StudentId,
@@ -109,9 +113,9 @@ public sealed class GetTranscript(IAppDbContext context, IUserContext userContex
             bonuses,
             gradesTotal,
             bonusTotal,
-            raw,
-            capped,
-            raw > offering.YearWorkMaxScore
+            yearWork.Raw,
+            yearWork.Capped,
+            yearWork.IsCapped
         );
     }
 }

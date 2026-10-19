@@ -1,6 +1,5 @@
 using Domain.Common;
 using Domain.Modules.Identity;
-using Domain.Modules.Sections;
 
 namespace Domain.Modules.Sections;
 

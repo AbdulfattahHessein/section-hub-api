@@ -123,8 +123,9 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
             })
             .FirstOrDefaultAsync(ct);
 
-        var lastMarkedSection =
-            lastMarked is null ? null : sections.FirstOrDefault(x => x.Id == lastMarked.SectionId);
+        var lastMarkedSection = lastMarked is null
+            ? null
+            : sections.FirstOrDefault(x => x.Id == lastMarked.SectionId);
         var lastSession =
             lastMarkedSection is null || lastMarked is null
                 ? null

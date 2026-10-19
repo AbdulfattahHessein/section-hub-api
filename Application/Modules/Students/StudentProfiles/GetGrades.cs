@@ -1,5 +1,6 @@
 using Application.Authentication;
 using Application.Common.CQRS;
+using Application.Common.Grading;
 using Application.Database;
 using Domain.Common;
 using Microsoft.EntityFrameworkCore;
@@ -86,9 +87,11 @@ public sealed class GetGrades(IAppDbContext context, IUserContext userContext)
             .OrderBy(o => o.Code)
             .Select(o =>
             {
-                var earned = earnedMap.GetValueOrDefault(o.Id);
-                var bonus = bonusMap.GetValueOrDefault(o.Id);
-                var raw = earned + bonus;
+                var yearWork = new YearWorkScore(
+                    earnedMap.GetValueOrDefault(o.Id),
+                    bonusMap.GetValueOrDefault(o.Id),
+                    o.YearWorkMaxScore
+                );
                 return new GradeRowDto(
                     o.Id,
                     o.Code,
@@ -98,12 +101,12 @@ public sealed class GetGrades(IAppDbContext context, IUserContext userContext)
                         .Select(v => v.SectionNumber)
                         .OrderBy(n => n)
                         .ToList(),
-                    earned,
-                    bonus,
-                    raw,
-                    Math.Min(raw, o.YearWorkMaxScore),
+                    yearWork.Earned,
+                    yearWork.Bonus,
+                    yearWork.Raw,
+                    yearWork.Capped,
                     o.YearWorkMaxScore,
-                    raw > o.YearWorkMaxScore
+                    yearWork.IsCapped
                 );
             })
             .ToList();

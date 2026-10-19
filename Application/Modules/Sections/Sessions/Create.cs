@@ -71,15 +71,7 @@ public sealed class Create(IAppDbContext context)
         var start = command.StartTime ?? slot?.StartTime ?? new TimeOnly(8, 0);
         var end = command.EndTime ?? slot?.EndTime ?? new TimeOnly(10, 0);
 
-        if (
-            await context.HasSessionConflictAsync(
-                venueId.Value,
-                command.Date,
-                start,
-                end,
-                ct: ct
-            )
-        )
+        if (await context.HasSessionConflictAsync(venueId.Value, command.Date, start, end, ct: ct))
             return SectionScheduleSlot.Errors.VenueConflict();
 
         var session = new ActualSectionSession

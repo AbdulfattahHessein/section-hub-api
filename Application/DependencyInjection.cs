@@ -1,8 +1,8 @@
 using System.Globalization;
 using Application.Common.CQRS.Behaviors;
+using Application.Common.Outbox;
 using Application.Database;
 using Application.Modules.Notifications;
-using Application.Modules.Notifications.Outbox;
 using Application.Services.Notifications;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,8 +27,15 @@ public static class DependencyInjection
         });
 
         services.AddScoped<INotificationDispatcher, NotificationDispatcher>();
-        services.AddScoped<IOutboxWriter, OutboxWriter>();
-        services.AddScoped<OutboxProcessor>();
+
+        // The in-system channel stages its SignalR pushes in NotificationPushes and the outbox
+        // pump flushes them once its batch is committed. Both registrations have to resolve to
+        // the same scoped instance, so the interface is a factory over the concrete type —
+        // registering the type twice would give the handler and the pump separate queues.
+        services.AddScoped<NotificationPushes>();
+        services.AddScoped<IOutboxAfterCommit>(provider =>
+            provider.GetRequiredService<NotificationPushes>()
+        );
 
         return services;
     }

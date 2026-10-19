@@ -1,8 +1,7 @@
 using System.Text.Json;
 using Application.Authentication;
 using Database.Auditing;
-using Domain.Common;
-using Domain.Modules.Notifications;
+using Database.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -11,6 +10,9 @@ namespace Database.Interceptors;
 
 internal sealed class AuditLoggingInterceptor : SaveChangesInterceptor
 {
+    /// <summary>Recorded for writes that happen with no request behind them — the outbox pump.</summary>
+    private const string Anonymous = "Anonymous";
+
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
@@ -29,15 +31,17 @@ internal sealed class AuditLoggingInterceptor : SaveChangesInterceptor
 
     private static void GenerateAuditLogs(DbContext context)
     {
-        var userId = "Anonymous";
+        // Guid.ToString() never returns null, so an unauthenticated write has to be recognised
+        // as such rather than falling back — otherwise it is recorded as the empty Guid.
+        var userId = Anonymous;
         try
         {
             var userAccessor = context.GetService<IUserContext>();
-            userId = userAccessor.UserId.ToString() ?? "Anonymous";
+            userId = userAccessor.IsAuthenticated ? userAccessor.UserId.ToString() : Anonymous;
         }
         catch
         {
-            userId = "Anonymous";
+            userId = Anonymous;
         }
 
         var timestamp = DateTimeOffset.UtcNow;
@@ -109,15 +113,6 @@ internal sealed class AuditLoggingInterceptor : SaveChangesInterceptor
                     case EntityState.Modified:
                         if (property.IsModified)
                         {
-                            // Detect Soft Delete from your BaseEntity
-                            if (
-                                propertyName == nameof(ISoftDeletable.DeletedAtUtc)
-                                && property.CurrentValue is true
-                            )
-                            {
-                                auditLog.Action = "SoftDelete";
-                            }
-
                             oldValues[propertyName] = property.OriginalValue;
                             newValues[propertyName] = property.CurrentValue;
                         }

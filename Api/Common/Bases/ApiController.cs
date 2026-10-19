@@ -48,7 +48,10 @@ public abstract class ApiController(IMediator mediator) : ControllerBase
             NotFoundError => new NotFoundObjectResult(response),
             ValidationError => new UnprocessableEntityObjectResult(response),
             UnauthorizedError => new UnauthorizedObjectResult(response),
-            ForbiddenError => new ObjectResult(response) { StatusCode = StatusCodes.Status403Forbidden },
+            ForbiddenError => new ObjectResult(response)
+            {
+                StatusCode = StatusCodes.Status403Forbidden,
+            },
             _ => new BadRequestObjectResult(response),
         };
     }

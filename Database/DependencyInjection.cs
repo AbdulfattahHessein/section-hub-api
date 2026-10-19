@@ -21,12 +21,8 @@ public static class DependencyInjection
     )
     {
         services.AddSingleton<UpdateAuditableInterceptor>();
-
-        // services.AddSingleton<SoftDeleteInterceptor>();
-
-        // services.AddSingleton<AuditLoggingInterceptor>();
-
-        // services.AddSingleton<DispatchDomainEventsInterceptor>();
+        services.AddSingleton<AuditLoggingInterceptor>();
+        services.AddSingleton<OutboxSignalInterceptor>();
 
         services.AddDbContext<IAppDbContext, AppDbContext>(
             (sp, options) =>
@@ -37,23 +33,14 @@ public static class DependencyInjection
                         // Queries with multiple collection includes fan out into
                         // huge cartesian joins; split them into one query per
                         // collection.
-                        sql => sql.UseQuerySplittingBehavior(
-                            QuerySplittingBehavior.SplitQuery
-                        )
+                        sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
                     )
-                    .UseExceptionProcessor()
-                    // PendingModelChangesWarning defaults to Error in EF 9+ and the
-                    // runtime-built model trips it even though design time reports
-                    // the model in sync (`dotnet ef migrations has-pending-model-changes`
-                    // -> "No changes"), which would block every startup auto-migration.
-                    .ConfigureWarnings(w =>
-                        w.Ignore(RelationalEventId.PendingModelChangesWarning)
-                    );
+                    .UseExceptionProcessor();
 
                 options.AddInterceptors(
-                    sp.GetRequiredService<UpdateAuditableInterceptor>()
-                // sp.GetRequiredService<AuditLoggingInterceptor>(),
-                // sp.GetRequiredService<DispatchDomainEventsInterceptor>()
+                    sp.GetRequiredService<UpdateAuditableInterceptor>(),
+                    sp.GetRequiredService<AuditLoggingInterceptor>(),
+                    sp.GetRequiredService<OutboxSignalInterceptor>()
                 );
             }
         );

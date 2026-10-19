@@ -5,7 +5,6 @@ using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Notifications;
-using Domain.Notifications;
 
 namespace Application.Modules.Notifications;
 

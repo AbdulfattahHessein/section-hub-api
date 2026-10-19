@@ -4,6 +4,11 @@ using Domain.Modules.Venues;
 
 namespace Domain.Modules.Sections;
 
+/// <summary>
+/// Lifecycle of a scheduled meeting. Values are persisted as integers —
+/// 4 is intentionally skipped: it belonged to <c>CancelledDueToHoliday</c>,
+/// removed together with academic calendar exceptions.
+/// </summary>
 public enum SessionStatus
 {
     Scheduled = 1,

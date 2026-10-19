@@ -38,4 +38,16 @@ public sealed class NotificationsController(IMediator mediator) : ApiController(
     [HttpPut("read-all")]
     public async Task<ActionResult> MarkAllAsRead() =>
         await HandleNoContentAsync(new MarkAllAsRead.Command());
+
+    [HasPermission(Permissions.Notifications.View)]
+    [HttpGet("settings")]
+    public async Task<ActionResult<GetMySettings.Response>> GetMySettings(CancellationToken ct) =>
+        await HandleAsync(new GetMySettings.Query(), ct);
+
+    [HasPermission(Permissions.Notifications.Update)]
+    [HttpPut("settings")]
+    public async Task<ActionResult> UpdateMySettings(
+        UpdateMySettings.Command command,
+        CancellationToken ct
+    ) => await HandleNoContentAsync(command, ct);
 }

@@ -13,13 +13,6 @@ public abstract class Entity : BaseEntity<Guid>
     public override Guid Id { get; init; } = Guid.CreateVersion7();
 }
 
-public interface IHasDomainEvents
-{
-    IReadOnlyCollection<IDomainEvent> DomainEvents { get; }
-
-    void ClearDomainEvents();
-}
-
 public abstract class BaseEntity<TKey> : IAuditable, IBaseEntity<TKey>
     where TKey : struct, IEquatable<TKey>
 {
@@ -52,23 +45,4 @@ public abstract class BaseEntity<TKey> : IAuditable, IBaseEntity<TKey>
         !(left == right);
 
     public override string ToString() => $"{GetType().Name} [Id: {Id}]";
-}
-
-public abstract class AggregateRoot : AggregateRoot<Guid>
-{
-    public override Guid Id { get; init; } = Guid.CreateVersion7();
-};
-
-public abstract class AggregateRoot<TKey> : BaseEntity<TKey>, IHasDomainEvents
-    where TKey : struct, IEquatable<TKey>
-{
-    private readonly List<IDomainEvent> _domainEvents = [];
-    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents;
-
-    public void ClearDomainEvents() => _domainEvents.Clear();
-
-    protected void AddDomainEvent(IDomainEvent domainEvent)
-    {
-        _domainEvents.Add(domainEvent);
-    }
 }

@@ -22,9 +22,9 @@ public static class DependencyInjection
             options.EnableForHttps = true;
             options.Providers.Add<BrotliCompressionProvider>();
             options.Providers.Add<GzipCompressionProvider>();
-            options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
-                ["application/problem+json"]
-            );
+            options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat([
+                "application/problem+json",
+            ]);
         });
 
         services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -35,8 +35,11 @@ public static class DependencyInjection
 
         // Consumes the outbox queue: retries failed messages and prunes old
         // rows (30d processed / 90d dead). Empty tables cost a single indexed
-        // query every 10s.
+        // query every 10s. A message committed by a request wakes the pump early.
         services.AddHostedService<OutboxBackgroundWorker>();
+
+        // Prunes the audit trail daily (six-month retention).
+        services.AddHostedService<AuditLogCleanupWorker>();
 
         services.ConfigureHttpJsonOptions(options =>
         {

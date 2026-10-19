@@ -2,7 +2,7 @@ using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
-using Domain.Notifications;
+using Domain.Modules.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Notifications;

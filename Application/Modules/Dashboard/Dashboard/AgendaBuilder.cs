@@ -81,8 +81,7 @@ public static class AgendaBuilder
         var sectionIds = rows.Select(r => r.SectionId).Distinct().ToList();
 
         // The week each section resolves to for this date (sections can span terms).
-        var weeks = rows
-            .Select(r => AcademicWeekResolver.Resolve(date, r.TermStart))
+        var weeks = rows.Select(r => AcademicWeekResolver.Resolve(date, r.TermStart))
             .Distinct()
             .ToList();
 

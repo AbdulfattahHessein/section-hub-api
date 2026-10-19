@@ -1,6 +1,7 @@
 using Application.Database;
 using Database.Auditing;
 using Database.Extensions;
+using Database.Outbox;
 using Domain.Modules.Academic;
 using Domain.Modules.Attendance;
 using Domain.Modules.Curriculum;
@@ -9,7 +10,6 @@ using Domain.Modules.Identity;
 using Domain.Modules.Notifications;
 using Domain.Modules.Sections;
 using Domain.Modules.Venues;
-using Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace Database;
@@ -19,6 +19,7 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         IAppDbContext
 {
     public DbSet<Notification> Notifications { get; set; }
+    public DbSet<UserNotificationSettings> UserNotificationSettings { get; set; }
     public DbSet<OutboxMessage> OutboxMessages { get; set; }
     public DbSet<User> Users { get; set; }
     public DbSet<Role> Roles { get; set; }
@@ -49,6 +50,5 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
         modelBuilder.ApplyNewSequentialIdConfiguration();
-        // modelBuilder.ApplySoftDeleteConfiguration();
     }
 }

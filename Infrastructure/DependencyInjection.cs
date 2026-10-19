@@ -1,13 +1,16 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using Application.Authentication;
+using Application.Common.Outbox;
 using Application.Services.Emails;
 using Application.Services.Notifications;
 using Application.Services.Reports;
 using Application.Services.Storages;
+using Infrastructure.Auditing;
 using Infrastructure.Authentication;
 using Infrastructure.Authorization;
 using Infrastructure.Common;
+using Infrastructure.Outbox;
 using Infrastructure.Services.Emails;
 using Infrastructure.Services.Notifications;
 using Infrastructure.Services.Reports;
@@ -38,6 +41,8 @@ public static class DependencyInjection
         services.AddStoragesIntrenal();
         services.AddEmailIntrenal();
         services.AddNotificationsInternal();
+        services.AddOutboxInternal();
+        services.AddAuditingInternal();
         services.AddSecurityInternal();
         services.AddCorsInternal();
         services.AddRateLimiterInternal();
@@ -81,6 +86,29 @@ public static class DependencyInjection
     private static IServiceCollection AddNotificationsInternal(this IServiceCollection services)
     {
         services.AddScoped<INotificationService, SignalRNotificationService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// The transactional outbox: a port in Application, the durable queue and its pump here.
+    /// The queue lives in the Database project; this is what hands it out.
+    /// </summary>
+    private static IServiceCollection AddOutboxInternal(this IServiceCollection services)
+    {
+        services.AddScoped<IOutboxWriter, OutboxWriter>();
+        services.AddScoped<OutboxProcessor>();
+
+        // Singleton: the pump waits on it and every request scope pulses it, so the doorbell
+        // has to be the same object on both sides.
+        services.AddSingleton<IOutboxSignal, OutboxSignal>();
+
+        return services;
+    }
+
+    private static IServiceCollection AddAuditingInternal(this IServiceCollection services)
+    {
+        services.AddScoped<AuditLogProcessor>();
 
         return services;
     }
@@ -131,17 +159,19 @@ public static class DependencyInjection
 
             // Tighter window for credential endpoints — brute-force protection on
             // top of the global 100/min/IP limiter (both apply).
-            options.AddPolicy("login", context =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    factory: _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = 5,
-                        Window = TimeSpan.FromMinutes(1),
-                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                        QueueLimit = 0,
-                    }
-                )
+            options.AddPolicy(
+                "login",
+                context =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 5,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                            QueueLimit = 0,
+                        }
+                    )
             );
 
             // Match the unified error shape ({ message }) used by the rest of the API.

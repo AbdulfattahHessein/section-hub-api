@@ -1,5 +1,6 @@
 using Application.Database;
 using Domain.Modules.Curriculum;
+using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 
 namespace Database.Seeders;

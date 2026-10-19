@@ -207,21 +207,7 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
         }
 
         foreach (var row in toCreate)
-        {
-            var user = new User
-            {
-                Name = row.Name,
-                Email = row.Email,
-                PasswordHash = string.Empty,
-                UniversityCode = row.Code,
-                IsActive = true,
-                UserType = UserType.Student,
-            };
-            // Initial password equals the generated email; the student changes it after login.
-            user.PasswordHash = passwords.HashPassword(user, row.Email);
-            user.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = role.Id });
-            context.Users.Add(user);
-        }
+            StudentAccounts.Create(context, passwords, role, row.Name, row.Code, row.Email);
 
         await context.SaveChangesAsync(ct);
 

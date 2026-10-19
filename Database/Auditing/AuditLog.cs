@@ -6,7 +6,7 @@ public class AuditLog : IBaseEntity<Guid>
 {
     public Guid Id { get; init; }
     public string EntityName { get; set; } = string.Empty;
-    public string Action { get; set; } = string.Empty; // Insert, Update, Delete, SoftDelete
+    public string Action { get; set; } = string.Empty; // Insert, Update, Delete
     public string EntityId { get; set; } = string.Empty;
     public string? OldValues { get; set; }
     public string? NewValues { get; set; }

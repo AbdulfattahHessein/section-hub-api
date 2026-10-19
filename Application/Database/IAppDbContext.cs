@@ -1,12 +1,13 @@
-﻿using Domain.Modules.Academic;
+using Domain.Modules.Academic;
 using Domain.Modules.Attendance;
 using Domain.Modules.Curriculum;
 using Domain.Modules.Grading;
 using Domain.Modules.Identity;
+using Domain.Modules.Notifications;
 using Domain.Modules.Sections;
 using Domain.Modules.Venues;
-using Domain.Notifications;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace Application.Database;
@@ -17,6 +18,7 @@ public interface IAppDbContext : IDisposable
     DbSet<TEntity> Set<TEntity>()
         where TEntity : class;
     DbSet<Notification> Notifications { get; }
+    DbSet<UserNotificationSettings> UserNotificationSettings { get; }
     DbSet<User> Users { get; }
     DbSet<Role> Roles { get; }
     DbSet<Permission> Permissions { get; }
@@ -41,4 +43,10 @@ public interface IAppDbContext : IDisposable
     DbSet<StudentBonusRecord> StudentBonusRecords { get; }
 
     public DatabaseFacade Database { get; }
+
+    /// <summary>
+    /// What the current unit of work has staged but not saved. Callers that own a unit of work
+    /// larger than one handler — the outbox pump — need this to undo a part that failed.
+    /// </summary>
+    public ChangeTracker ChangeTracker { get; }
 }

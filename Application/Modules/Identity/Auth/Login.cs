@@ -60,8 +60,8 @@ public sealed class Login(
         var token = tokenProvider.Generate(user, roles);
         cookieService.SaveToken(token, tokenProvider.GetExpiresAt());
 
-        // Acknowledge the successful login — the first message flows through the
-        // notification pipeline (persisted, then pushed over SignalR).
+        // Acknowledge the successful login. The intent goes into this request's unit of work
+        // and is committed with it; the outbox pump delivers it afterwards, at least once.
         await notifications.NotifyAsync(
             user.Id,
             NotificationType.Login,
@@ -69,6 +69,8 @@ public sealed class Login(
             "تم تسجيل الدخول إلى حسابك بنجاح.",
             ct: ct
         );
+
+        await context.SaveChangesAsync(ct);
 
         return new Response(user.Id, user.Name, user.Email, user.UserType, roles);
     }

@@ -1,4 +1,5 @@
-using Application.Modules.Notifications.Outbox;
+using Application.Common.Outbox;
+using Infrastructure.Outbox;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -10,8 +11,14 @@ namespace Api.Background;
 /// a daily cleanup (30d processed / 90d dead). Registered in
 /// Api/DependencyInjection.cs; it stays silent while the queue is empty.
 /// </summary>
+/// <remarks>
+/// The cadence is a backstop, not the delivery path: a writer that commits a message rings
+/// <see cref="IOutboxSignal"/>, which cuts the sleep short, so an idle system still delivers
+/// promptly while an empty queue costs one query per idle interval.
+/// </remarks>
 public sealed class OutboxBackgroundWorker(
     IServiceScopeFactory scopeFactory,
+    IOutboxSignal signal,
     ILogger<OutboxBackgroundWorker> logger
 ) : BackgroundService
 {
@@ -51,11 +58,12 @@ public sealed class OutboxBackgroundWorker(
                 logger.LogError(ex, "Outbox worker failure");
             }
 
-            // A full batch hints that more messages may be pending — poll faster.
+            // A full batch hints that more messages may be pending — poll faster. Either way we
+            // wait on the doorbell, so a commit made in this window wakes us immediately.
             var delay = processed >= OutboxProcessor.BatchSize ? BusyDelay : IdleDelay;
             try
             {
-                await Task.Delay(delay, stoppingToken);
+                await signal.WaitAsync(delay, stoppingToken);
             }
             catch (OperationCanceledException)
             {

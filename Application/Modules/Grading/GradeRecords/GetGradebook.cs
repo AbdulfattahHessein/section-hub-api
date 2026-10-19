@@ -1,5 +1,6 @@
 using Application.Authentication;
 using Application.Common.CQRS;
+using Application.Common.Grading;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
@@ -94,20 +95,20 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
         var scores = await context
             .StudentGradeRecords.AsNoTracking()
             .Where(x => itemIds.Contains(x.AssessmentItemId) && studentIds.Contains(x.StudentId))
-            .Select(r => new { r.StudentId, r.AssessmentItemId, Score = (decimal?)r.Score })
+            .Select(r => new
+            {
+                r.StudentId,
+                r.AssessmentItemId,
+                Score = (decimal?)r.Score,
+            })
             .ToListAsync(ct);
 
-        var scoreMap = scores.ToDictionary(
-            r => (r.StudentId, r.AssessmentItemId),
-            r => r.Score
-        );
+        var scoreMap = scores.ToDictionary(r => (r.StudentId, r.AssessmentItemId), r => r.Score);
 
         var bonusTotals = (
             await context
                 .StudentBonusRecords.AsNoTracking()
-                .Where(x =>
-                    x.CourseOfferingId == offering.Id && studentIds.Contains(x.StudentId)
-                )
+                .Where(x => x.CourseOfferingId == offering.Id && studentIds.Contains(x.StudentId))
                 .Select(b => new { b.StudentId, b.Points })
                 .ToListAsync(ct)
         )
@@ -121,16 +122,19 @@ public sealed class GetGradebook(IAppDbContext context, IUserContext userContext
                     i => i.Id,
                     i => scoreMap.GetValueOrDefault((s.Id, i.Id))
                 );
-                var bonusTotal = bonusTotals.GetValueOrDefault(s.Id);
-                var raw = map.Values.Sum(v => v ?? 0) + bonusTotal;
+                var yearWork = new YearWorkScore(
+                    Earned: map.Values.Sum(v => v ?? 0),
+                    Bonus: bonusTotals.GetValueOrDefault(s.Id),
+                    Max: offering.YearWorkMaxScore
+                );
                 return new RowDto(
                     s.Id,
                     s.Name,
                     s.UniversityCode,
                     map,
-                    bonusTotal,
-                    raw,
-                    Math.Min(raw, offering.YearWorkMaxScore)
+                    yearWork.Bonus,
+                    yearWork.Raw,
+                    yearWork.Capped
                 );
             })
             .ToList();
