@@ -1,6 +1,7 @@
 using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
+using Application.Common.Students;
 using Application.Database;
 using Application.Modules.Identity.Users;
 using Application.Services.Reports;
@@ -15,31 +16,7 @@ namespace Application.Modules.Sections.Enrollments;
 public sealed class Import(IAppDbContext context, IPasswordService passwords, IExcelService excel)
     : IResultRequestHandler<Import.Command, Import.Response>
 {
-    private const string StudentEmailDomain = "sectionhub.local";
-    private const long MaxFileSizeInBytes = 5 * 1024 * 1024;
-    private const int MaxDataRows = 2000;
-
-    private static readonly string[] NameHeaders =
-    [
-        "name",
-        "studentname",
-        "student name",
-        "الاسم",
-        "اسم الطالب",
-        "الإسم",
-    ];
-
-    private static readonly string[] CodeHeaders =
-    [
-        "universitycode",
-        "university code",
-        "code",
-        "studentcode",
-        "student code",
-        "الكود الجامعي",
-        "الكود",
-        "كود الطالب",
-    ];
+    private const string ErrorCodePrefix = "Enrollments.Import";
 
     public sealed record Command(Guid SectionId, byte[] FileContent, string FileName)
         : IResultRequest<Response>,
@@ -49,14 +26,12 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
             AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
     }
 
-    public sealed record RowError(int Row, string? Name, string? UniversityCode, string Reason);
-
     public sealed record Response(
         int Total,
         int CreatedUsers,
         int Enrolled,
         int Skipped,
-        IReadOnlyList<RowError> Errors
+        IReadOnlyList<StudentRoster.RowError> Errors
     );
 
     public sealed class Validator : AbstractValidator<Command>
@@ -67,7 +42,7 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
             RuleFor(x => x.FileContent)
                 .NotEmpty()
                 .WithMessage("ملف الإكسيل مطلوب.")
-                .Must(b => b.Length <= MaxFileSizeInBytes)
+                .Must(b => b.Length <= StudentRoster.MaxFileSizeInBytes)
                 .WithMessage("حجم الملف يتجاوز الحد المسموح (5MB).");
             RuleFor(x => x.FileName)
                 .NotEmpty()
@@ -93,20 +68,12 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
         }
         catch
         {
-            return new ValidationError("Enrollments.Import.InvalidFile", "تعذر قراءة ملف الإكسيل.");
+            return new ValidationError($"{ErrorCodePrefix}.InvalidFile", "تعذر قراءة ملف الإكسيل.");
         }
 
-        if (rows.Count == 0)
-            return new ValidationError("Enrollments.Import.EmptyFile", "ملف الإكسيل فارغ.");
-
-        var nameIndex = FindColumn(rows[0], NameHeaders);
-        var codeIndex = FindColumn(rows[0], CodeHeaders);
-
-        if (nameIndex < 0 || codeIndex < 0)
-            return new ValidationError(
-                "Enrollments.Import.MissingColumns",
-                "أعمدة الشيت يجب أن تحتوي على الاسم والكود الجامعي (Name, UniversityCode)."
-            );
+        var roster = StudentRoster.Parse(rows, ErrorCodePrefix);
+        if (roster.Failure is { } failure)
+            return failure;
 
         var studentRole = await context.Roles.SingleOrDefaultAsync(
             x => x.Name == Role.Names.Student,
@@ -115,69 +82,8 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
         if (studentRole is null)
             return Role.Errors.NotFoundByName(Role.Names.Student);
 
-        var seenCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var valid = new List<(int Row, string Name, string Code)>();
-        var errors = new List<RowError>();
-        var dataRowCount = 0;
-
-        for (var i = 1; i < rows.Count; i++)
-        {
-            var cells = rows[i];
-            var name = Cell(cells, nameIndex);
-            var code = Cell(cells, codeIndex);
-
-            if (string.IsNullOrWhiteSpace(name) && string.IsNullOrWhiteSpace(code))
-                continue;
-
-            dataRowCount++;
-            var excelRow = i + 1;
-
-            if (dataRowCount > MaxDataRows)
-                return new ValidationError(
-                    "Enrollments.Import.TooManyRows",
-                    $"عدد الصفوف يتجاوز الحد المسموح ({MaxDataRows})."
-                );
-
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                errors.Add(new RowError(excelRow, name, code, "الاسم مطلوب."));
-                continue;
-            }
-            if (name.Length > 256)
-            {
-                errors.Add(new RowError(excelRow, name, code, "الاسم أطول من الحد المسموح."));
-                continue;
-            }
-            if (string.IsNullOrWhiteSpace(code))
-            {
-                errors.Add(new RowError(excelRow, name, code, "الكود الجامعي مطلوب."));
-                continue;
-            }
-            if (code.Length > 50)
-            {
-                errors.Add(
-                    new RowError(excelRow, name, code, "الكود الجامعي أطول من الحد المسموح.")
-                );
-                continue;
-            }
-            if (!seenCodes.Add(code))
-            {
-                errors.Add(
-                    new RowError(excelRow, name, code, $"الكود الجامعي '{code}' مكرر داخل الشيت.")
-                );
-                continue;
-            }
-
-            valid.Add((excelRow, name, code));
-        }
-
-        if (dataRowCount == 0)
-            return new ValidationError(
-                "Enrollments.Import.EmptyFile",
-                "ملف الإكسيل لا يحتوي على بيانات."
-            );
-
-        var codes = valid.Select(x => x.Code).ToList();
+        var errors = roster.Errors.ToList();
+        var codes = roster.Valid.Select(x => x.Code).ToList();
 
         var existingUsers = await context
             .Users.Where(x => x.UniversityCode != null && codes.Contains(x.UniversityCode))
@@ -196,9 +102,9 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
         );
 
         // Emails are generated from codes; guard against a manually registered clash.
-        var generatedEmails = valid
-            .Where(x => !usersByCode.ContainsKey(x.Code))
-            .Select(x => $"{x.Code}@{StudentEmailDomain}".ToLowerInvariant())
+        var generatedEmails = roster
+            .Valid.Where(x => !usersByCode.ContainsKey(x.Code))
+            .Select(x => x.Email)
             .ToList();
         var takenEmails = await context
             .Users.Where(x => generatedEmails.Contains(x.Email))
@@ -206,41 +112,45 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
             .ToListAsync(ct);
         var takenEmailSet = new HashSet<string>(takenEmails, StringComparer.OrdinalIgnoreCase);
 
-        var toCreate = new List<(int Row, string Name, string Code, string Email)>();
+        var toCreate = new List<StudentRoster.Entry>();
         var candidateIds = new List<Guid>();
-        var candidateRows = new Dictionary<Guid, (string Name, string Code)>();
+        var candidateRows = new Dictionary<Guid, StudentRoster.Entry>();
 
-        foreach (var row in valid)
+        foreach (var row in roster.Valid)
         {
             if (!usersByCode.TryGetValue(row.Code, out var user))
             {
-                var email = $"{row.Code}@{StudentEmailDomain}".ToLowerInvariant();
-                if (takenEmailSet.Contains(email))
+                if (takenEmailSet.Contains(row.Email))
                 {
                     errors.Add(
-                        new RowError(
+                        new StudentRoster.RowError(
                             row.Row,
                             row.Name,
                             row.Code,
-                            $"البريد الإلكتروني '{email}' مسجل بالفعل."
+                            $"البريد الإلكتروني '{row.Email}' مسجل بالفعل."
                         )
                     );
                     continue;
                 }
-                toCreate.Add((row.Row, row.Name, row.Code, email));
+                toCreate.Add(row);
                 continue;
             }
 
             if (!user.IsActive || user.UserType != UserType.Student)
             {
                 errors.Add(
-                    new RowError(row.Row, row.Name, row.Code, "الكود مسجل لمستخدم ليس طالبا نشطا.")
+                    new StudentRoster.RowError(
+                        row.Row,
+                        row.Name,
+                        row.Code,
+                        "الكود مسجل لمستخدم ليس طالبا نشطا."
+                    )
                 );
                 continue;
             }
 
             candidateIds.Add(user.Id);
-            candidateRows[user.Id] = (row.Name, row.Code);
+            candidateRows[user.Id] = row;
         }
 
         var enrolledIds = await context
@@ -267,17 +177,28 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
         var toEnrollExisting = new List<Guid>();
         foreach (var id in candidateIds)
         {
-            var (name, code) = candidateRows[id];
-            var row = valid.First(x => x.Code.Equals(code, StringComparison.OrdinalIgnoreCase)).Row;
+            var row = candidateRows[id];
             if (enrolledSet.Contains(id))
             {
-                errors.Add(new RowError(row, name, code, "الطالب مسكن بالفعل في هذا السكشن."));
+                errors.Add(
+                    new StudentRoster.RowError(
+                        row.Row,
+                        row.Name,
+                        row.Code,
+                        "الطالب مسكن بالفعل في هذا السكشن."
+                    )
+                );
                 continue;
             }
             if (inOtherSet.Contains(id))
             {
                 errors.Add(
-                    new RowError(row, name, code, "الطالب مسكن بالفعل في سكشن آخر لنفس المادة.")
+                    new StudentRoster.RowError(
+                        row.Row,
+                        row.Name,
+                        row.Code,
+                        "الطالب مسكن بالفعل في سكشن آخر لنفس المادة."
+                    )
                 );
                 continue;
             }
@@ -315,25 +236,11 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
 
         var orderedErrors = errors.OrderBy(x => x.Row).ToList().AsReadOnly();
         return new Response(
-            dataRowCount,
+            roster.DataRowCount,
             createdUsers.Count,
             toEnrollExisting.Count + createdUsers.Count,
             orderedErrors.Count,
             orderedErrors
         );
     }
-
-    private static int FindColumn(IReadOnlyList<string> header, string[] aliases)
-    {
-        for (var i = 0; i < header.Count; i++)
-        {
-            var normalized = header[i].Replace(" ", "").Replace("_", "").ToLowerInvariant();
-            if (aliases.Contains(normalized))
-                return i;
-        }
-        return -1;
-    }
-
-    private static string Cell(IReadOnlyList<string> cells, int index) =>
-        index < cells.Count ? cells[index].Trim() : string.Empty;
 }

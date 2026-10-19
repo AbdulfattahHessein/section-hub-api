@@ -4,5 +4,6 @@
   <Project Path="Database/Database.csproj" />
   <Project Path="Domain/Domain.csproj" />
   <Project Path="Infrastructure/Infrastructure.csproj" />
+  <Project Path="Tests/SectionHub.ApplicationTests/SectionHub.ApplicationTests.csproj" />
   <Project Path="Tests/SectionHub.ArchitectureTests/SectionHub.ArchitectureTests.csproj" />
 </Solution>

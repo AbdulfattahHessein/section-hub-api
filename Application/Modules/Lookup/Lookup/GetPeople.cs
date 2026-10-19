@@ -1,3 +1,4 @@
+using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Lookup.Lookup;
 
-public sealed class GetPeople(IAppDbContext context)
+public sealed class GetPeople(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetPeople.Query, List<GetPeople.Option>>
 {
     public sealed record Query(UserType? UserType, string? SearchTerm)
@@ -16,6 +17,16 @@ public sealed class GetPeople(IAppDbContext context)
 
     public async Task<Result<List<Option>>> Handle(Query query, CancellationToken ct = default)
     {
+        // A directory is a staff tool: every screen that calls it — staffing a section, enrolling
+        // a student, handing a session to a substitute — belongs to staff. A student holds no
+        // permission that needs it, and the whole student body's names, emails and university
+        // codes are exactly what an open directory would hand out in bulk.
+        if (
+            !userContext.IsAdmin
+            && userContext.UserType is not (UserType.Professor or UserType.TeachingAssistant)
+        )
+            return User.Errors.Forbidden();
+
         return await context
             .Users.ApplyFilters(query)
             .OrderBy(x => x.Name)
