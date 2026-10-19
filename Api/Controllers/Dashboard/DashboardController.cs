@@ -1,11 +1,11 @@
 using Api.Common.Bases;
 using Application.Modules.Dashboard.Dashboard;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Infrastructure.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using static Domain.Modules.Identity.Permission;
 
 namespace Api.Controllers.Dashboard;
 

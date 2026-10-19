@@ -24,7 +24,7 @@ public sealed class GetById(IAppDbContext context, IUserContext userContext)
             !response.IsPublic
             && !await context.HasPermissionAsync(
                 userContext,
-                Permission.Permissions.CurriculumResources.ViewPrivate,
+                Permissions.CurriculumResources.ViewPrivate,
                 ct
             )
         )

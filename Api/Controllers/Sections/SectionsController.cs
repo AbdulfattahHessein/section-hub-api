@@ -2,10 +2,10 @@ using Api.Common.Bases;
 using Application.Common.Pagination;
 using Application.Modules.Sections.Sections;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Infrastructure.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using static Domain.Modules.Identity.Permission;
 
 namespace Api.Controllers.Sections;
 

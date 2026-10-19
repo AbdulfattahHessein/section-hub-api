@@ -4,7 +4,7 @@ using Domain.Common;
 using Infrastructure.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using static Domain.Modules.Identity.Permission;
+using Domain.Modules.Identity;
 
 namespace Api.Controllers.Academic;
 

@@ -59,7 +59,7 @@ public sealed class GetWeekContent(IAppDbContext context, IUserContext userConte
 
         var canViewPrivate = await context.HasPermissionAsync(
             userContext,
-            Permission.Permissions.CurriculumResources.ViewPrivate,
+            Permissions.CurriculumResources.ViewPrivate,
             ct
         );
 

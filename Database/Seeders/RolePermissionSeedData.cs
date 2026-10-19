@@ -1,7 +1,7 @@
 using Application.Database;
 using Domain.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
-using static Domain.Modules.Identity.Permission.Permissions;
+using static Domain.Modules.Identity.Permissions;
 
 namespace Database.Seeders;
 

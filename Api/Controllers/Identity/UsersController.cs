@@ -6,7 +6,6 @@ using Domain.Modules.Identity;
 using Infrastructure.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using static Domain.Modules.Identity.Permission;
 
 namespace Api.Controllers.Identity;
 

@@ -41,7 +41,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     {
         var canViewPrivate = await context.HasPermissionAsync(
             userContext,
-            Permission.Permissions.CurriculumResources.ViewPrivate,
+            Permissions.CurriculumResources.ViewPrivate,
             ct
         );
 

@@ -44,7 +44,7 @@ internal static class PermissionSeedData
     };
 
     public static IReadOnlyList<string> CatalogNames() =>
-        typeof(Permission.Permissions)
+        typeof(Permissions)
             .GetNestedTypes()
             .SelectMany(t =>
                 t.GetFields(

@@ -1,10 +1,10 @@
 using Api.Common.Bases;
 using Application.Modules.Timetable.Timetable;
+using Domain.Modules.Identity;
 using Domain.Modules.Venues;
 using Infrastructure.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using static Domain.Modules.Identity.Permission;
 
 namespace Api.Controllers.Sections;
 
