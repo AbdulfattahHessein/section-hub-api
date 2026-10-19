@@ -12,6 +12,37 @@ namespace Application.Common.Venues;
 public static class VenueConflicts
 {
     /// <summary>
+    /// The one definition of a slot clash: same weekday, overlapping half-open interval. The
+    /// booking rules ask it about one venue ("is this one taken?"); the free-venue search asks
+    /// it about every slot at once ("which venues answer?"), so the two can never disagree
+    /// about what "free" means.
+    /// </summary>
+    public static IQueryable<SectionScheduleSlot> Overlapping(
+        this IQueryable<SectionScheduleSlot> slots,
+        DayOfWeek day,
+        TimeOnly start,
+        TimeOnly end
+    ) => slots.Overlapping([day], start, end);
+
+    /// <inheritdoc cref="Overlapping(IQueryable{SectionScheduleSlot}, DayOfWeek, TimeOnly, TimeOnly)"/>
+    public static IQueryable<SectionScheduleSlot> Overlapping(
+        this IQueryable<SectionScheduleSlot> slots,
+        IEnumerable<DayOfWeek> days,
+        TimeOnly start,
+        TimeOnly end
+    )
+    {
+        // Materialized on purpose: EF translates Contains over a list parameter, and rebuilding
+        // the list keeps the generated SQL identical to the hand-written predicate this
+        // replaces.
+        var weekdays = days as List<DayOfWeek> ?? days.ToList();
+
+        return slots.Where(x =>
+            weekdays.Contains(x.DayOfWeek) && x.StartTime < end && start < x.EndTime
+        );
+    }
+
+    /// <summary>
     /// True when a non-cancelled session books the venue on the same date with
     /// an overlapping interval. Pass <paramref name="excludeSessionId"/> when
     /// re-booking an existing session so it does not conflict with itself.
@@ -54,9 +85,9 @@ public static class VenueConflicts
         CancellationToken ct = default
     )
     {
-        var query = context.SectionScheduleSlots.Where(x =>
-            x.VenueId == venueId && x.DayOfWeek == day && x.StartTime < end && start < x.EndTime
-        );
+        var query = context
+            .SectionScheduleSlots.Overlapping(day, start, end)
+            .Where(x => x.VenueId == venueId);
 
         if (excludeSlotId is not null)
             query = query.Where(x => x.Id != excludeSlotId.Value);

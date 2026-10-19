@@ -80,42 +80,11 @@ public sealed class DomainModuleTests
     [Fact]
     public void The_domain_module_graph_is_acyclic()
     {
-        var cycle = FindCycle(Graph);
+        var cycle = DependencyCycles.Find(Graph);
 
         Assert.True(
             cycle is null,
             cycle is null ? null : "Dependency cycle: " + string.Join(" -> ", cycle)
         );
-    }
-
-    private static List<string>? FindCycle(IReadOnlyDictionary<string, SortedSet<string>> graph)
-    {
-        var state = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var path = new List<string>();
-
-        foreach (var node in graph.Keys)
-            if (Walk(node) is { } cycle)
-                return cycle;
-
-        return null;
-
-        List<string>? Walk(string node)
-        {
-            if (state.TryGetValue(node, out var visited))
-                return visited == 1 ? [.. path, node] : null;
-
-            state[node] = 1;
-            path.Add(node);
-
-            if (graph.TryGetValue(node, out var edges))
-                foreach (var next in edges)
-                    if (Walk(next) is { } cycle)
-                        return cycle;
-
-            path.RemoveAt(path.Count - 1);
-            state[node] = 2;
-
-            return null;
-        }
     }
 }

@@ -1,4 +1,5 @@
 using Application.Common.CQRS;
+using Application.Common.Venues;
 using Application.Database;
 using Domain.Common;
 using Domain.Modules.Venues;
@@ -14,6 +15,11 @@ namespace Application.Modules.Timetable.Timetable;
 /// Weekly pattern only — date-specific reschedules are not considered.
 /// No relationship scoping: directory-style search gated by permission only.
 /// </summary>
+/// <remarks>
+/// "Overlapping" is not defined here: it comes from <see cref="VenueConflicts"/>, the same rule
+/// the booking handlers enforce. A second copy of it would be free to drift from the one that
+/// decides whether a slot may be saved.
+/// </remarks>
 public sealed class FreeVenues(IAppDbContext context)
     : IResultRequestHandler<FreeVenues.Query, List<FreeVenues.Row>>
 {
@@ -61,9 +67,7 @@ public sealed class FreeVenues(IAppDbContext context)
         var start = query.Start!.Value;
         var end = query.End!.Value;
 
-        var occupied = context.SectionScheduleSlots.Where(s =>
-            days.Contains(s.DayOfWeek) && s.StartTime < end && start < s.EndTime
-        );
+        var occupied = context.SectionScheduleSlots.Overlapping(days, start, end);
 
         if (query.TermId.HasValue)
             occupied = occupied.Where(s => s.Section.CourseOffering.TermId == query.TermId.Value);
