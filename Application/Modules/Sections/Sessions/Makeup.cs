@@ -2,6 +2,7 @@ using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Common.Venues;
 using Application.Database;
+using Application.Services.Notifications;
 using Domain.Common;
 using Domain.Modules.Sections;
 using Domain.Modules.Venues;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Sessions;
 
-public sealed class Makeup(IAppDbContext context)
+public sealed class Makeup(IAppDbContext context, INotificationDispatcher notifications)
     : IResultRequestHandler<Makeup.Command, BaseResponse>
 {
     public sealed record Command(
@@ -54,7 +55,12 @@ public sealed class Makeup(IAppDbContext context)
         if (primary is null)
             return SectionStaff.Errors.PrimaryRequired();
 
-        if (!await context.Venues.AnyAsync(x => x.Id == command.VenueId, ct))
+        var venueName = await context
+            .Venues.Where(x => x.Id == command.VenueId)
+            .Select(x => (string?)x.Name)
+            .SingleOrDefaultAsync(ct);
+
+        if (venueName is null)
             return Venue.Errors.NotFound(command.VenueId);
 
         // Conflict check: the venue is booked by another session on the same day and time.
@@ -84,6 +90,16 @@ public sealed class Makeup(IAppDbContext context)
         };
 
         context.ActualSectionSessions.Add(session);
+
+        await SessionNotifications.MakeupScheduledAsync(
+            context,
+            notifications,
+            session,
+            section.SectionNumber,
+            venueName,
+            ct
+        );
+
         await context.SaveChangesAsync(ct);
 
         return new BaseResponse(session.Id);

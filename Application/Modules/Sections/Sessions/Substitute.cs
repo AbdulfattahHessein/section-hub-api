@@ -2,6 +2,7 @@ using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
+using Application.Services.Notifications;
 using Domain.Common;
 using Domain.Modules.Identity;
 using Domain.Modules.Sections;
@@ -10,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Sessions;
 
-public sealed class Substitute(IAppDbContext context) : IResultRequestHandler<Substitute.Command>
+public sealed class Substitute(IAppDbContext context, INotificationDispatcher notifications)
+    : IResultRequestHandler<Substitute.Command>
 {
     public sealed record Command(Guid Id, Guid SubstituteTA_Id, string ChangeReason)
         : IResultRequest,
@@ -42,8 +44,23 @@ public sealed class Substitute(IAppDbContext context) : IResultRequestHandler<Su
         if (ta is null || !ta.IsActive || ta.UserType != UserType.TeachingAssistant)
             return SectionStaff.Errors.InvalidTA();
 
+        // Handing the session to the TA who already owns it changes nothing worth announcing.
+        var replaced = session.EffectiveTA_Id != ta.Id;
+
         session.EffectiveTA_Id = ta.Id;
         session.ChangeReason = $"معيد بديل ({ta.Name}): {command.ChangeReason.Trim()}";
+
+        if (replaced)
+            await SessionNotifications.SubstituteAssignedAsync(
+                context,
+                notifications,
+                session,
+                await SessionNotifications.SectionNumberAsync(context, session.SectionId, ct),
+                ta.Id,
+                ta.Name,
+                command.ChangeReason.Trim(),
+                ct
+            );
 
         await context.SaveChangesAsync(ct);
 

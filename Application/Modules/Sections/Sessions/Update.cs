@@ -3,6 +3,7 @@ using Application.Common.CQRS;
 using Application.Common.Venues;
 using Application.Database;
 using Application.Database.Extensions;
+using Application.Services.Notifications;
 using Domain.Common;
 using Domain.Modules.Sections;
 using Domain.Modules.Venues;
@@ -11,7 +12,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Sessions;
 
-public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context, INotificationDispatcher notifications)
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
         Guid Id,
@@ -44,7 +46,12 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
     {
         var session = await context.ActualSectionSessions.GetByIdAsync(command.Id, ct);
 
-        if (!await context.Venues.AnyAsync(x => x.Id == command.VenueId, ct))
+        var venueName = await context
+            .Venues.Where(x => x.Id == command.VenueId)
+            .Select(x => (string?)x.Name)
+            .SingleOrDefaultAsync(ct);
+
+        if (venueName is null)
             return Venue.Errors.NotFound(command.VenueId);
 
         if (
@@ -67,6 +74,15 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
         )
             return SectionScheduleSlot.Errors.VenueConflict();
 
+        // A request that changes nothing is not worth announcing: the message is about the
+        // change, not about the save.
+        var changed =
+            session.VenueId != command.VenueId
+            || session.Date != command.Date
+            || session.StartTime != command.StartTime
+            || session.EndTime != command.EndTime
+            || session.Status != command.Status;
+
         session.VenueId = command.VenueId;
         session.Date = command.Date;
         session.StartTime = command.StartTime;
@@ -75,6 +91,16 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
         session.ChangeReason = string.IsNullOrWhiteSpace(command.ChangeReason)
             ? null
             : command.ChangeReason.Trim();
+
+        if (changed)
+            await SessionNotifications.SessionChangedAsync(
+                context,
+                notifications,
+                session,
+                await SessionNotifications.SectionNumberAsync(context, session.SectionId, ct),
+                venueName,
+                ct
+            );
 
         await context.SaveChangesAsync(ct);
 

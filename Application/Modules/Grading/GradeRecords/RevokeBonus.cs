@@ -1,17 +1,23 @@
+using System.Globalization;
 using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Services.Notifications;
 using Domain.Common;
 using Domain.Modules.Academic;
 using Domain.Modules.Grading;
 using Domain.Modules.Identity;
+using Domain.Modules.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Grading.GradeRecords;
 
-public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<RevokeBonus.Command>
+public sealed class RevokeBonus(
+    IAppDbContext context,
+    IUserContext userContext,
+    INotificationDispatcher notifications
+) : IResultRequestHandler<RevokeBonus.Command>
 {
     public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
@@ -41,6 +47,18 @@ public sealed class RevokeBonus(IAppDbContext context, IUserContext userContext)
         }
 
         context.StudentBonusRecords.Remove(bonus);
+
+        await notifications.NotifyAsync(
+            bonus.StudentId,
+            NotificationType.Grades,
+            "سحب درجات بونص",
+            $"سُحبت منك {bonus.Points.ToString(CultureInfo.InvariantCulture)} درجة بونص."
+                + $" السبب: {bonus.Reason}",
+            bonus.Id,
+            nameof(StudentBonusRecord),
+            ct
+        );
+
         await context.SaveChangesAsync(ct);
 
         return Result.Success();

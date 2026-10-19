@@ -1,18 +1,24 @@
+using System.Globalization;
 using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
+using Application.Services.Notifications;
 using Domain.Common;
 using Domain.Modules.Grading;
 using Domain.Modules.Identity;
+using Domain.Modules.Notifications;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Grading.GradeRecords;
 
-public sealed class GrantBonus(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<GrantBonus.Command, BaseResponse>
+public sealed class GrantBonus(
+    IAppDbContext context,
+    IUserContext userContext,
+    INotificationDispatcher notifications
+) : IResultRequestHandler<GrantBonus.Command, BaseResponse>
 {
     public sealed record Command(
         Guid StudentId,
@@ -78,6 +84,18 @@ public sealed class GrantBonus(IAppDbContext context, IUserContext userContext)
         };
 
         context.StudentBonusRecords.Add(bonus);
+
+        await notifications.NotifyAsync(
+            bonus.StudentId,
+            NotificationType.Grades,
+            "درجات بونص",
+            $"أُضيفت إليك {bonus.Points.ToString(CultureInfo.InvariantCulture)} درجة بونص."
+                + $" السبب: {bonus.Reason}",
+            bonus.Id,
+            nameof(StudentBonusRecord),
+            ct
+        );
+
         await context.SaveChangesAsync(ct);
 
         return new BaseResponse(bonus.Id);
