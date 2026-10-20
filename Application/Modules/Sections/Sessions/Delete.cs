@@ -40,6 +40,16 @@ public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete
                 "لا يمكن حذف جلسة عليها حضور أو درجات مسجلة — قم بإلغائها بدلاً من ذلك."
             );
 
+        // A makeup points at its original. Deleting the original must not take the makeup with
+        // it (that meeting may still happen), so the link is cleared here, in the same unit of
+        // work — the self-reference itself is NO ACTION.
+        var makeups = await context
+            .ActualSectionSessions.Where(x => x.MakeupForSessionId == session.Id)
+            .ToListAsync(ct);
+
+        foreach (var makeup in makeups)
+            makeup.MakeupForSessionId = null;
+
         context.ActualSectionSessions.Remove(session);
         await context.SaveChangesAsync(ct);
 

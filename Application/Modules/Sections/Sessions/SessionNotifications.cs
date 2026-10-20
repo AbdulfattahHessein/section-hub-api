@@ -53,13 +53,17 @@ internal static class SessionNotifications
                 ct
             );
 
-    /// <summary>A makeup session was scheduled for the section.</summary>
+    /// <summary>
+    /// A makeup session was scheduled for the section. When it compensates a specific meeting,
+    /// the message says which one — a date alone leaves the student guessing which week moved.
+    /// </summary>
     public static Task MakeupScheduledAsync(
         IAppDbContext context,
         INotificationDispatcher notifications,
         ActualSectionSession session,
         string sectionNumber,
         string venueName,
+        int? compensatedWeek,
         CancellationToken ct
     ) =>
         SendToStudentsAsync(
@@ -69,6 +73,11 @@ internal static class SessionNotifications
             "جلسة تعويضية جديدة",
             $"تم تحديد جلسة تعويضية لسكشن {sectionNumber} يوم {Date(session)} من"
                 + $" {Time(session.StartTime)} إلى {Time(session.EndTime)} في {venueName}."
+                + (
+                    compensatedWeek is null
+                        ? string.Empty
+                        : $" (تعويضًا عن جلسة الأسبوع {compensatedWeek})"
+                )
                 + Reason(session.ChangeReason),
             ct
         );

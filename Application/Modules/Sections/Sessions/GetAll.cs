@@ -39,6 +39,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         public DateTimeOffset? AttendanceClosedAt { get; init; }
         public string? AttendanceClosedBy_Name { get; init; }
         public string? AttendanceEditReason { get; init; }
+        public Guid? MakeupForSessionId { get; init; }
     };
 
     public static Expression<Func<ActualSectionSession, Response>> Selector =>
@@ -63,6 +64,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             AttendanceClosedBy_Name =
                 s.AttendanceClosedBy != null ? s.AttendanceClosedBy.Name : null,
             AttendanceEditReason = s.AttendanceEditReason,
+            MakeupForSessionId = s.MakeupForSessionId,
         };
 
     public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>

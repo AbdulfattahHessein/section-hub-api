@@ -21,7 +21,8 @@ public sealed class Makeup(IAppDbContext context, INotificationDispatcher notifi
         DateOnly Date,
         TimeOnly StartTime,
         TimeOnly EndTime,
-        string ChangeReason
+        string ChangeReason,
+        Guid? MakeupForSessionId = null
     ) : IResultRequest<BaseResponse>, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
@@ -89,6 +90,32 @@ public sealed class Makeup(IAppDbContext context, INotificationDispatcher notifi
             ChangeReason = command.ChangeReason.Trim(),
         };
 
+        int? compensatedWeek = null;
+        if (command.MakeupForSessionId is { } originalId)
+        {
+            var original = await context.ActualSectionSessions.SingleOrDefaultAsync(
+                x => x.Id == originalId && x.SectionId == section.Id,
+                ct
+            );
+
+            if (original is null)
+                return ActualSectionSession.Errors.MakeupTargetNotFound(originalId);
+
+            if (!original.CanBeCompensated)
+                return ActualSectionSession.Errors.MakeupOfMakeup();
+
+            if (
+                await context.ActualSectionSessions.AnyAsync(
+                    x => x.MakeupForSessionId == originalId,
+                    ct
+                )
+            )
+                return ActualSectionSession.Errors.AlreadyCompensated();
+
+            session.MakeupForSessionId = originalId;
+            compensatedWeek = original.WeekNumber;
+        }
+
         context.ActualSectionSessions.Add(session);
 
         await SessionNotifications.MakeupScheduledAsync(
@@ -97,6 +124,7 @@ public sealed class Makeup(IAppDbContext context, INotificationDispatcher notifi
             session,
             section.SectionNumber,
             venueName,
+            compensatedWeek,
             ct
         );
 

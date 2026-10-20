@@ -924,6 +924,9 @@ namespace Database.Migrations
                     b.Property<TimeOnly>("EndTime")
                         .HasColumnType("time");
 
+                    b.Property<Guid?>("MakeupForSessionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("OriginalTA_Id")
                         .HasColumnType("uniqueidentifier");
 
@@ -957,6 +960,10 @@ namespace Database.Migrations
                     b.HasIndex("Date");
 
                     b.HasIndex("EffectiveTA_Id");
+
+                    b.HasIndex("MakeupForSessionId")
+                        .IsUnique()
+                        .HasFilter("[MakeupForSessionId] IS NOT NULL");
 
                     b.HasIndex("OriginalTA_Id");
 
@@ -1400,6 +1407,11 @@ namespace Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Modules.Sections.ActualSectionSession", "MakeupFor")
+                        .WithMany("Makeups")
+                        .HasForeignKey("MakeupForSessionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Modules.Identity.User", "OriginalTA")
                         .WithMany()
                         .HasForeignKey("OriginalTA_Id")
@@ -1421,6 +1433,8 @@ namespace Database.Migrations
                     b.Navigation("AttendanceClosedBy");
 
                     b.Navigation("EffectiveTA");
+
+                    b.Navigation("MakeupFor");
 
                     b.Navigation("OriginalTA");
 
@@ -1598,6 +1612,11 @@ namespace Database.Migrations
             modelBuilder.Entity("Domain.Modules.Identity.User", b =>
                 {
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Sections.ActualSectionSession", b =>
+                {
+                    b.Navigation("Makeups");
                 });
 
             modelBuilder.Entity("Domain.Modules.Sections.Section", b =>

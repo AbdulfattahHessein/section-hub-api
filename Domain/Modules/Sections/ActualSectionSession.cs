@@ -43,11 +43,19 @@ public sealed partial class ActualSectionSession : Entity
     /// </summary>
     public string? AttendanceEditReason { get; set; }
 
+    /// <summary>
+    /// The session this meeting compensates, when this one is a makeup. Null for a regular
+    /// session, so the timetable can still read "a session happened" without joining anything.
+    /// </summary>
+    public Guid? MakeupForSessionId { get; set; }
+
     public Section Section { get; set; } = null!;
     public Venue Venue { get; set; } = null!;
     public User OriginalTA { get; set; } = null!;
     public User EffectiveTA { get; set; } = null!;
     public User? AttendanceClosedBy { get; set; }
+    public ActualSectionSession? MakeupFor { get; set; }
+    public ICollection<ActualSectionSession> Makeups { get; set; } = [];
 }
 
 public sealed partial class ActualSectionSession
@@ -63,6 +71,12 @@ public sealed partial class ActualSectionSession
     /// sign-off is that the numbers stop moving while grades are computed from them.
     /// </summary>
     public bool IsAttendanceClosed => AttendanceClosedAt is not null;
+
+    /// <summary>
+    /// A makeup compensates a meeting that did not happen, so a compensation cannot itself be
+    /// compensated: the graph stays one level deep and the timetable never chains surrogates.
+    /// </summary>
+    public bool CanBeCompensated => MakeupForSessionId is null;
 
     public static class Errors
     {
@@ -106,6 +120,24 @@ public sealed partial class ActualSectionSession
             new ValidationError(
                 $"{nameof(ActualSectionSession)}.{nameof(ReopenReasonRequired)}",
                 "سبب إعادة فتح الجلسة إجباري."
+            );
+
+        public static Error MakeupTargetNotFound(Guid id) =>
+            new ValidationError(
+                $"{nameof(ActualSectionSession)}.{nameof(MakeupTargetNotFound)}",
+                $"الجلسة المطلوب تعويضها غير موجودة في هذا السكشن ('{id}')."
+            );
+
+        public static Error MakeupOfMakeup() =>
+            new ValidationError(
+                $"{nameof(ActualSectionSession)}.{nameof(MakeupOfMakeup)}",
+                "لا يمكن ربط تعويض بجلسة تعويض — اربطه بالجلسة الأصلية."
+            );
+
+        public static Error AlreadyCompensated() =>
+            new ValidationError(
+                $"{nameof(ActualSectionSession)}.{nameof(AlreadyCompensated)}",
+                "هذه الجلسة لها جلسة تعويض بالفعل."
             );
     }
 }

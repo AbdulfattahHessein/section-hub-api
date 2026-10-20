@@ -48,5 +48,20 @@ internal sealed class ActualSectionSessionConfig : IEntityTypeConfiguration<Actu
             .WithMany()
             .HasForeignKey(x => x.AttendanceClosedBy_Id)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // A self-reference cannot cascade here: SQL Server refuses a second cascade path to
+        // this table, so the link is cleared by the delete handler before the original goes.
+        builder
+            .HasOne(x => x.MakeupFor)
+            .WithMany(x => x.Makeups)
+            .HasForeignKey(x => x.MakeupForSessionId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // One makeup per session. SQL Server considers NULLs equal in a unique index, so the
+        // index has to exclude the sessions that are not makeups.
+        builder
+            .HasIndex(x => x.MakeupForSessionId)
+            .IsUnique()
+            .HasFilter("[MakeupForSessionId] IS NOT NULL");
     }
 }
