@@ -5,6 +5,7 @@ using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Attendance;
+using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Attendance.Attendance;
@@ -29,6 +30,9 @@ public sealed class MarkAllPresent(IAppDbContext context, IUserContext userConte
         );
         if (session is null)
             return Domain.Modules.Identity.User.Errors.Forbidden();
+
+        if (!session.AcceptsAttendance)
+            return ActualSectionSession.Errors.AttendanceOnCancelled();
 
         var enrolledIds = await context
             .SectionEnrollments.Where(x => x.SectionId == session.SectionId)

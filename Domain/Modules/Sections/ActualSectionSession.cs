@@ -39,6 +39,12 @@ public sealed partial class ActualSectionSession : Entity
 
 public sealed partial class ActualSectionSession
 {
+    /// <summary>
+    /// Whether attendance can still be marked. A cancelled session never took place, so its
+    /// roster is history: marking it would count a meeting the section did not have.
+    /// </summary>
+    public bool AcceptsAttendance => Status != SessionStatus.Cancelled;
+
     public static class Errors
     {
         public static Error NotFound(Guid id) =>
@@ -57,6 +63,12 @@ public sealed partial class ActualSectionSession
             new ValidationError(
                 $"{nameof(ActualSectionSession)}.ChangeReasonRequired",
                 "سبب التغيير إجباري عند تعديل أو إلغاء الجلسة."
+            );
+
+        public static Error AttendanceOnCancelled() =>
+            new ValidationError(
+                $"{nameof(ActualSectionSession)}.AttendanceOnCancelled",
+                "لا يمكن تسجيل الحضور في جلسة ملغية — الجلسة لم تنعقد."
             );
     }
 }

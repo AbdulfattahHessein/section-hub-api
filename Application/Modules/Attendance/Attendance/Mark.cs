@@ -6,6 +6,7 @@ using Application.Database.Extensions;
 using Application.Services.Notifications;
 using Domain.Common;
 using Domain.Modules.Attendance;
+using Domain.Modules.Sections;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
@@ -48,6 +49,9 @@ public sealed class Mark(
         );
         if (session is null)
             return Domain.Modules.Identity.User.Errors.Forbidden();
+
+        if (!session.AcceptsAttendance)
+            return ActualSectionSession.Errors.AttendanceOnCancelled();
 
         if (
             command.Status == AttendanceStatus.Excused
