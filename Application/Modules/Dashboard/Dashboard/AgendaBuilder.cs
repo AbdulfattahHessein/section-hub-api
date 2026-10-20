@@ -157,6 +157,13 @@ public static class AgendaBuilder
                 claimed.Add(session.Id);
             }
 
+            // No record = no status. GetValueOrDefault would hand back 0, which the home page
+            // would draw as an absence on every session nobody has marked yet.
+            AttendanceStatus? marked =
+                session is not null && recordBySession.TryGetValue(session.Id, out var status)
+                    ? status
+                    : null;
+
             result.Add(
                 new Row(
                     r.SectionId,
@@ -172,7 +179,7 @@ public static class AgendaBuilder
                     r.VenueName,
                     week,
                     session,
-                    session is null ? null : recordBySession.GetValueOrDefault(session.Id)
+                    marked
                 )
             );
         }
