@@ -99,12 +99,12 @@ internal static class AttendanceNotifications
 
         // The student's own marked sessions in this course. Guest rows stay out: they belong to
         // another section's session and would count the same week twice.
-        var ownRecords = context.AttendanceRecords.Where(r =>
-            r.StudentId == record.StudentId
-            && !r.IsGuest
-            && r.Session.Section.CourseOfferingId == offeringId
-            && r.Session.Status != SessionStatus.Cancelled
-        );
+        var ownRecords = context
+            .AttendanceRecords.Countable()
+            .Where(r =>
+                r.StudentId == record.StudentId
+                && r.Session.Section.CourseOfferingId == offeringId
+            );
 
         var marked = await ownRecords.CountAsync(ct);
         var absent = await ownRecords.CountAsync(r => r.Status == AttendanceStatus.Absent, ct);

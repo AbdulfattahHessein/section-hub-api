@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -69,9 +70,8 @@ public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
             .CountAsync(ct);
 
         var counts = await context
-            .AttendanceRecords.Where(r =>
-                r.StudentId == me && !r.IsGuest && sectionIds.Contains(r.Session.SectionId)
-            )
+            .AttendanceRecords.Countable()
+            .Where(r => r.StudentId == me && sectionIds.Contains(r.Session.SectionId))
             .GroupBy(r => r.Status)
             .Select(g => new { g.Key, Count = g.Count() })
             .ToListAsync(ct);
@@ -85,7 +85,7 @@ public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
         // Late and excused count as attended.
         var marked = present + absent + late + excused;
         var attended = present + late + excused;
-        var rate = marked == 0 ? 0 : (int)Math.Round(100.0 * attended / marked);
+        var rate = AttendancePolicy.AttendancePercent(attended, marked);
 
         return new Response(
             enrollments.Count,

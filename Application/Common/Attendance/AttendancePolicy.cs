@@ -34,6 +34,13 @@ public static class AttendancePolicy
     public static double AbsencePercent(int absent, int marked) =>
         marked <= 0 ? 0 : 100.0 * absent / marked;
 
+    /// <summary>
+    /// Attendance as a percentage of marked sessions. Late and excused count as attended, the
+    /// same way <see cref="AbsencePercent"/> treats them: 100 minus the absence rate.
+    /// </summary>
+    public static int AttendancePercent(int attended, int marked) =>
+        marked <= 0 ? 0 : (int)Math.Round(100.0 * attended / marked);
+
     /// <summary>True when <paramref name="absent"/> out of <paramref name="marked"/> reaches the warning line.</summary>
     public static bool ReachesWarningLine(int absent, int marked) =>
         AbsencePercent(absent, marked) >= WarningAbsencePercent;

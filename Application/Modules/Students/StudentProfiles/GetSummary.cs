@@ -1,8 +1,10 @@
 using Application.Authentication;
+using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
 using Domain.Modules.Attendance;
+using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Students.StudentProfiles;
@@ -64,9 +66,8 @@ public sealed class GetSummary(IAppDbContext context, IUserContext userContext)
         var sectionIds = visible.Select(e => e.SectionId).ToList();
 
         var counts = await context
-            .AttendanceRecords.Where(r =>
-                r.StudentId == query.StudentId && sectionIds.Contains(r.Session.SectionId)
-            )
+            .AttendanceRecords.Countable()
+            .Where(r => r.StudentId == query.StudentId && sectionIds.Contains(r.Session.SectionId))
             .GroupBy(r => new { r.Session.SectionId, r.Status })
             .Select(g => new
             {
@@ -86,7 +87,9 @@ public sealed class GetSummary(IAppDbContext context, IUserContext userContext)
         var taBySection = primaryTas.ToDictionary(x => x.SectionId, x => x.Name);
 
         var sessionCounts = await context
-            .ActualSectionSessions.Where(s => sectionIds.Contains(s.SectionId))
+            .ActualSectionSessions.Where(s =>
+                sectionIds.Contains(s.SectionId) && s.Status != SessionStatus.Cancelled
+            )
             .GroupBy(s => s.SectionId)
             .Select(g => new { SectionId = g.Key, Count = g.Count() })
             .ToListAsync(ct);
@@ -114,7 +117,7 @@ public sealed class GetSummary(IAppDbContext context, IUserContext userContext)
                     absent,
                     late,
                     excused,
-                    Rate(present + late + excused, marked),
+                    AttendancePolicy.AttendancePercent(present + late + excused, marked),
                     total,
                     Math.Max(0, total - marked)
                 );
@@ -132,14 +135,11 @@ public sealed class GetSummary(IAppDbContext context, IUserContext userContext)
             sections.Sum(s => s.Absent),
             sections.Sum(s => s.Late),
             sections.Sum(s => s.Excused),
-            Rate(attended, markedTotal),
+            AttendancePolicy.AttendancePercent(attended, markedTotal),
             totalSessions,
             Math.Max(0, totalSessions - markedTotal)
         );
 
         return new Response(student, stats, sections);
     }
-
-    private static int Rate(int attended, int marked) =>
-        marked == 0 ? 0 : (int)Math.Round(100.0 * attended / marked);
 }

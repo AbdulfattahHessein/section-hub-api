@@ -19,6 +19,20 @@ public sealed class AttendancePolicyTests
     }
 
     [Fact]
+    public void Attendance_is_the_share_of_marked_sessions_that_were_attended()
+    {
+        Assert.Equal(85, AttendancePolicy.AttendancePercent(17, 20));
+        Assert.Equal(100, AttendancePolicy.AttendancePercent(20, 20));
+        Assert.Equal(0, AttendancePolicy.AttendancePercent(0, 20));
+    }
+
+    [Fact]
+    public void A_student_with_nothing_marked_has_no_attendance_rate()
+    {
+        Assert.Equal(0, AttendancePolicy.AttendancePercent(0, 0));
+    }
+
+    [Fact]
     public void The_warning_line_is_reached_when_the_rate_equals_it()
     {
         Assert.False(AttendancePolicy.ReachesWarningLine(2, 20));

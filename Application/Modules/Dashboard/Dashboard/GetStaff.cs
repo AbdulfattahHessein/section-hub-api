@@ -139,7 +139,8 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
         //    (late and excused count as attended).
         var riskCount = await context
             .AttendanceRecords.AsNoTracking()
-            .Where(r => !r.IsGuest && sectionIds.Contains(r.Session.SectionId))
+            .Countable()
+            .Where(r => sectionIds.Contains(r.Session.SectionId))
             .GroupBy(r => r.StudentId)
             .Select(g => new
             {

@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -45,9 +46,8 @@ public sealed class GetAttendance(IAppDbContext context, IUserContext userContex
         var sectionIds = visible.Select(e => e.SectionId).ToList();
 
         var records = await context
-            .AttendanceRecords.Where(r =>
-                r.StudentId == query.StudentId && sectionIds.Contains(r.Session.SectionId)
-            )
+            .AttendanceRecords.Countable()
+            .Where(r => r.StudentId == query.StudentId && sectionIds.Contains(r.Session.SectionId))
             .OrderByDescending(r => r.Session.Date)
             .ThenByDescending(r => r.Session.StartTime)
             .Select(r => new AttendanceDto(
