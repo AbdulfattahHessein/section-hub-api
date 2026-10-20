@@ -19,6 +19,14 @@ public sealed class AttendanceController(IMediator mediator) : ApiController(med
     ) => await HandleAsync(command, ct);
 
     [HasPermission(Permissions.Attendance.Create)]
+    [HttpPost("sessions/{sessionId:guid}/marks")]
+    public async Task<ActionResult<SaveSessionAttendance.Response>> SaveSessionMarks(
+        Guid sessionId,
+        SaveSessionAttendance.Command command,
+        CancellationToken ct
+    ) => await HandleAsync(command with { SessionId = sessionId }, ct);
+
+    [HasPermission(Permissions.Attendance.Create)]
     [HttpPost("sessions/{sessionId:guid}/mark-all-present")]
     public async Task<ActionResult<MarkAllPresent.Response>> MarkAllPresent(
         Guid sessionId,

@@ -47,5 +47,15 @@ public sealed partial class AttendanceRecord
                 $"{nameof(AttendanceRecord)}.NoHomeSection",
                 "الطالب الضيف يجب أن يكون مسكنا في سكشن آخر لنفس الطرح."
             );
+
+        /// <summary>
+        /// A batch arrived for a student who is no longer on this section's roster: the sheet
+        /// the caller edited is out of date, and saving it would attach a mark to nobody.
+        /// </summary>
+        public static Error StaleRoster() =>
+            new ValidationError(
+                $"{nameof(AttendanceRecord)}.{nameof(StaleRoster)}",
+                "قائمة الطلاب تغيّرت — أعد تحميل الصفحة ثم احفظ مرة أخرى."
+            );
     }
 }
