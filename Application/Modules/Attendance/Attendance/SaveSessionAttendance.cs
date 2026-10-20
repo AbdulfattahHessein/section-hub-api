@@ -78,6 +78,9 @@ public sealed class SaveSessionAttendance(
         if (!session.AcceptsAttendance)
             return ActualSectionSession.Errors.AttendanceOnCancelled();
 
+        if (session.IsAttendanceClosed)
+            return ActualSectionSession.Errors.AttendanceClosed();
+
         var studentIds = command.Marks.Select(mark => mark.StudentId).ToList();
         var enrolled = await context
             .SectionEnrollments.Where(x =>

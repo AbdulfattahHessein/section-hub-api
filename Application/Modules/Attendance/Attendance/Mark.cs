@@ -53,6 +53,9 @@ public sealed class Mark(
         if (!session.AcceptsAttendance)
             return ActualSectionSession.Errors.AttendanceOnCancelled();
 
+        if (session.IsAttendanceClosed)
+            return ActualSectionSession.Errors.AttendanceClosed();
+
         if (
             command.Status == AttendanceStatus.Excused
             && string.IsNullOrWhiteSpace(command.ExcusedReason)

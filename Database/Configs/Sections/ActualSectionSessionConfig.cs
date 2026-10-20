@@ -40,5 +40,13 @@ internal sealed class ActualSectionSessionConfig : IEntityTypeConfiguration<Actu
             .WithMany()
             .HasForeignKey(x => x.EffectiveTA_Id)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(x => x.AttendanceEditReason).HasMaxLength(500);
+
+        builder
+            .HasOne(x => x.AttendanceClosedBy)
+            .WithMany()
+            .HasForeignKey(x => x.AttendanceClosedBy_Id)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

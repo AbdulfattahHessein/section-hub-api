@@ -31,10 +31,23 @@ public sealed partial class ActualSectionSession : Entity
     public SessionStatus Status { get; set; }
     public string? ChangeReason { get; set; }
 
+    /// <summary>When the sheet was signed off. Null while the session is still open.</summary>
+    public DateTimeOffset? AttendanceClosedAt { get; set; }
+
+    /// <summary>Who signed it off.</summary>
+    public Guid? AttendanceClosedBy_Id { get; set; }
+
+    /// <summary>
+    /// Why the sheet was reopened after a sign-off. Reopening is an exception, so the reason
+    /// travels with the session and the audit trail keeps every change around it.
+    /// </summary>
+    public string? AttendanceEditReason { get; set; }
+
     public Section Section { get; set; } = null!;
     public Venue Venue { get; set; } = null!;
     public User OriginalTA { get; set; } = null!;
     public User EffectiveTA { get; set; } = null!;
+    public User? AttendanceClosedBy { get; set; }
 }
 
 public sealed partial class ActualSectionSession
@@ -44,6 +57,12 @@ public sealed partial class ActualSectionSession
     /// roster is history: marking it would count a meeting the section did not have.
     /// </summary>
     public bool AcceptsAttendance => Status != SessionStatus.Cancelled;
+
+    /// <summary>
+    /// A signed-off sheet is frozen until someone reopens it with a reason: the point of a
+    /// sign-off is that the numbers stop moving while grades are computed from them.
+    /// </summary>
+    public bool IsAttendanceClosed => AttendanceClosedAt is not null;
 
     public static class Errors
     {
@@ -69,6 +88,24 @@ public sealed partial class ActualSectionSession
             new ValidationError(
                 $"{nameof(ActualSectionSession)}.AttendanceOnCancelled",
                 "لا يمكن تسجيل الحضور في جلسة ملغية — الجلسة لم تنعقد."
+            );
+
+        public static Error AttendanceClosed() =>
+            new ValidationError(
+                $"{nameof(ActualSectionSession)}.AttendanceClosed",
+                "الجلسة معتمدة — افتحها للتعديل قبل أي تغيير في الحضور."
+            );
+
+        public static Error NothingToApprove() =>
+            new ValidationError(
+                $"{nameof(ActualSectionSession)}.{nameof(NothingToApprove)}",
+                "لا يوجد حضور مسجّل في هذه الجلسة — سجّل الحضور ثم اعتمدها."
+            );
+
+        public static Error ReopenReasonRequired() =>
+            new ValidationError(
+                $"{nameof(ActualSectionSession)}.{nameof(ReopenReasonRequired)}",
+                "سبب إعادة فتح الجلسة إجباري."
             );
     }
 }

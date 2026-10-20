@@ -36,6 +36,9 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         public required string EffectiveTA_Name { get; init; }
         public required SessionStatus Status { get; init; }
         public string? ChangeReason { get; init; }
+        public DateTimeOffset? AttendanceClosedAt { get; init; }
+        public string? AttendanceClosedBy_Name { get; init; }
+        public string? AttendanceEditReason { get; init; }
     };
 
     public static Expression<Func<ActualSectionSession, Response>> Selector =>
@@ -56,6 +59,10 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             EffectiveTA_Name = s.EffectiveTA.Name,
             Status = s.Status,
             ChangeReason = s.ChangeReason,
+            AttendanceClosedAt = s.AttendanceClosedAt,
+            AttendanceClosedBy_Name =
+                s.AttendanceClosedBy != null ? s.AttendanceClosedBy.Name : null,
+            AttendanceEditReason = s.AttendanceEditReason,
         };
 
     public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>

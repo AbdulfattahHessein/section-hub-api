@@ -33,6 +33,21 @@ public sealed class AttendanceController(IMediator mediator) : ApiController(med
         CancellationToken ct
     ) => await HandleAsync(new MarkAllPresent.Command(sessionId), ct);
 
+    [HasPermission(Permissions.Attendance.Create)]
+    [HttpPost("sessions/{sessionId:guid}/close")]
+    public async Task<ActionResult<BaseResponse>> CloseSession(
+        Guid sessionId,
+        CancellationToken ct
+    ) => await HandleAsync(new CloseSessionAttendance.Command(sessionId), ct);
+
+    [HasPermission(Permissions.Attendance.Create)]
+    [HttpPost("sessions/{sessionId:guid}/reopen")]
+    public async Task<ActionResult<BaseResponse>> ReopenSession(
+        Guid sessionId,
+        ReopenSessionAttendance.Command command,
+        CancellationToken ct
+    ) => await HandleAsync(command with { SessionId = sessionId }, ct);
+
     [HasPermission(Permissions.Attendance.View)]
     [HttpGet("sessions/{sessionId:guid}")]
     public async Task<ActionResult<List<GetSessionAttendance.Response>>> GetSessionAttendance(

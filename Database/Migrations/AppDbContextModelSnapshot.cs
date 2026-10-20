@@ -895,6 +895,16 @@ namespace Database.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
 
+                    b.Property<DateTimeOffset?>("AttendanceClosedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("AttendanceClosedBy_Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AttendanceEditReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("ChangeReason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -941,6 +951,8 @@ namespace Database.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AttendanceClosedBy_Id");
 
                     b.HasIndex("Date");
 
@@ -1377,6 +1389,11 @@ namespace Database.Migrations
 
             modelBuilder.Entity("Domain.Modules.Sections.ActualSectionSession", b =>
                 {
+                    b.HasOne("Domain.Modules.Identity.User", "AttendanceClosedBy")
+                        .WithMany()
+                        .HasForeignKey("AttendanceClosedBy_Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Modules.Identity.User", "EffectiveTA")
                         .WithMany()
                         .HasForeignKey("EffectiveTA_Id")
@@ -1400,6 +1417,8 @@ namespace Database.Migrations
                         .HasForeignKey("VenueId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("AttendanceClosedBy");
 
                     b.Navigation("EffectiveTA");
 

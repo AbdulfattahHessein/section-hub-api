@@ -34,6 +34,9 @@ public sealed class MarkAllPresent(IAppDbContext context, IUserContext userConte
         if (!session.AcceptsAttendance)
             return ActualSectionSession.Errors.AttendanceOnCancelled();
 
+        if (session.IsAttendanceClosed)
+            return ActualSectionSession.Errors.AttendanceClosed();
+
         var enrolledIds = await context
             .SectionEnrollments.Where(x => x.SectionId == session.SectionId)
             .Select(x => x.StudentId)
