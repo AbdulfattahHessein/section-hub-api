@@ -10,6 +10,8 @@ namespace Application.Modules.Dashboard.Dashboard;
 /// <summary>
 /// Shared agenda assembly: weekly slots of a section scope on a given date,
 /// matched against actual sessions (exact date first, then same week).
+/// Cancelled sessions stay in the result so the row can say the meeting was
+/// called off; the caller decides how to draw that.
 /// When <paramref name="meStudentId"/> is provided (student agenda) each row
 /// also carries the caller's own attendance status on the matched session.
 /// </summary>
@@ -24,7 +26,8 @@ public static class AgendaBuilder
         TimeOnly StartTime,
         TimeOnly EndTime,
         DateOnly Date,
-        int WeekNumber
+        int WeekNumber,
+        string? ChangeReason
     );
 
     public sealed record Row(
@@ -86,14 +89,13 @@ public static class AgendaBuilder
             .ToList();
 
         // Bounded fetch: exact-date matches plus only the sessions of the target weeks —
-        // never the whole term. Section-scope, excluding cancelled; matched by exact
-        // date first, then same week.
+        // never the whole term. Section-scope, cancelled sessions included so the day can
+        // say a meeting was called off instead of looking empty; matched by exact date
+        // first, then same week.
         var sessions = await context
             .ActualSectionSessions.AsNoTracking()
             .Where(s =>
-                sectionIds.Contains(s.SectionId)
-                && s.Status != SessionStatus.Cancelled
-                && (s.Date == date || weeks.Contains(s.WeekNumber))
+                sectionIds.Contains(s.SectionId) && (s.Date == date || weeks.Contains(s.WeekNumber))
             )
             .Select(s => new SessionDto(
                 s.Id,
@@ -104,7 +106,8 @@ public static class AgendaBuilder
                 s.StartTime,
                 s.EndTime,
                 s.Date,
-                s.WeekNumber
+                s.WeekNumber,
+                s.ChangeReason
             ))
             .ToListAsync(ct);
 
@@ -137,8 +140,12 @@ public static class AgendaBuilder
 
             // 1) A session on exactly this date.
             // 2) Otherwise: the same week's session (e.g. created on another day).
+            // Status breaks ties so a live session wins over a cancelled one.
             var session =
-                mySessions.FirstOrDefault(s => s.Date == date)
+                mySessions
+                    .Where(s => s.Date == date)
+                    .OrderBy(s => s.Status)
+                    .FirstOrDefault()
                 ?? mySessions
                     .Where(s => s.WeekNumber == week && !claimed.Contains(s.Id))
                     .OrderBy(s => s.Status)
