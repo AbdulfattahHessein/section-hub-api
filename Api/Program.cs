@@ -40,7 +40,15 @@ app.UseStaticFiles();
 // can see one, and an IP-only window throttles a whole campus behind one NAT.
 app.UseAuthentication();
 
-app.UseRateLimiter();
+// Development traffic is nothing like production traffic: hot reload, repeated app
+// boots and E2E runs burn through the production windows and surface spurious 429s
+// that look like real bugs. The limiter stays registered (so [EnableRateLimiting]
+// metadata and configuration are identical everywhere), it just never runs on a
+// developer machine.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseRateLimiter();
+}
 
 app.UseAuthorization();
 
