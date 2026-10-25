@@ -20,6 +20,9 @@ public sealed class AuthController(IMediator mediator, ICookieService cookieServ
         CancellationToken ct
     ) => await HandleAsync(command, ct);
 
+    // Logout must clear the cookie even when the token is already invalid or
+    // expired: otherwise the browser keeps sending a stale cookie forever.
+    [AllowAnonymous]
     [HttpPost("logout")]
     public ActionResult Logout()
     {
