@@ -23,6 +23,7 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
         {
             RuleFor(x => x.Id).NotEmpty();
             RuleFor(x => x.Name).NotEmpty().MaximumLength(256);
+            RuleFor(x => x.UserType).IsInEnum().WithMessage("نوع المستخدم غير صالح.");
             RuleFor(x => x.UniversityCode).MaximumLength(50);
         }
     }

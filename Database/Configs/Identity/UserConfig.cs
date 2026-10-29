@@ -18,10 +18,7 @@ internal sealed class UserConfig : IEntityTypeConfiguration<User>
         builder
             .Property(x => x.UserType)
             .IsRequired()
-            .HasConversion(
-                v => v.ToString(),
-                v => string.IsNullOrEmpty(v) ? UserType.None : Enum.Parse<UserType>(v)
-            )
+            .HasConversion(v => v.ToString(), v => Enum.Parse<UserType>(v))
             .HasMaxLength(32);
 
         builder.HasIndex(x => x.Email).IsUnique();

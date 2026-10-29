@@ -28,6 +28,7 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
             RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(320);
             RuleFor(x => x.Password).NotEmpty().MinimumLength(8).MaximumLength(128);
             RuleFor(x => x.RoleName).NotEmpty().WithMessage("الدور غير صالح.");
+            RuleFor(x => x.UserType).IsInEnum().WithMessage("نوع المستخدم غير صالح.");
             RuleFor(x => x.UniversityCode).MaximumLength(50);
         }
     }
