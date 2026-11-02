@@ -25,6 +25,8 @@ namespace Database.Migrations
             migrationBuilder.Sql(
                 """
                 DECLARE @constraint sysname;
+                DECLARE @sql nvarchar(max);
+
                 SELECT @constraint = dc.name
                 FROM sys.default_constraints AS dc
                 INNER JOIN sys.columns AS c
@@ -34,7 +36,10 @@ namespace Database.Migrations
                   AND c.name = N'UserType';
 
                 IF @constraint IS NOT NULL
-                    EXEC(N'ALTER TABLE [Users] DROP CONSTRAINT ' + QUOTENAME(@constraint));
+                BEGIN
+                    SET @sql = N'ALTER TABLE [Users] DROP CONSTRAINT ' + QUOTENAME(@constraint);
+                    EXEC sp_executesql @sql;
+                END
                 """
             );
         }
