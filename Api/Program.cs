@@ -56,6 +56,8 @@ app.UseApiDocs();
 
 app.MapControllers();
 
+app.MapFallbackToFile("index.html");
+
 app.MapHub<NotificationHub>("/hubs/notifications");
 
 app.MapHealthChecks("/health");

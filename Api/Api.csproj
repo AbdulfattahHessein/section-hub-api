@@ -24,6 +24,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Update="wwwroot\**" CopyToPublishDirectory="Never" />
+    <Content Update="wwwroot\**" CopyToPublishDirectory="Always" />
   </ItemGroup>
 </Project>

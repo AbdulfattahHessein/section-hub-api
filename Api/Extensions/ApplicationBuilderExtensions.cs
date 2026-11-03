@@ -36,9 +36,12 @@ public static class ApplicationBuilderExtensions
         {
             app.MapOpenApi();
 
-            app.MapGet("/", () => Results.Redirect("/scalar"))
-                .ExcludeFromDescription()
-                .ExcludeFromApiReference();
+            if (app.Environment.IsDevelopment())
+            {
+                app.MapGet("/", () => Results.Redirect("/scalar"))
+                    .ExcludeFromDescription()
+                    .ExcludeFromApiReference();
+            }
 
             app.MapScalarApiReference(options =>
             {
