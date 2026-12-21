@@ -15,8 +15,11 @@ namespace Application.Modules.Notifications;
 /// that commit: the pushes wait in <see cref="NotificationPushes"/> until the pump says the
 /// rows are durable.
 /// </remarks>
-public sealed class NotificationRequestedHandler(IAppDbContext context, NotificationPushes pushes)
-    : INotificationHandler<NotificationRequested>
+public sealed class NotificationRequestedHandler(
+    IAppDbContext context,
+    NotificationPushes pushes,
+    EmailPushes emails
+) : INotificationHandler<NotificationRequested>
 {
     public async Task Handle(NotificationRequested notification, CancellationToken ct)
     {
@@ -57,6 +60,40 @@ public sealed class NotificationRequestedHandler(IAppDbContext context, Notifica
                     row.CreatedAtUtc
                 )
             );
+
+        await StageEmailsAsync(notification, recipients, ct);
+    }
+
+    /// <summary>
+    /// Email is a second reaction to the same intent: only recipients who left the channel on
+    /// get one, and it is staged rather than sent so nothing leaves before the batch commits.
+    /// </summary>
+    private async Task StageEmailsAsync(
+        NotificationRequested notification,
+        List<Guid> recipients,
+        CancellationToken ct
+    )
+    {
+        var settings = await context
+            .UserNotificationSettings.Where(x => recipients.Contains(x.UserId))
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+        var subscribed = settings
+            .Where(x => x.AcceptsViaEmail(notification.Type))
+            .Select(x => x.UserId)
+            .ToHashSet();
+
+        if (subscribed.Count == 0)
+            return;
+
+        var addresses = await context
+            .Users.Where(u => subscribed.Contains(u.Id) && u.IsActive)
+            .Select(u => new { u.Id, u.Email })
+            .ToListAsync(ct);
+
+        foreach (var address in addresses)
+            emails.Enqueue(address.Email, notification.Title, notification.Message);
     }
 
     /// <summary>

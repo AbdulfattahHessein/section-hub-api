@@ -52,10 +52,9 @@ public sealed class UserNotificationSettings : Entity
     public bool SendInSystem { get; private set; }
 
     /// <summary>
-    /// Declared, not delivered yet — off by default like <see cref="SendViaSms"/>. Nothing
-    /// sends email today, so a true here would be a value no recipient ever chose reading as
-    /// consent to messages that leave the system. Whoever wires the channel settles the
-    /// default then, with the switch in front of the recipient.
+    /// Email is a second delivery channel over the same categories: the channel switch and
+    /// the category switch both have to allow it. Off by default - a message that leaves the
+    /// system is consent, not a default.
     /// </summary>
     public bool SendViaEmail { get; private set; }
 
@@ -75,6 +74,15 @@ public sealed class UserNotificationSettings : Entity
 
         return SendInSystem && IsCategoryEnabled(type);
     }
+
+    /// <summary>
+    /// Whether the same notification may also go out by email. Login and System messages are
+    /// routine and never emailed, whatever the switches say.
+    /// </summary>
+    public bool AcceptsViaEmail(NotificationType type) =>
+        SendViaEmail
+        && type is not (NotificationType.Login or NotificationType.System)
+        && IsCategoryEnabled(type);
 
     private bool IsCategoryEnabled(NotificationType type) =>
         type switch

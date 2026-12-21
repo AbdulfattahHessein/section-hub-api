@@ -37,6 +37,10 @@ public static class DependencyInjection
             provider.GetRequiredService<NotificationPushes>()
         );
 
+        // The email channel stages beside the push queue and flushes after the same commit.
+        services.AddScoped<EmailPushes>();
+        services.AddScoped<IOutboxAfterCommit>(provider => provider.GetRequiredService<EmailPushes>());
+
         return services;
     }
 }
