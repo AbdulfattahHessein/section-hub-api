@@ -1,6 +1,8 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Identity;
 using Domain.Modules.Sections;
@@ -9,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Enrollments;
 
-public sealed class Enroll(IAppDbContext context)
+public sealed class Enroll(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Enroll.Command, Enroll.Response>
 {
     public sealed record Command(Guid SectionId, IReadOnlyList<Guid> StudentIds)
@@ -39,6 +41,9 @@ public sealed class Enroll(IAppDbContext context)
 
         if (section is null)
             return Section.Errors.NotFound(command.SectionId);
+
+        if (!await context.Sections.CanTeachSectionAsync(context, userContext, section.Id, ct))
+            return User.Errors.Forbidden();
 
         var distinctIds = command.StudentIds.Distinct().ToList();
         var students = await context

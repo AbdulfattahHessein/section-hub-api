@@ -3,6 +3,7 @@ using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Common.Students;
 using Application.Database;
+using Application.Database.Extensions;
 using Application.Modules.Identity.Users;
 using Application.Services.Reports;
 using Domain.Common;
@@ -13,8 +14,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Enrollments;
 
-public sealed class Import(IAppDbContext context, IPasswordService passwords, IExcelService excel)
-    : IResultRequestHandler<Import.Command, Import.Response>
+public sealed class Import(
+    IAppDbContext context,
+    IUserContext userContext,
+    IPasswordService passwords,
+    IExcelService excel
+) : IResultRequestHandler<Import.Command, Import.Response>
 {
     private const string ErrorCodePrefix = "Enrollments.Import";
 
@@ -60,6 +65,9 @@ public sealed class Import(IAppDbContext context, IPasswordService passwords, IE
         );
         if (section is null)
             return Section.Errors.NotFound(command.SectionId);
+
+        if (!await context.Sections.CanTeachSectionAsync(context, userContext, section.Id, ct))
+            return User.Errors.Forbidden();
 
         IReadOnlyList<IReadOnlyList<string>> rows;
         try

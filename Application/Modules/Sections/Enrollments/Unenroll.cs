@@ -1,13 +1,17 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Enrollments;
 
-public sealed class Unenroll(IAppDbContext context) : IResultRequestHandler<Unenroll.Command>
+public sealed class Unenroll(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<Unenroll.Command>
 {
     public sealed record Command(Guid SectionId, Guid StudentId)
         : IResultRequest,
@@ -19,6 +23,9 @@ public sealed class Unenroll(IAppDbContext context) : IResultRequestHandler<Unen
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
+        if (!await context.Sections.CanTeachSectionAsync(context, userContext, command.SectionId, ct))
+            return User.Errors.Forbidden();
+
         var enrollment = await context.SectionEnrollments.SingleOrDefaultAsync(
             x => x.SectionId == command.SectionId && x.StudentId == command.StudentId,
             ct
