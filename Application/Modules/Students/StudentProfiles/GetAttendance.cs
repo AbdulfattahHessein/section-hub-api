@@ -47,7 +47,13 @@ public sealed class GetAttendance(IAppDbContext context, IUserContext userContex
 
         var records = await context
             .AttendanceRecords.Countable()
-            .Where(r => r.StudentId == query.StudentId && sectionIds.Contains(r.Session.SectionId))
+            .Where(r =>
+                r.StudentId == query.StudentId
+                && (
+                    sectionIds.Contains(r.Session.SectionId)
+                    || (r.HomeSectionId != null && sectionIds.Contains(r.HomeSectionId.Value))
+                )
+            )
             .OrderByDescending(r => r.Session.Date)
             .ThenByDescending(r => r.Session.StartTime)
             .Select(r => new AttendanceDto(

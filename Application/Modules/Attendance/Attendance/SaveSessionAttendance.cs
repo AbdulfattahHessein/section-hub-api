@@ -105,6 +105,22 @@ public sealed class SaveSessionAttendance(
         )
             return AttendanceRecord.Errors.StaleRoster();
 
+        // Same one-row-per-week rule as the single mark, checked for the whole sheet in one
+        // query. A row that already has a record in another live session of this course week
+        // (their own section, or as a guest) would double the week, so the sheet is rejected
+        // whole rather than saved half-right.
+        var markedElsewhere = await context.AttendanceRecords.AnyAsync(
+            x =>
+                studentIds.Contains(x.StudentId)
+                && x.ActualSectionSessionId != session.Id
+                && x.Session.WeekNumber == session.WeekNumber
+                && x.Session.Section.CourseOfferingId == session.Section.CourseOfferingId
+                && x.Session.Status != SessionStatus.Cancelled,
+            ct
+        );
+        if (markedElsewhere)
+            return AttendanceRecord.Errors.DuplicateWeekAttendance();
+
         var saved = 0;
         foreach (var mark in command.Marks)
         {

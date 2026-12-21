@@ -71,7 +71,13 @@ public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
 
         var counts = await context
             .AttendanceRecords.Countable()
-            .Where(r => r.StudentId == me && sectionIds.Contains(r.Session.SectionId))
+            .Where(r =>
+                r.StudentId == me
+                && (
+                    sectionIds.Contains(r.Session.SectionId)
+                    || (r.HomeSectionId != null && sectionIds.Contains(r.HomeSectionId.Value))
+                )
+            )
             .GroupBy(r => r.Status)
             .Select(g => new { g.Key, Count = g.Count() })
             .ToListAsync(ct);

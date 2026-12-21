@@ -67,8 +67,20 @@ public sealed class GetSummary(IAppDbContext context, IUserContext userContext)
 
         var counts = await context
             .AttendanceRecords.Countable()
-            .Where(r => r.StudentId == query.StudentId && sectionIds.Contains(r.Session.SectionId))
-            .GroupBy(r => new { r.Session.SectionId, r.Status })
+            .Where(r =>
+                r.StudentId == query.StudentId
+                && (
+                    sectionIds.Contains(r.Session.SectionId)
+                    || (r.HomeSectionId != null && sectionIds.Contains(r.HomeSectionId.Value))
+                )
+            )
+            .GroupBy(r => new
+            {
+                SectionId = r.IsGuest
+                    ? (r.HomeSectionId ?? r.Session.SectionId)
+                    : r.Session.SectionId,
+                r.Status,
+            })
             .Select(g => new
             {
                 g.Key.SectionId,

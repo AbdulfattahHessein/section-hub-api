@@ -87,19 +87,24 @@ public sealed class Mark(
                 return AttendanceRecord.Errors.NoHomeSection();
 
             isGuest = true;
-
-            // Prevent duplicate attendance in the same week for the same course.
-            var duplicate = await context.AttendanceRecords.AnyAsync(
-                x =>
-                    x.StudentId == command.StudentId
-                    && x.ActualSectionSessionId != session.Id
-                    && x.Session.WeekNumber == session.WeekNumber
-                    && x.Session.Section.CourseOfferingId == session.Section.CourseOfferingId,
-                ct
-            );
-            if (duplicate)
-                return AttendanceRecord.Errors.DuplicateWeekAttendance();
         }
+
+        // One row per student per course week, whichever section it was taken in.
+        // Enforcing it on both sides (and not only when marking a guest) is what keeps a
+        // guest attendance from coexisting with a false absence at home, and a week from
+        // counting twice in the rate. A cancelled session never happened, so its rows do
+        // not occupy the week (a makeup lives in the same week as what it compensates).
+        var duplicate = await context.AttendanceRecords.AnyAsync(
+            x =>
+                x.StudentId == command.StudentId
+                && x.ActualSectionSessionId != session.Id
+                && x.Session.WeekNumber == session.WeekNumber
+                && x.Session.Section.CourseOfferingId == session.Section.CourseOfferingId
+                && x.Session.Status != SessionStatus.Cancelled,
+            ct
+        );
+        if (duplicate)
+            return AttendanceRecord.Errors.DuplicateWeekAttendance();
 
         var record = await context.AttendanceRecords.SingleOrDefaultAsync(
             x => x.ActualSectionSessionId == session.Id && x.StudentId == command.StudentId,

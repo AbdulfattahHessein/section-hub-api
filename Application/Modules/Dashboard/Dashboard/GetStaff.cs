@@ -140,7 +140,10 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
         var riskCount = await context
             .AttendanceRecords.AsNoTracking()
             .Countable()
-            .Where(r => sectionIds.Contains(r.Session.SectionId))
+            .Where(r =>
+                sectionIds.Contains(r.Session.SectionId)
+                || (r.HomeSectionId != null && sectionIds.Contains(r.HomeSectionId.Value))
+            )
             .GroupBy(r => r.StudentId)
             .Select(g => new
             {

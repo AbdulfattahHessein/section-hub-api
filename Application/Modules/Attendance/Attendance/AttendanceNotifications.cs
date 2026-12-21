@@ -97,8 +97,8 @@ internal static class AttendanceNotifications
         if (record.Status != AttendanceStatus.Absent)
             return;
 
-        // The student's own marked sessions in this course. Guest rows stay out: they belong to
-        // another section's session and would count the same week twice.
+        // The student's marked sessions in this course. A guest row is the student's only
+        // row for that week (enforced when marking), so it counts exactly once.
         var ownRecords = context
             .AttendanceRecords.Countable()
             .Where(r =>
