@@ -1,0 +1,27 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore SectionHub.slnx
+      - name: Build
+        run: dotnet build SectionHub.slnx --no-restore --nologo
+      # Integration tests need a SQL Server instance; they are run where one is provided.
+      - name: Unit and architecture tests
+        run: |
+          dotnet test Tests/SectionHub.ApplicationTests/SectionHub.ApplicationTests.csproj --no-build --nologo
+          dotnet test Tests/SectionHub.ArchitectureTests/SectionHub.ArchitectureTests.csproj --no-build --nologo
+      - name: Integration tests (SQL Server available)
+        if: ${{ vars.SECTIONHUB_SQLSERVER == 'true' }}
+        run: dotnet test Tests/SectionHub.IntegrationTests/SectionHub.IntegrationTests.csproj --no-build --nologo
