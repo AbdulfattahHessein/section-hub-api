@@ -48,8 +48,12 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         public List<StaffDto> Staff { get; init; } = [];
         public List<SlotDto> Slots { get; init; } = [];
         public int ScheduleSlotsCount { get; init; }
-    };
+    }
 
+    /// <summary>
+    /// Single-row projection (GetById). The paged list uses the two-step load below
+    /// because EF mis-materialises collection projections under pagination.
+    /// </summary>
     public static Expression<Func<Section, Response>> Selector =>
         s => new Response
         {
@@ -83,10 +87,96 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     public async Task<Result<PagedList<Response>>> Handle(
         Query query,
         CancellationToken ct = default
-    ) =>
-        await context
+    )
+    {
+        // The page is selected with scalars only. Projecting the collections in the
+        // same paged query made EF mis-materialise them (rows with a slot came back
+        // empty depending on the page order), so they are loaded for the page's ids
+        // afterwards and stitched here.
+        var page = await context
             .Sections.ApplyFilters(query, context, userContext)
             .OrderBy(x => x.SectionNumber)
-            .Select(Selector)
+            .ThenBy(x => x.Id)
+            .Select(x => new
+            {
+                x.Id,
+                x.CourseOfferingId,
+                CourseCode = x.CourseOffering.Course.Code,
+                CourseTitle = x.CourseOffering.Course.Title,
+                TermId = x.CourseOffering.TermId,
+                TermType = x.CourseOffering.Term.TermType,
+                AcademicYearName = x.CourseOffering.Term.AcademicYear.Name,
+                x.SectionNumber,
+                x.MaxCapacity,
+                Enrolled = x.Enrollments.Count(),
+                ScheduleSlotsCount = x.ScheduleSlots.Count,
+            })
             .ToPagedListAsync(query.Page, query.PageSize, ct);
+
+        var ids = page.Items.Select(x => x.Id).ToList();
+
+        var staff = await context
+            .SectionStaff.Where(s => ids.Contains(s.SectionId))
+            .Select(s => new
+            {
+                s.SectionId,
+                s.TA_UserId,
+                TA_Name = s.TA.Name,
+                s.IsPrimary,
+            })
+            .ToListAsync(ct);
+
+        var slots = await context
+            .SectionScheduleSlots.Where(s => ids.Contains(s.SectionId))
+            .Select(s => new
+            {
+                s.SectionId,
+                s.VenueId,
+                VenueName = s.Venue.Name,
+                s.DayOfWeek,
+                s.StartTime,
+                s.EndTime,
+            })
+            .ToListAsync(ct);
+
+        var items = page
+            .Items.Select(x => new Response
+            {
+                Id = x.Id,
+                CourseOfferingId = x.CourseOfferingId,
+                CourseCode = x.CourseCode,
+                CourseTitle = x.CourseTitle,
+                TermId = x.TermId,
+                TermType = x.TermType,
+                AcademicYearName = x.AcademicYearName,
+                SectionNumber = x.SectionNumber,
+                MaxCapacity = x.MaxCapacity,
+                Enrolled = x.Enrolled,
+                Staff = staff
+                    .Where(s => s.SectionId == x.Id)
+                    .Select(s => new StaffDto(s.TA_UserId, s.TA_Name, s.IsPrimary))
+                    .ToList(),
+                Slots = slots
+                    .Where(s => s.SectionId == x.Id)
+                    .OrderBy(s => s.DayOfWeek)
+                    .ThenBy(s => s.StartTime)
+                    .Select(s => new SlotDto(
+                        s.VenueId,
+                        s.VenueName,
+                        s.DayOfWeek,
+                        s.StartTime,
+                        s.EndTime
+                    ))
+                    .ToList(),
+                ScheduleSlotsCount = x.ScheduleSlotsCount,
+            })
+            .ToList();
+
+        return new PagedList<Response>(
+            items,
+            page.Pagination.TotalCount,
+            page.Pagination.PageNumber,
+            page.Pagination.PageSize
+        );
+    }
 }
