@@ -1,13 +1,16 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
+using Domain.Modules.Identity;
 using FluentValidation;
 
 namespace Application.Modules.Curriculum.CurriculumWeeks;
 
-public sealed class Unpublish(IAppDbContext context) : IResultRequestHandler<Unpublish.Command>
+public sealed class Unpublish(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<Unpublish.Command>
 {
     public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
@@ -26,6 +29,9 @@ public sealed class Unpublish(IAppDbContext context) : IResultRequestHandler<Unp
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var week = await context.CurriculumWeeks.GetByIdAsync(command.Id, ct);
+
+        if (!await context.Sections.CanAccessOfferingAsync(context, userContext, week.CourseOfferingId, ct))
+            return User.Errors.Forbidden();
 
         week.IsPublished = false;
         await context.SaveChangesAsync(ct);

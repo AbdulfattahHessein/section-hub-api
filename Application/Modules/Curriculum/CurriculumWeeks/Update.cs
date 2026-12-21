@@ -1,15 +1,18 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Curriculum;
+using Domain.Modules.Identity;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Curriculum.CurriculumWeeks;
 
-public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(Guid Id, int WeekNumber, string Title, string? Objectives)
         : IResultRequest,
@@ -33,6 +36,9 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var week = await context.CurriculumWeeks.GetByIdAsync(command.Id, ct);
+
+        if (!await context.Sections.CanAccessOfferingAsync(context, userContext, week.CourseOfferingId, ct))
+            return User.Errors.Forbidden();
 
         if (
             command.WeekNumber != week.WeekNumber

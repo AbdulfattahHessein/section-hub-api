@@ -1,14 +1,17 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Curriculum;
+using Domain.Modules.Identity;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Curriculum.CurriculumResources;
 
-public sealed class Create(IAppDbContext context)
+public sealed class Create(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Create.Command, BaseResponse>
 {
     public sealed record Command(
@@ -36,8 +39,16 @@ public sealed class Create(IAppDbContext context)
 
     public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
     {
-        if (!await context.CurriculumWeeks.AnyAsync(x => x.Id == command.CurriculumWeekId, ct))
+        var offeringId = await context
+            .CurriculumWeeks.Where(x => x.Id == command.CurriculumWeekId)
+            .Select(x => (Guid?)x.CourseOfferingId)
+            .SingleOrDefaultAsync(ct);
+
+        if (offeringId is null)
             return CurriculumWeek.Errors.NotFound(command.CurriculumWeekId);
+
+        if (!await context.Sections.CanAccessOfferingAsync(context, userContext, offeringId.Value, ct))
+            return User.Errors.Forbidden();
 
         var resource = new CurriculumResource
         {

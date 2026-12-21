@@ -84,8 +84,10 @@ public sealed class TableCouplingTests
         // A record belongs to a session (Sections) and to the student who attended (Identity).
         ["Attendance"] = ["Attendance", "Identity", "Sections"],
 
-        // A week belongs to a course offering.
-        ["Curriculum"] = ["Academic", "Curriculum"],
+        // A week belongs to a course offering, and who may write it is decided by the
+        // sections that teach that offering (its lead or one of its TAs) - so the access
+        // check reads Sections too. It writes nothing there.
+        ["Curriculum"] = ["Academic", "Curriculum", "Sections"],
 
         // Read model: who attended what, in which week.
         ["Dashboard"] = ["Attendance", "Curriculum", "Sections"],
@@ -99,7 +101,9 @@ public sealed class TableCouplingTests
         // Reference data: dropdowns need the codes of every module that has one.
         ["Lookup"] = ["Academic", "Curriculum", "Identity", "Sections", "Venues"],
 
-        ["Notifications"] = ["Notifications"],
+        // The in-system rows live here; emailing one means reading the recipient's address
+        // (Identity) and their channel settings (this module).
+        ["Notifications"] = ["Identity", "Notifications"],
 
         // Sections reads Attendance and Grading for one reason only: a session that already
         // carries evidence must be cancelled, not deleted. See Sessions\Delete.cs.

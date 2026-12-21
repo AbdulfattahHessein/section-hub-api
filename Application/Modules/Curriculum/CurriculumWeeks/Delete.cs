@@ -1,13 +1,17 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Curriculum;
+using Domain.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Curriculum.CurriculumWeeks;
 
-public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete.Command>
+public sealed class Delete(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<Delete.Command>
 {
     public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
@@ -21,6 +25,9 @@ public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete
 
         if (week is null)
             return CurriculumWeek.Errors.NotFound(command.Id);
+
+        if (!await context.Sections.CanAccessOfferingAsync(context, userContext, week.CourseOfferingId, ct))
+            return User.Errors.Forbidden();
 
         // Related resources and notices cascade-delete automatically.
         context.CurriculumWeeks.Remove(week);

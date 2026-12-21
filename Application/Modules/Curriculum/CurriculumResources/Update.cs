@@ -1,13 +1,17 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
+using Domain.Modules.Identity;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Curriculum.CurriculumResources;
 
-public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
         Guid Id,
@@ -35,6 +39,14 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var resource = await context.CurriculumResources.GetByIdAsync(command.Id, ct);
+
+        var offeringId = await context
+            .CurriculumWeeks.Where(x => x.Id == resource.CurriculumWeekId)
+            .Select(x => x.CourseOfferingId)
+            .SingleAsync(ct);
+
+        if (!await context.Sections.CanAccessOfferingAsync(context, userContext, offeringId, ct))
+            return User.Errors.Forbidden();
 
         resource.Title = command.Title.Trim();
         resource.ResourceType = command.ResourceType;
