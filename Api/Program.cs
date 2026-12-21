@@ -67,3 +67,9 @@ await app.ApplyDatabaseAutoMigrationAsync();
 await app.ApplySeedDataAsync();
 
 await app.RunAsync();
+
+/// <summary>
+/// Exposes the entry point to <c>WebApplicationFactory</c> in the integration tests.
+/// Top-level statements compile into an internal Program; a partial declaration makes it public.
+/// </summary>
+public partial class Program;

@@ -6,4 +6,5 @@
   <Project Path="Infrastructure/Infrastructure.csproj" />
   <Project Path="Tests/SectionHub.ApplicationTests/SectionHub.ApplicationTests.csproj" />
   <Project Path="Tests/SectionHub.ArchitectureTests/SectionHub.ArchitectureTests.csproj" />
+  <Project Path="Tests/SectionHub.IntegrationTests/SectionHub.IntegrationTests.csproj" />
 </Solution>
