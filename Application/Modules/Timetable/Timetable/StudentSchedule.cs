@@ -1,3 +1,4 @@
+using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -15,7 +16,7 @@ namespace Application.Modules.Timetable.Timetable;
 /// over the weekly pattern for the affected sections.
 /// No relationship scoping: directory-style search gated by permission only.
 /// </summary>
-public sealed class StudentSchedule(IAppDbContext context)
+public sealed class StudentSchedule(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<StudentSchedule.Query, List<StudentSchedule.Row>>
 {
     public sealed record Query(
@@ -60,6 +61,11 @@ public sealed class StudentSchedule(IAppDbContext context)
 
     public async Task<Result<List<Row>>> Handle(Query query, CancellationToken ct = default)
     {
+        // The timetable is a staff directory, except for the student it belongs to: a
+        // student may only look up their own id, not walk the student body.
+        if (userContext.UserType == UserType.Student && query.StudentId != userContext.UserId)
+            return User.Errors.Forbidden();
+
         if (!await context.Users.AnyAsync(x => x.Id == query.StudentId, ct))
             return User.Errors.NotFound(query.StudentId);
 
