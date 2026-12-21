@@ -45,6 +45,15 @@ public sealed class Enroll(IAppDbContext context, IUserContext userContext)
         if (!await context.Sections.CanTeachSectionAsync(context, userContext, section.Id, ct))
             return User.Errors.Forbidden();
 
+        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+
+        // Serialize concurrent enrolments on the section row: this UPDATE holds an
+        // exclusive lock until the transaction ends, so the count read below cannot
+        // move under us. The handler-level check alone is a race between two requests.
+        await context
+            .Sections.Where(x => x.Id == section.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.UpdatedAt, DateTimeOffset.UtcNow), ct);
+
         var distinctIds = command.StudentIds.Distinct().ToList();
         var students = await context
             .Users.Include(x => x.UserRoles)
@@ -81,7 +90,11 @@ public sealed class Enroll(IAppDbContext context, IUserContext userContext)
         if (inOtherSection.Count != 0)
             return SectionEnrollment.Errors.AlreadyEnrolledInOffering();
 
-        if (alreadyInSection.Count + newIds.Count > section.MaxCapacity)
+        var enrolledCount = await context.SectionEnrollments.CountAsync(
+            x => x.SectionId == section.Id,
+            ct
+        );
+        if (enrolledCount + newIds.Count > section.MaxCapacity)
             return SectionEnrollment.Errors.SectionFull();
 
         foreach (var id in newIds)
@@ -90,6 +103,7 @@ public sealed class Enroll(IAppDbContext context, IUserContext userContext)
             );
 
         await context.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
 
         return new Response(newIds.Count, distinctIds.Count - newIds.Count);
     }

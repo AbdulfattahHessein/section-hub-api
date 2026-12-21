@@ -213,8 +213,20 @@ public sealed class Import(
             toEnrollExisting.Add(id);
         }
 
+        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+
+        // The same section-row lock as the manual enrolment: concurrent imports (or an
+        // import and an enrolment) serialize here, so the count below is committed data.
+        await context
+            .Sections.Where(x => x.Id == section.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.UpdatedAt, DateTimeOffset.UtcNow), ct);
+
         // Fail the whole import when seats are insufficient — nothing is saved yet.
-        if (enrolledSet.Count + toEnrollExisting.Count + toCreate.Count > section.MaxCapacity)
+        var enrolledCount = await context.SectionEnrollments.CountAsync(
+            x => x.SectionId == section.Id,
+            ct
+        );
+        if (enrolledCount + toEnrollExisting.Count + toCreate.Count > section.MaxCapacity)
             return SectionEnrollment.Errors.SectionFull();
 
         var createdUsers = new List<User>();
@@ -241,6 +253,7 @@ public sealed class Import(
             );
 
         await context.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
 
         var orderedErrors = errors.OrderBy(x => x.Row).ToList().AsReadOnly();
         return new Response(
