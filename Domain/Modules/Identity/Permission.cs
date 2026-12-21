@@ -19,7 +19,6 @@ public static class Permissions
         public const string Create = "users:create";
         public const string View = "users:view";
         public const string Update = "users:update";
-        public const string Delete = "users:delete";
     }
 
     public static class Roles
@@ -47,7 +46,6 @@ public static class Permissions
         public const string Create = "academic-years:create";
         public const string View = "academic-years:view";
         public const string Update = "academic-years:update";
-        public const string Delete = "academic-years:delete";
     }
 
     public static class Terms
@@ -141,7 +139,6 @@ public static class Permissions
     {
         public const string Create = "enrollments:create";
         public const string View = "enrollments:view";
-        public const string Update = "enrollments:update";
         public const string Delete = "enrollments:delete";
     }
 
@@ -149,8 +146,6 @@ public static class Permissions
     {
         public const string Create = "attendance:create";
         public const string View = "attendance:view";
-        public const string Update = "attendance:update";
-        public const string Delete = "attendance:delete";
     }
 
     public static class AssessmentItems
@@ -163,17 +158,13 @@ public static class Permissions
 
     public static class GradeRecords
     {
-        public const string Create = "grade-records:create";
         public const string View = "grade-records:view";
         public const string Update = "grade-records:update";
-        public const string Delete = "grade-records:delete";
     }
 
     public static class Bonus
     {
         public const string Create = "bonus:create";
-        public const string View = "bonus:view";
-        public const string Update = "bonus:update";
         public const string Delete = "bonus:delete";
     }
 
