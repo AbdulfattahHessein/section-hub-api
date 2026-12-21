@@ -51,6 +51,18 @@ public sealed class GrantBonus(
         if (!await context.Users.AnyAsync(x => x.Id == command.StudentId, ct))
             return User.Errors.NotFound(command.StudentId);
 
+        // Same rule as the grade sheet: bonus is part of a student's year-work for the
+        // offering, so someone who is not enrolled there has no total to add it to.
+        if (
+            !await context.SectionEnrollments.AnyAsync(
+                x =>
+                    x.StudentId == command.StudentId
+                    && x.Section.CourseOfferingId == command.CourseOfferingId,
+                ct
+            )
+        )
+            return StudentBonusRecord.Errors.StudentNotEnrolled();
+
         Guid? sessionId = null;
         if (command.SessionId.HasValue)
         {

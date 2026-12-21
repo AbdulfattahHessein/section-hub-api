@@ -28,5 +28,11 @@ public sealed partial class StudentGradeRecord
                 $"{nameof(StudentGradeRecord)}.ScoreOutOfRange",
                 $"الدرجة يجب أن تكون بين 0 و '{max}'."
             );
+
+        public static Error StudentNotEnrolled() =>
+            new ValidationError(
+                $"{nameof(StudentGradeRecord)}.StudentNotEnrolled",
+                "الطالب غير مسكن في أي سكشن تابع لهذا المقرر."
+            );
     }
 }

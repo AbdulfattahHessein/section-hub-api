@@ -29,5 +29,11 @@ public sealed partial class StudentBonusRecord
                 $"{nameof(StudentBonusRecord)}.{nameof(NotFound)}",
                 $"تعذر العثور على سجل البونص ذي المعرف '{id}'."
             );
+
+        public static Error StudentNotEnrolled() =>
+            new ValidationError(
+                $"{nameof(StudentBonusRecord)}.StudentNotEnrolled",
+                "الطالب غير مسكن في أي سكشن تابع لهذا المقرر."
+            );
     }
 }

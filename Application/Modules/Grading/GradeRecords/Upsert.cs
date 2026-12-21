@@ -55,6 +55,19 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
         if (!await context.Users.AnyAsync(x => x.Id == command.StudentId, ct))
             return User.Errors.NotFound(command.StudentId);
 
+        // A grade belongs to a student of the offering. The sheet only lists enrolled rows,
+        // but the endpoint is reachable on its own, and an orphan grade would count into
+        // nobody's totals while still appearing in the item's records.
+        if (
+            !await context.SectionEnrollments.AnyAsync(
+                x =>
+                    x.StudentId == command.StudentId
+                    && x.Section.CourseOfferingId == item.CourseOfferingId,
+                ct
+            )
+        )
+            return StudentGradeRecord.Errors.StudentNotEnrolled();
+
         Guid? sessionId = null;
         if (command.SessionId.HasValue)
         {
