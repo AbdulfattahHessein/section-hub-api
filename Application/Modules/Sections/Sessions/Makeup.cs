@@ -1,7 +1,9 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Common.Venues;
 using Application.Database;
+using Application.Database.Extensions;
 using Application.Services.Notifications;
 using Domain.Common;
 using Domain.Modules.Sections;
@@ -11,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Sessions;
 
-public sealed class Makeup(IAppDbContext context, INotificationDispatcher notifications)
+public sealed class Makeup(IAppDbContext context, IUserContext userContext, INotificationDispatcher notifications)
     : IResultRequestHandler<Makeup.Command, BaseResponse>
 {
     public sealed record Command(
@@ -51,6 +53,9 @@ public sealed class Makeup(IAppDbContext context, INotificationDispatcher notifi
 
         if (section is null)
             return Section.Errors.NotFound(command.SectionId);
+
+        if (!await context.Sections.CanTeachSectionAsync(context, userContext, section.Id, ct))
+            return Domain.Modules.Identity.User.Errors.Forbidden();
 
         var primary = section.Staff.SingleOrDefault(x => x.IsPrimary);
         if (primary is null)
@@ -115,6 +120,21 @@ public sealed class Makeup(IAppDbContext context, INotificationDispatcher notifi
             session.MakeupForSessionId = originalId;
             compensatedWeek = original.WeekNumber;
         }
+
+        // A makeup shares the week of the meeting it stands in for, so it is judged by
+        // the same one-live-session-per-week rule as a regular one. The session being
+        // compensated is excluded: it may still be live (a rescheduled meeting).
+        var liveInWeek = context.ActualSectionSessions.Where(x =>
+            x.SectionId == section.Id
+            && x.WeekNumber == command.WeekNumber
+            && x.Status != SessionStatus.Cancelled
+        );
+
+        if (command.MakeupForSessionId is { } compensatedId)
+            liveInWeek = liveInWeek.Where(x => x.Id != compensatedId);
+
+        if (await liveInWeek.AnyAsync(ct))
+            return ActualSectionSession.Errors.DuplicateWeekSession(command.WeekNumber);
 
         context.ActualSectionSessions.Add(session);
 

@@ -1,7 +1,9 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Common.Venues;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Sections;
 using Domain.Modules.Venues;
@@ -10,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Sessions;
 
-public sealed class Create(IAppDbContext context)
+public sealed class Create(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Create.Command, BaseResponse>
 {
     public sealed record Command(
@@ -44,6 +46,9 @@ public sealed class Create(IAppDbContext context)
 
         if (section is null)
             return Section.Errors.NotFound(command.SectionId);
+
+        if (!await context.Sections.CanTeachSectionAsync(context, userContext, section.Id, ct))
+            return Domain.Modules.Identity.User.Errors.Forbidden();
 
         var primary = section.Staff.SingleOrDefault(x => x.IsPrimary);
         if (primary is null)

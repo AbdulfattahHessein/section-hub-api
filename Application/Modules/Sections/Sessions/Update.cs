@@ -1,3 +1,4 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Common.Venues;
@@ -5,6 +6,7 @@ using Application.Database;
 using Application.Database.Extensions;
 using Application.Services.Notifications;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Domain.Modules.Venues;
 using FluentValidation;
@@ -12,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Sessions;
 
-public sealed class Update(IAppDbContext context, INotificationDispatcher notifications)
+public sealed class Update(IAppDbContext context, IUserContext userContext, INotificationDispatcher notifications)
     : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
@@ -44,7 +46,11 @@ public sealed class Update(IAppDbContext context, INotificationDispatcher notifi
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
-        var session = await context.ActualSectionSessions.GetByIdAsync(command.Id, ct);
+        var session = await context
+            .ActualSectionSessions.WhereAccessible(userContext)
+            .SingleOrDefaultAsync(x => x.Id == command.Id, ct);
+        if (session is null)
+            return User.Errors.Forbidden();
 
         var venueName = await context
             .Venues.Where(x => x.Id == command.VenueId)

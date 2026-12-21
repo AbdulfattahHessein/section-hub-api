@@ -1,3 +1,4 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
@@ -11,8 +12,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Sessions;
 
-public sealed class Substitute(IAppDbContext context, INotificationDispatcher notifications)
-    : IResultRequestHandler<Substitute.Command>
+public sealed class Substitute(
+    IAppDbContext context,
+    IUserContext userContext,
+    INotificationDispatcher notifications
+) : IResultRequestHandler<Substitute.Command>
 {
     public sealed record Command(Guid Id, Guid SubstituteTA_Id, string ChangeReason)
         : IResultRequest,
@@ -34,7 +38,11 @@ public sealed class Substitute(IAppDbContext context, INotificationDispatcher no
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
-        var session = await context.ActualSectionSessions.GetByIdAsync(command.Id, ct);
+        var session = await context
+            .ActualSectionSessions.WhereAccessible(userContext)
+            .SingleOrDefaultAsync(x => x.Id == command.Id, ct);
+        if (session is null)
+            return User.Errors.Forbidden();
 
         var ta = await context
             .Users.Include(x => x.UserRoles)

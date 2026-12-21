@@ -1,13 +1,16 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Sessions;
 
-public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete.Command>
+public sealed class Delete(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<Delete.Command>
 {
     public sealed record Command(Guid Id) : IResultRequest, IGuardArchivedYear
     {
@@ -17,7 +20,11 @@ public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
-        var session = await context.ActualSectionSessions.GetByIdAsync(command.Id, ct);
+        var session = await context
+            .ActualSectionSessions.WhereAccessible(userContext)
+            .SingleOrDefaultAsync(x => x.Id == command.Id, ct);
+        if (session is null)
+            return User.Errors.Forbidden();
 
         // Sessions carrying evidence (attendance/grades/bonus) are history:
         // cancel them instead of deleting.

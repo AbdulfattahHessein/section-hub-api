@@ -68,6 +68,27 @@ public static class SectionAccessExtensions
             .SingleOrDefaultAsync(s => s.Id == sessionId, ct);
 
     /// <summary>
+    /// Teaching access to one section in a single EXISTS query (staff of the section, or the
+    /// lead of its offering). The write-side counterpart of <see cref="WhereAccessible"/>:
+    /// a permission says what a user may do, this says on which rows.
+    /// </summary>
+    public static Task<bool> CanTeachSectionAsync(
+        this IQueryable<Section> sections,
+        IAppDbContext context,
+        IUserContext user,
+        Guid sectionId,
+        CancellationToken ct = default
+    )
+    {
+        if (user.IsAdmin)
+            return Task.FromResult(true);
+
+        var teaching = context.TeachingSectionIds(user)!;
+
+        return teaching.Where(id => id == sectionId).AnyAsync(ct);
+    }
+
+    /// <summary>
     /// Teaching access to an offering in a single EXISTS query
     /// (replaces sections-list + lead/staff roundtrips).
     /// </summary>
