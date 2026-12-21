@@ -44,13 +44,49 @@ public sealed class GetAll(IAppDbContext context)
         CancellationToken ct = default
     )
     {
-        var users = await context
+        // Same reason as the sections list: a collection projected inside a paged
+        // query is mis-materialised by EF, so the page is scalars and the roles are
+        // loaded for the page's ids afterwards.
+        var page = await context
             .Users.ApplyFilters(query)
             .OrderBy(x => x.Name)
-            .Select(Selector)
+            .ThenBy(x => x.Id)
+            .Select(x => new
+            {
+                x.Id,
+                x.Name,
+                x.Email,
+                x.UniversityCode,
+                x.IsActive,
+                x.UserType,
+            })
             .ToPagedListAsync(query.Page, query.PageSize, ct);
 
-        return users;
+        var ids = page.Items.Select(x => x.Id).ToList();
+
+        var roles = await context
+            .UserRoles.Where(r => ids.Contains(r.UserId))
+            .Select(r => new { r.UserId, RoleName = r.Role.Name })
+            .ToListAsync(ct);
+
+        var items = page
+            .Items.Select(x => new Response(
+                x.Id,
+                x.Name,
+                x.Email,
+                x.UniversityCode,
+                x.IsActive,
+                x.UserType,
+                roles.Where(r => r.UserId == x.Id).Select(r => r.RoleName).ToList()
+            ))
+            .ToList();
+
+        return new PagedList<Response>(
+            items,
+            page.Pagination.TotalCount,
+            page.Pagination.PageNumber,
+            page.Pagination.PageSize
+        );
     }
 }
 

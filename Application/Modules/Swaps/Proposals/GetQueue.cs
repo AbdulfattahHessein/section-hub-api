@@ -46,33 +46,75 @@ public sealed class GetQueue(IAppDbContext context)
         if (query.Status.HasValue)
             proposals = proposals.Where(p => p.Status == query.Status.Value);
 
-        return await proposals
+        // Scalars for the page, participants stitched after - the paged-collection
+        // projection is the shape EF mis-materialises (see the sections list fix).
+        var page = await proposals
             .OrderBy(p => p.CreatedAt)
-            .Select(p => new Response
+            .ThenBy(p => p.Id)
+            .Select(p => new
             {
-                Id = p.Id,
-                Status = p.Status,
-                CourseOfferingId = p.CourseOfferingId,
+                p.Id,
+                p.Status,
+                p.CourseOfferingId,
                 CourseCode = p.CourseOffering.Course.Code,
                 CourseTitle = p.CourseOffering.Course.Title,
-                CreatedAt = p.CreatedAt,
-                ExpiresAt = p.ExpiresAt,
+                p.CreatedAt,
+                p.ExpiresAt,
                 ParticipantCount = p.Participants.Count,
                 ConfirmedCount = p.Participants.Count(x =>
                     x.Response == SwapParticipantResponse.Confirmed
                 ),
-                Participants = p
-                    .Participants.OrderBy(x => x.Student.Name)
-                    .Select(x => new ParticipantDto(
-                        x.StudentId,
-                        x.Student.Name,
-                        x.Student.UniversityCode ?? string.Empty,
-                        x.FromSection.SectionNumber,
-                        x.ToSection.SectionNumber,
-                        x.Response
+            })
+            .ToPagedListAsync(query.Page, query.PageSize, ct);
+
+        var ids = page.Items.Select(x => x.Id).ToList();
+
+        var participants = await context
+            .SwapProposalParticipants.Where(x => ids.Contains(x.ProposalId))
+            .Select(x => new
+            {
+                x.ProposalId,
+                x.StudentId,
+                StudentName = x.Student.Name,
+                UniversityCode = x.Student.UniversityCode ?? string.Empty,
+                FromSectionNumber = x.FromSection.SectionNumber,
+                ToSectionNumber = x.ToSection.SectionNumber,
+                x.Response,
+            })
+            .ToListAsync(ct);
+
+        var items = page
+            .Items.Select(x => new Response
+            {
+                Id = x.Id,
+                Status = x.Status,
+                CourseOfferingId = x.CourseOfferingId,
+                CourseCode = x.CourseCode,
+                CourseTitle = x.CourseTitle,
+                CreatedAt = x.CreatedAt,
+                ExpiresAt = x.ExpiresAt,
+                ParticipantCount = x.ParticipantCount,
+                ConfirmedCount = x.ConfirmedCount,
+                Participants = participants
+                    .Where(participant => participant.ProposalId == x.Id)
+                    .OrderBy(participant => participant.StudentName)
+                    .Select(participant => new ParticipantDto(
+                        participant.StudentId,
+                        participant.StudentName,
+                        participant.UniversityCode,
+                        participant.FromSectionNumber,
+                        participant.ToSectionNumber,
+                        participant.Response
                     ))
                     .ToList(),
             })
-            .ToPagedListAsync(query.Page, query.PageSize, ct);
+            .ToList();
+
+        return new PagedList<Response>(
+            items,
+            page.Pagination.TotalCount,
+            page.Pagination.PageNumber,
+            page.Pagination.PageSize
+        );
     }
 }
