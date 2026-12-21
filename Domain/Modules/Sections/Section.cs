@@ -31,5 +31,11 @@ public sealed partial class Section
                 $"{nameof(Section)}.DuplicateNumber",
                 $"يوجد سكشن مسجل بالفعل بالرقم '{number}' في هذا الطرح."
             );
+
+        public static Error CapacityBelowEnrolled(int enrolled, int capacity) =>
+            new ValidationError(
+                $"{nameof(Section)}.CapacityBelowEnrolled",
+                $"السعة الجديدة ({capacity}) أقل من عدد الطلاب المسكنين حالياً ({enrolled})."
+            );
     }
 }

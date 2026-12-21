@@ -43,6 +43,15 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
         )
             return Section.Errors.DuplicateNumber(number);
 
+        // Shrinking below the roster would leave the section over capacity with no way
+        // back in: every later enrolment is refused, and nothing points at why.
+        var enrolled = await context.SectionEnrollments.CountAsync(
+            x => x.SectionId == section.Id,
+            ct
+        );
+        if (command.MaxCapacity < enrolled)
+            return Section.Errors.CapacityBelowEnrolled(enrolled, command.MaxCapacity);
+
         section.SectionNumber = number;
         section.MaxCapacity = command.MaxCapacity;
 
