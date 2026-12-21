@@ -77,8 +77,11 @@ internal static class AcademicSeedData
             await context.Terms.AddAsync(fall, cancellationToken);
             await context.SaveChangesAsync(cancellationToken);
 
+            // One current term per year, not one for the whole system.
             await context
-                .Terms.Where(x => x.IsCurrent && x.Id != fall.Id)
+                .Terms.Where(x =>
+                    x.IsCurrent && x.Id != fall.Id && x.AcademicYearId == fall.AcademicYearId
+                )
                 .ExecuteUpdateAsync(x => x.SetProperty(t => t.IsCurrent, false), cancellationToken);
         }
 
