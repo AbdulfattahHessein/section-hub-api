@@ -23,6 +23,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     {
         public required Guid Id { get; init; }
         public required Guid SectionId { get; init; }
+        public required Guid CourseOfferingId { get; init; }
         public required string SectionNumber { get; init; }
         public required string CourseCode { get; init; }
         public required string CourseTitle { get; init; }
@@ -47,6 +48,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         {
             Id = s.Id,
             SectionId = s.SectionId,
+            CourseOfferingId = s.Section.CourseOfferingId,
             SectionNumber = s.Section.SectionNumber,
             CourseCode = s.Section.CourseOffering.Course.Code,
             CourseTitle = s.Section.CourseOffering.Course.Title,
