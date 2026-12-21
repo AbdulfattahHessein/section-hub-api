@@ -65,7 +65,10 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
         )
             return ActualSectionSession.Errors.DuplicateWeekSession(command.WeekNumber);
 
-        var slot = section.ScheduleSlots.FirstOrDefault();
+        var slot = section
+            .ScheduleSlots.OrderBy(x => x.DayOfWeek)
+            .ThenBy(x => x.StartTime)
+            .FirstOrDefault();
         var venueId = command.VenueId ?? slot?.VenueId;
         if (venueId is null)
             return new ValidationError("Session.VenueRequired", "يجب تحديد القاعة.");

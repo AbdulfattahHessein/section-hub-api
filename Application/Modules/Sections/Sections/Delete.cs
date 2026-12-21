@@ -28,6 +28,14 @@ public sealed class Delete(IAppDbContext context) : IResultRequestHandler<Delete
                 "لا يمكن حذف السكشن لأنه يحتوي على جلسات منفذة."
             );
 
+        // Enrolments cascade with the section: deleting it would silently drop the
+        // students' assignment (and their history) instead of asking first.
+        if (await context.SectionEnrollments.AnyAsync(x => x.SectionId == command.Id, ct))
+            return new ValidationError(
+                "Section.HasEnrollments",
+                "لا يمكن حذف السكشن لأنه يحتوي على طلاب مسكنين."
+            );
+
         context.Sections.Remove(section);
         await context.SaveChangesAsync(ct);
 
