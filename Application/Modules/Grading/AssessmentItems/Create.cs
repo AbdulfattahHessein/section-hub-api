@@ -1,16 +1,19 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Academic;
 using Domain.Modules.Curriculum;
 using Domain.Modules.Grading;
+using Domain.Modules.Identity;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Grading.AssessmentItems;
 
-public sealed class Create(IAppDbContext context)
+public sealed class Create(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Create.Command, BaseResponse>
 {
     public sealed record Command(
@@ -40,6 +43,16 @@ public sealed class Create(IAppDbContext context)
     {
         if (!await context.CourseOfferings.AnyAsync(x => x.Id == command.CourseOfferingId, ct))
             return CourseOffering.Errors.NotFound(command.CourseOfferingId);
+
+        if (
+            !await context.Sections.CanAccessOfferingAsync(
+                context,
+                userContext,
+                command.CourseOfferingId,
+                ct
+            )
+        )
+            return User.Errors.Forbidden();
 
         if (command.CurriculumWeekId.HasValue)
         {
