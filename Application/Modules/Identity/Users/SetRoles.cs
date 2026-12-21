@@ -1,3 +1,4 @@
+using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -7,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Identity.Users;
 
-public sealed class SetRoles(IAppDbContext context) : IResultRequestHandler<SetRoles.Command>
+public sealed class SetRoles(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<SetRoles.Command>
 {
     public sealed record Command(Guid Id, IReadOnlyList<string> RoleNames) : IResultRequest;
 
@@ -22,6 +24,13 @@ public sealed class SetRoles(IAppDbContext context) : IResultRequestHandler<SetR
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
+        // Your own roles are how you stay able to undo this: another admin changes them.
+        if (command.Id == userContext.UserId)
+            return new ValidationError(
+                "User.CannotChangeOwnRoles",
+                "لا يمكنك تغيير أدوار حسابك الحالي."
+            );
+
         var user = await context
             .Users.Include(x => x.UserRoles)
             .SingleOrDefaultAsync(x => x.Id == command.Id, ct);
