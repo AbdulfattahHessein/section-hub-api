@@ -1,15 +1,18 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Sections;
 
-public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(Guid Id, string SectionNumber, int MaxCapacity)
         : IResultRequest,
@@ -32,6 +35,9 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var section = await context.Sections.GetByIdAsync(command.Id, ct);
+
+        if (!await context.Sections.CanTeachSectionAsync(context, userContext, section.Id, ct))
+            return User.Errors.Forbidden();
 
         var number = command.SectionNumber.Trim();
         if (

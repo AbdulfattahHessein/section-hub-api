@@ -1,8 +1,11 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Common.Venues;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Domain.Modules.Venues;
 using FluentValidation;
@@ -10,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.ScheduleSlots;
 
-public sealed class Create(IAppDbContext context)
+public sealed class Create(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<Create.Command, BaseResponse>
 {
     public sealed record Command(
@@ -42,6 +45,10 @@ public sealed class Create(IAppDbContext context)
     {
         if (!await context.Sections.AnyAsync(x => x.Id == command.SectionId, ct))
             return Section.Errors.NotFound(command.SectionId);
+
+        // A permission says what; this says where: only the section's teachers (or an admin).
+        if (!await context.Sections.CanTeachSectionAsync(context, userContext, command.SectionId, ct))
+            return User.Errors.Forbidden();
 
         if (!await context.Venues.AnyAsync(x => x.Id == command.VenueId, ct))
             return Venue.Errors.NotFound(command.VenueId);

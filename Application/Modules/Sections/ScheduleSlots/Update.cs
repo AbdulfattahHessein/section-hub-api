@@ -1,9 +1,11 @@
+using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Common.Venues;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Domain.Modules.Venues;
 using FluentValidation;
@@ -11,7 +13,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.ScheduleSlots;
 
-public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update.Command>
+public sealed class Update(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<Update.Command>
 {
     public sealed record Command(
         Guid Id,
@@ -41,6 +44,9 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
         var slot = await context.SectionScheduleSlots.GetByIdAsync(command.Id, ct);
+
+        if (!await context.Sections.CanTeachSectionAsync(context, userContext, slot.SectionId, ct))
+            return User.Errors.Forbidden();
 
         if (!await context.Venues.AnyAsync(x => x.Id == command.VenueId, ct))
             return Venue.Errors.NotFound(command.VenueId);
