@@ -116,6 +116,12 @@ public sealed partial class ActualSectionSession
                 "لا يوجد حضور مسجّل في هذه الجلسة — سجّل الحضور ثم اعتمدها."
             );
 
+        public static Error UnmarkedStudents(int count) =>
+            new ValidationError(
+                $"{nameof(ActualSectionSession)}.{nameof(UnmarkedStudents)}",
+                $"يوجد {count} طالباً بدون حالة حضور — حدد الجميع قبل الاعتماد."
+            );
+
         public static Error ReopenReasonRequired() =>
             new ValidationError(
                 $"{nameof(ActualSectionSession)}.{nameof(ReopenReasonRequired)}",

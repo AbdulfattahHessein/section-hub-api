@@ -51,6 +51,19 @@ public sealed class CloseSessionAttendance(IAppDbContext context, IUserContext u
         if (!marked)
             return ActualSectionSession.Errors.NothingToApprove();
 
+        // Every enrolled student needs an explicit mark: an unmarked row is neither
+        // present nor absent, and signing off would publish a sheet with holes in it.
+        var unmarked = await context
+            .SectionEnrollments.Where(x => x.SectionId == session.SectionId)
+            .Where(x =>
+                !context.AttendanceRecords.Any(r =>
+                    r.ActualSectionSessionId == session.Id && r.StudentId == x.StudentId
+                )
+            )
+            .CountAsync(ct);
+        if (unmarked > 0)
+            return ActualSectionSession.Errors.UnmarkedStudents(unmarked);
+
         session.AttendanceClosedAt = DateTimeOffset.UtcNow;
         session.AttendanceClosedBy_Id = userContext.UserId;
         // The reason explained why the sheet was open again; the sign-off closes that chapter.
