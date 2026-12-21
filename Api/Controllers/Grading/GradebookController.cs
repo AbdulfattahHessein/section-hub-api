@@ -27,6 +27,21 @@ public sealed class GradebookController(IMediator mediator) : ApiController(medi
         CancellationToken ct
     ) => await HandleAsync(new GetTranscript.Query(offeringId, studentId), ct);
 
+    [HasPermission(Permissions.GradeRecords.View)]
+    [HttpGet("offerings/{offeringId:guid}/students/{studentId:guid}/transcript.pdf")]
+    public async Task<ActionResult> DownloadTranscript(
+        Guid offeringId,
+        Guid studentId,
+        CancellationToken ct
+    )
+    {
+        var result = await Mediator.Send(new GetTranscriptPdf.Query(offeringId, studentId), ct);
+        if (result.IsFailed)
+            return ApiResult(Result.Failure(result.Error));
+
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+    }
+
     [HasPermission(Permissions.GradeRecords.Update)]
     [HttpPut("records")]
     public async Task<ActionResult> UpsertRecord(Upsert.Command command, CancellationToken ct) =>
