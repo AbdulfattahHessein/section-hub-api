@@ -45,6 +45,7 @@ internal static class RolePermissionSeedData
         StudentProfiles.View,
         Notifications.View,
         Notifications.Update,
+        Swaps.View,
     };
 
     private static readonly IReadOnlyList<string> TA = new[]
@@ -75,6 +76,7 @@ internal static class RolePermissionSeedData
         StudentProfiles.View,
         Notifications.View,
         Notifications.Update,
+        Swaps.View,
     };
 
     private static readonly IReadOnlyList<string> Student = new[]
@@ -88,6 +90,9 @@ internal static class RolePermissionSeedData
         GradeRecords.View,
         Notifications.View,
         Notifications.Update,
+        Swaps.Create,
+        Swaps.View,
+        Swaps.Cancel,
     };
 
     public static async Task SeedAsync(

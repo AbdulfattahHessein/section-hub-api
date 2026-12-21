@@ -5,6 +5,7 @@ using Domain.Modules.Grading;
 using Domain.Modules.Identity;
 using Domain.Modules.Notifications;
 using Domain.Modules.Sections;
+using Domain.Modules.Swaps;
 using Domain.Modules.Venues;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -38,9 +39,13 @@ public interface IAppDbContext : IDisposable
     DbSet<SectionNotice> SectionNotices { get; }
     DbSet<SectionEnrollment> SectionEnrollments { get; }
     DbSet<AttendanceRecord> AttendanceRecords { get; }
+    DbSet<AttendanceSetting> AttendanceSettings { get; }
     DbSet<AssessmentItem> AssessmentItems { get; }
     DbSet<StudentGradeRecord> StudentGradeRecords { get; }
     DbSet<StudentBonusRecord> StudentBonusRecords { get; }
+    DbSet<SwapRequest> SwapRequests { get; }
+    DbSet<SwapProposal> SwapProposals { get; }
+    DbSet<SwapProposalParticipant> SwapProposalParticipants { get; }
 
     public DatabaseFacade Database { get; }
 

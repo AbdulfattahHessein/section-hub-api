@@ -146,6 +146,7 @@ public static class Permissions
     {
         public const string Create = "attendance:create";
         public const string View = "attendance:view";
+        public const string Settings = "attendance:settings";
     }
 
     public static class AssessmentItems
@@ -171,6 +172,15 @@ public static class Permissions
     public static class StudentProfiles
     {
         public const string View = "student-profiles:view";
+    }
+
+    public static class Swaps
+    {
+        public const string Create = "swaps:create";
+        public const string View = "swaps:view";
+        public const string Cancel = "swaps:cancel";
+        public const string Review = "swaps:review";
+        public const string ViewAll = "swaps:view-all";
     }
 }
 

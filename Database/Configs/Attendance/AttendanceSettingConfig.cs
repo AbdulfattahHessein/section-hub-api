@@ -1,0 +1,17 @@
+using Domain.Modules.Attendance;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Database.Configs.Attendance;
+
+internal sealed class AttendanceSettingConfig : IEntityTypeConfiguration<AttendanceSetting>
+{
+    public void Configure(EntityTypeBuilder<AttendanceSetting> builder)
+    {
+        builder.ToTable("AttendanceSettings");
+
+        builder.Property(x => x.WarningAbsencePercent).IsRequired();
+        builder.Property(x => x.DenialAbsencePercent).IsRequired();
+        builder.Property(x => x.RiskAttendancePercent).IsRequired();
+    }
+}

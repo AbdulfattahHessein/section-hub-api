@@ -41,6 +41,9 @@ public static class DependencyInjection
         // Prunes the audit trail daily (six-month retention).
         services.AddHostedService<AuditLogCleanupWorker>();
 
+        // Expires and matches section swap requests outside the request pipeline.
+        services.AddHostedService<SwapCycleWorker>();
+
         services.ConfigureHttpJsonOptions(options =>
         {
             // This makes enums appear as strings in the OpenAPI spec and Scalar UI

@@ -1,8 +1,11 @@
 using System.Globalization;
 using Application.Common.CQRS.Behaviors;
+using Application.Common.Attendance;
 using Application.Common.Outbox;
 using Application.Database;
 using Application.Modules.Notifications;
+using Application.Modules.Swaps.Common;
+using Application.Modules.Swaps.Matching;
 using Application.Services.Notifications;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +43,15 @@ public static class DependencyInjection
         // The email channel stages beside the push queue and flushes after the same commit.
         services.AddScoped<EmailPushes>();
         services.AddScoped<IOutboxAfterCommit>(provider => provider.GetRequiredService<EmailPushes>());
+
+        // Section swaps: the limits are a single value; a deployment may replace the
+        // registration from configuration after this one.
+        services.AddSingleton(new SwapSettings());
+        services.AddScoped<SwapCycleRunner>();
+
+        // Absence thresholds: defaults here, a deployment may replace them from configuration.
+        services.AddSingleton(new AttendanceSettings());
+        services.AddScoped<AttendanceSettingsStore>();
 
         return services;
     }

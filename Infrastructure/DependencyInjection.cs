@@ -2,7 +2,9 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using Application.Authentication;
+using Application.Common.Attendance;
 using Application.Common.Outbox;
+using Application.Modules.Swaps.Common;
 using Application.Services.Emails;
 using Application.Services.Notifications;
 using Application.Services.Reports;
@@ -39,6 +41,18 @@ public static class DependencyInjection
         IWebHostEnvironment environment
     )
     {
+        // The swap limits: defaults live in the Application record, a deployment may
+        // override any of them from configuration.
+        services.AddSingleton(
+            configuration.GetSection("SwapSettings").Get<SwapSettings>() ?? new SwapSettings()
+        );
+
+        // Same for the absence thresholds.
+        services.AddSingleton(
+            configuration.GetSection("AttendanceSettings").Get<AttendanceSettings>()
+                ?? new AttendanceSettings()
+        );
+
         services.AddCachingIntrenal();
         services.AddStoragesIntrenal();
         services.AddEmailIntrenal();

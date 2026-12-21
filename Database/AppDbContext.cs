@@ -9,6 +9,7 @@ using Domain.Modules.Grading;
 using Domain.Modules.Identity;
 using Domain.Modules.Notifications;
 using Domain.Modules.Sections;
+using Domain.Modules.Swaps;
 using Domain.Modules.Venues;
 using Microsoft.EntityFrameworkCore;
 
@@ -41,9 +42,13 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SectionNotice> SectionNotices { get; set; }
     public DbSet<SectionEnrollment> SectionEnrollments { get; set; }
     public DbSet<AttendanceRecord> AttendanceRecords { get; set; }
+    public DbSet<AttendanceSetting> AttendanceSettings { get; set; }
     public DbSet<AssessmentItem> AssessmentItems { get; set; }
     public DbSet<StudentGradeRecord> StudentGradeRecords { get; set; }
     public DbSet<StudentBonusRecord> StudentBonusRecords { get; set; }
+    public DbSet<SwapRequest> SwapRequests { get; set; }
+    public DbSet<SwapProposal> SwapProposals { get; set; }
+    public DbSet<SwapProposalParticipant> SwapProposalParticipants { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

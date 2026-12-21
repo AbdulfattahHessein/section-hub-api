@@ -111,4 +111,14 @@ public static class AcademicYearResolver
             .SectionNotices.Where(n => n.Id == noticeId)
             .Select(n => (Guid?)n.Section.CourseOffering.Term.AcademicYearId)
             .SingleOrDefaultAsync(ct);
+
+    public static Task<Guid?> FromSwapRequestAsync(
+        IAppDbContext db,
+        Guid requestId,
+        CancellationToken ct
+    ) =>
+        db
+            .SwapRequests.Where(r => r.Id == requestId)
+            .Select(r => (Guid?)r.CourseOffering.Term.AcademicYearId)
+            .SingleOrDefaultAsync(ct);
 }

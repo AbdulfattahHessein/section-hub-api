@@ -1,0 +1,31 @@
+using Domain.Common;
+
+namespace Domain.Modules.Attendance;
+
+/// <summary>
+/// The absence thresholds, stored so an administrator can tune them at runtime
+/// from the UI. One row: the values are policy-wide, not per section.
+/// </summary>
+public sealed partial class AttendanceSetting : Entity
+{
+    public int WarningAbsencePercent { get; set; }
+    public int DenialAbsencePercent { get; set; }
+    public int RiskAttendancePercent { get; set; }
+}
+
+public sealed partial class AttendanceSetting
+{
+    /// <summary>The defaults the SRS proposed, used until an administrator saves a row.</summary>
+    public const int DefaultWarningPercent = 15;
+    public const int DefaultDenialPercent = 25;
+    public const int DefaultRiskPercent = 75;
+
+    public static class Errors
+    {
+        public static Error InvalidRange() =>
+            new ValidationError(
+                $"{nameof(AttendanceSetting)}.InvalidRange",
+                "الحدود يجب أن تكون بين 1 و 100، وأن يكون حد الحرمان أكبر من حد الإنذار."
+            );
+    }
+}

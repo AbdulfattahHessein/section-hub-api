@@ -31,6 +31,7 @@ internal static class PermissionSeedData
         ["grade-records"] = "الدرجات",
         ["bonus"] = "البونص",
         ["student-profiles"] = "ملفات الطلاب",
+        ["swaps"] = "تبديل السكاشن",
     };
 
     private static readonly Dictionary<string, string> ActionAr = new()
@@ -41,6 +42,10 @@ internal static class PermissionSeedData
         ["update"] = "تعديل",
         ["update-score"] = "تعديل درجة",
         ["delete"] = "حذف",
+        ["cancel"] = "إلغاء",
+        ["review"] = "مراجعة",
+        ["view-all"] = "عرض الكل",
+        ["settings"] = "إعدادات",
     };
 
     public static IReadOnlyList<string> CatalogNames() =>

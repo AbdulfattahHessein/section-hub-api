@@ -23,4 +23,7 @@ public enum NotificationType
 
     /// <summary>Fallback for system-level announcements.</summary>
     System = 6,
+
+    /// <summary>Section exchanges: a proposal was found, changed or executed.</summary>
+    Swap = 7,
 }

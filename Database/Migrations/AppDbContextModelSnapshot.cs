@@ -354,6 +354,39 @@ namespace Database.Migrations
                     b.ToTable("AttendanceRecords", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Modules.Attendance.AttendanceSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DenialAbsencePercent")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RiskAttendancePercent")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("WarningAbsencePercent")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AttendanceSettings", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Modules.Curriculum.CurriculumResource", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1139,6 +1172,140 @@ namespace Database.Migrations
                     b.ToTable("SectionStaff", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Modules.Swaps.SwapProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<Guid>("CourseOfferingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseOfferingId", "Status");
+
+                    b.ToTable("SwapProposals", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Modules.Swaps.SwapProposalParticipant", b =>
+                {
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FromSectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Response")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<Guid>("ToSectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ProposalId", "StudentId");
+
+                    b.HasIndex("FromSectionId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("ToSectionId");
+
+                    b.ToTable("SwapProposalParticipants", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Modules.Swaps.SwapRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<Guid>("CourseOfferingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("FromSectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ProposalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ToSectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromSectionId");
+
+                    b.HasIndex("ProposalId");
+
+                    b.HasIndex("ToSectionId");
+
+                    b.HasIndex("CourseOfferingId", "Status", "CreatedAt");
+
+                    b.HasIndex(new[] { "StudentId", "CourseOfferingId" }, "UX_SwapRequests_Student_Offering_Active")
+                        .IsUnique()
+                        .HasFilter("[Status] IN ('Pending', 'InProposal')");
+
+                    b.ToTable("SwapRequests", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Modules.Venues.Venue", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1540,6 +1707,94 @@ namespace Database.Migrations
                     b.Navigation("TA");
                 });
 
+            modelBuilder.Entity("Domain.Modules.Swaps.SwapProposal", b =>
+                {
+                    b.HasOne("Domain.Modules.Academic.CourseOffering", "CourseOffering")
+                        .WithMany()
+                        .HasForeignKey("CourseOfferingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CourseOffering");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Swaps.SwapProposalParticipant", b =>
+                {
+                    b.HasOne("Domain.Modules.Sections.Section", "FromSection")
+                        .WithMany()
+                        .HasForeignKey("FromSectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Swaps.SwapProposal", "Proposal")
+                        .WithMany("Participants")
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Identity.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Sections.Section", "ToSection")
+                        .WithMany()
+                        .HasForeignKey("ToSectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FromSection");
+
+                    b.Navigation("Proposal");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("ToSection");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Swaps.SwapRequest", b =>
+                {
+                    b.HasOne("Domain.Modules.Academic.CourseOffering", "CourseOffering")
+                        .WithMany()
+                        .HasForeignKey("CourseOfferingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Sections.Section", "FromSection")
+                        .WithMany()
+                        .HasForeignKey("FromSectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Swaps.SwapProposal", "Proposal")
+                        .WithMany("Requests")
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Modules.Identity.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Modules.Sections.Section", "ToSection")
+                        .WithMany()
+                        .HasForeignKey("ToSectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CourseOffering");
+
+                    b.Navigation("FromSection");
+
+                    b.Navigation("Proposal");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("ToSection");
+                });
+
             modelBuilder.Entity("Domain.Modules.Venues.Venue", b =>
                 {
                     b.OwnsOne("Domain.Modules.Venues.LabDetails", "LabDetails", b1 =>
@@ -1631,6 +1886,13 @@ namespace Database.Migrations
                     b.Navigation("Sessions");
 
                     b.Navigation("Staff");
+                });
+
+            modelBuilder.Entity("Domain.Modules.Swaps.SwapProposal", b =>
+                {
+                    b.Navigation("Participants");
+
+                    b.Navigation("Requests");
                 });
 #pragma warning restore 612, 618
         }
