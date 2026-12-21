@@ -40,6 +40,8 @@ public sealed class ChangePassword(
             return User.Errors.InvalidCredentials();
 
         user.PasswordHash = passwords.HashPassword(user, command.NewPassword);
+        // Every token minted before this one stops being accepted.
+        user.TokenVersion++;
 
         await context.SaveChangesAsync(ct);
 

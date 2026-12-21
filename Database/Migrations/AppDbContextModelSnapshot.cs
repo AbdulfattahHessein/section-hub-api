@@ -736,6 +736,9 @@ namespace Database.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("TokenVersion")
+                        .HasColumnType("int");
+
                     b.Property<string>("UniversityCode")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");

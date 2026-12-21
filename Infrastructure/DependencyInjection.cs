@@ -26,6 +26,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Infrastructure;
@@ -271,6 +272,41 @@ public static class DependencyInjection
                         context.Token = context.Request.Cookies["access_token"];
 
                         return Task.CompletedTask;
+                    },
+
+                    // A token is only as good as the account it names: a deactivated user,
+                    // or one whose password changed after it was issued, loses the session
+                    // even though the token itself is still signed and unexpired.
+                    OnTokenValidated = async context =>
+                    {
+                        var services = context.HttpContext.RequestServices;
+                        var db = services.GetRequiredService<Application.Database.IAppDbContext>();
+
+                        var userIdClaim = context.Principal?.FindFirstValue(
+                            ClaimTypes.NameIdentifier
+                        );
+                        var versionClaim = context.Principal?.FindFirstValue(
+                            JwtTokenProvider.TokenVersionClaim
+                        );
+
+                        if (
+                            !Guid.TryParse(userIdClaim, out var userId)
+                            || !int.TryParse(versionClaim, out var version)
+                        )
+                        {
+                            context.Fail("token is missing its account claims");
+                            return;
+                        }
+
+                        var account = await db
+                            .Users.Where(u => u.Id == userId)
+                            .Select(u => new { u.TokenVersion, u.IsActive })
+                            .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                        if (account is null || !account.IsActive)
+                            context.Fail("account is not active");
+                        else if (account.TokenVersion != version)
+                            context.Fail("credentials changed after this token was issued");
                     },
 
                     OnChallenge = context =>

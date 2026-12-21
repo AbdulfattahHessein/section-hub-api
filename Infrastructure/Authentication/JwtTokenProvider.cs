@@ -11,6 +11,12 @@ namespace Infrastructure.Authentication;
 
 public sealed class JwtTokenProvider(IOptions<JwtSettingsOptions> jwtOptions) : ITokenProvider
 {
+    /// <summary>
+    /// The credential version the token was minted for. Validated on every request against
+    /// the user row, so changing a password (or deactivating the account) ends its sessions.
+    /// </summary>
+    public const string TokenVersionClaim = "TokenVersion";
+
     private readonly JwtSettingsOptions _jwtSettings = jwtOptions.Value;
 
     public string Generate(User user, IReadOnlyList<string> roles)
@@ -24,6 +30,7 @@ public sealed class JwtTokenProvider(IOptions<JwtSettingsOptions> jwtOptions) : 
 
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
         claims.Add(new("UserType", user.UserType.ToString()));
+        claims.Add(new(TokenVersionClaim, user.TokenVersion.ToString()));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Secret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

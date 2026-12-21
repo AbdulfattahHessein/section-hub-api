@@ -11,6 +11,13 @@ public partial class User : Entity
     public bool IsActive { get; set; } = true;
     public UserType UserType { get; set; }
 
+    /// <summary>
+    /// Bumped whenever the credentials change (password reset or change). Every token carries
+    /// the value it was minted with, so a bump revokes all of that user's issued tokens at once
+    /// without keeping a session table.
+    /// </summary>
+    public int TokenVersion { get; set; }
+
     public ICollection<UserRole> UserRoles { get; set; } = [];
 }
 

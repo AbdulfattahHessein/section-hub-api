@@ -27,6 +27,8 @@ public sealed class ResetPassword(IAppDbContext context, IPasswordService passwo
         var user = await context.Users.GetByIdAsync(command.Id, ct);
 
         user.PasswordHash = passwords.HashPassword(user, command.NewPassword);
+        // A reset is also how an admin ends a compromised session: revoke every token.
+        user.TokenVersion++;
 
         await context.SaveChangesAsync(ct);
 
