@@ -38,6 +38,7 @@ public sealed class TableCouplingTests
         "Identity",
         "Notifications",
         "Sections",
+        "Swaps",
         "Venues",
     ];
 
@@ -62,6 +63,7 @@ public sealed class TableCouplingTests
     private static readonly string[] SharedAreas =
     [
         "Common.Academic", // Application\Common\Academic — rows back to their academic year
+        "Common.Attendance", // Application\Common\Attendance — the stored absence thresholds
         "Common.CQRS", // Application\Common\CQRS — the archived-year guard
         "Common.Venues", // Application\Common\Venues — venue clash queries
         "Database.Extensions", // Application\Database\Extensions — data scope and permissions
@@ -121,6 +123,10 @@ public sealed class TableCouplingTests
         // Read model: one student's own record across modules.
         ["Students"] = ["Academic", "Attendance", "Grading", "Identity", "Sections"],
 
+        // A swap names its student (Identity), the offering that bounds it (Academic) and
+        // the two sections it moves between (Sections).
+        ["Swaps"] = ["Academic", "Identity", "Sections"],
+
         // Read model: the weekly grid of sessions and their venues.
         ["Timetable"] = ["Identity", "Sections", "Venues"],
 
@@ -130,11 +136,14 @@ public sealed class TableCouplingTests
         // ---- shared helpers: read across modules by design, write nothing ----
 
         // A year resolver is handed the id of some row and has to ask whichever table owns
-        // it. Curriculum and Grading are here because their rows can also be the target.
-        ["Common.Academic"] = ["Academic", "Curriculum", "Grading", "Sections"],
+        // it. Curriculum, Grading and Swaps are here because their rows can also be the target.
+        ["Common.Academic"] = ["Academic", "Curriculum", "Grading", "Sections", "Swaps"],
 
         // The archived-year guard looks up the year the command targets.
         ["Common.CQRS"] = ["Academic"],
+
+        // The absence thresholds are one row the attendance module owns.
+        ["Common.Attendance"] = ["Attendance"],
 
         // Clash detection runs against the slots already booked into a section.
         ["Common.Venues"] = ["Sections"],

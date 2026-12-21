@@ -45,6 +45,11 @@ public sealed class ApplicationModuleTests
         // Sections\Enrollments\Import.cs -> Identity.Users.StudentAccounts
         ["Sections"] = ["Identity"],
 
+        // Swaps\Proposals\Approve.cs -> Sections.Enrollments.SectionEnrollmentMover:
+        // the exchange owns the proposal, the sections module owns the enrolment rows,
+        // and the move has to commit inside the approval's transaction.
+        ["Swaps"] = ["Sections"],
+
         ["Students"] = [],
         ["Timetable"] = [],
         ["Venues"] = [],

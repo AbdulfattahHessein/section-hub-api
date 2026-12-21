@@ -24,6 +24,7 @@ public sealed class LayerTests
         "Notifications",
         "Sections",
         "Students",
+        "Swaps",
         "Timetable",
         "Venues",
     ];

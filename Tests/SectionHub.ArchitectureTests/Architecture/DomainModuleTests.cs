@@ -37,6 +37,9 @@ public sealed class DomainModuleTests
         ["Identity"] = [],
         ["Notifications"] = [],
         ["Venues"] = [],
+
+        // Section exchanges: a request points at its student, its offering and two sections.
+        ["Swaps"] = ["Academic", "Identity", "Sections"],
     };
 
     public static TheoryData<string, string> ForbiddenEdges()
