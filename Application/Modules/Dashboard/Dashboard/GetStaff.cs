@@ -18,8 +18,11 @@ namespace Application.Modules.Dashboard.Dashboard;
 /// 3) enrolled students whose attendance rate is below the threshold.
 /// Unread notifications intentionally live in the navbar bell only.
 /// </summary>
-public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<GetStaff.Query, GetStaff.Response>
+public sealed class GetStaff(
+    IAppDbContext context,
+    IUserContext userContext,
+    AttendanceSettingsStore settingsStore
+) : IResultRequestHandler<GetStaff.Query, GetStaff.Response>
 {
     public sealed record Query(DateOnly? Date = null) : IResultRequest<Response>;
 
@@ -137,6 +140,8 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
         // 3) Enrolled students in my sections below the threshold — one server-side
         //    aggregate; the enrollment filter is an EXISTS, no lists are materialized
         //    (late and excused count as attended).
+        var riskPercent = (await settingsStore.GetAsync(ct)).RiskAttendancePercent;
+
         var riskCount = await context
             .AttendanceRecords.AsNoTracking()
             .Countable()
@@ -153,7 +158,7 @@ public sealed class GetStaff(IAppDbContext context, IUserContext userContext)
             })
             .Where(s =>
                 s.Total > 0
-                && 100.0 * s.Attended / s.Total < AttendancePolicy.RiskAttendancePercent
+                && 100.0 * s.Attended / s.Total < riskPercent
                 && context.SectionEnrollments.Any(e =>
                     sectionIds.Contains(e.SectionId) && e.StudentId == s.StudentId
                 )

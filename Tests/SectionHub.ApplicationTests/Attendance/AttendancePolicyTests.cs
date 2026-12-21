@@ -111,4 +111,27 @@ public sealed class AttendancePolicyTests
             AttendancePolicy.WarningAbsencePercent < 100 - AttendancePolicy.RiskAttendancePercent
         );
     }
+
+    [Fact]
+    public void The_denial_line_is_stricter_than_the_warning_line()
+    {
+        // 3 of 20 = 15%: warns, does not deny. 5 of 20 = 25%: denies.
+        Assert.True(AttendancePolicy.ReachesLine(3, 20, 15));
+        Assert.False(AttendancePolicy.ReachesLine(3, 20, 25));
+        Assert.True(AttendancePolicy.ReachesLine(5, 20, 25));
+    }
+
+    [Fact]
+    public void A_custom_line_uses_its_own_crossing()
+    {
+        // 4 of 19 already marked (21%) and this new absence makes 5 of 20: the 25% crossing.
+        Assert.True(
+            AttendancePolicy.CrossesLine(19, 4, isNewRecord: true, wasAbsent: false, true, 25)
+        );
+
+        // Already above 25%: no second crossing for every further absence.
+        Assert.False(
+            AttendancePolicy.CrossesLine(20, 5, isNewRecord: true, wasAbsent: false, true, 25)
+        );
+    }
 }

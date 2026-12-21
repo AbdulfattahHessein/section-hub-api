@@ -43,7 +43,11 @@ public static class AttendancePolicy
 
     /// <summary>True when <paramref name="absent"/> out of <paramref name="marked"/> reaches the warning line.</summary>
     public static bool ReachesWarningLine(int absent, int marked) =>
-        AbsencePercent(absent, marked) >= WarningAbsencePercent;
+        ReachesLine(absent, marked, WarningAbsencePercent);
+
+    /// <summary>True when the absence share reaches <paramref name="percent"/>.</summary>
+    public static bool ReachesLine(int absent, int marked, int percent) =>
+        marked > 0 && AbsencePercent(absent, marked) >= percent;
 
     /// <summary>
     /// True when this mark is the one that takes the student's rate to the line — the check is on
@@ -61,10 +65,21 @@ public static class AttendancePolicy
         bool isNewRecord,
         bool wasAbsent,
         bool isAbsentNow
+    ) => CrossesLine(marked, absent, isNewRecord, wasAbsent, isAbsentNow, WarningAbsencePercent);
+
+    /// <inheritdoc cref="CrossesWarningLine"/>
+    public static bool CrossesLine(
+        int marked,
+        int absent,
+        bool isNewRecord,
+        bool wasAbsent,
+        bool isAbsentNow,
+        int percent
     ) =>
-        !ReachesWarningLine(absent, marked)
-        && ReachesWarningLine(
+        !ReachesLine(absent, marked, percent)
+        && ReachesLine(
             absent + (isAbsentNow ? 1 : 0) - (wasAbsent ? 1 : 0),
-            marked + (isNewRecord ? 1 : 0)
+            marked + (isNewRecord ? 1 : 0),
+            percent
         );
 }

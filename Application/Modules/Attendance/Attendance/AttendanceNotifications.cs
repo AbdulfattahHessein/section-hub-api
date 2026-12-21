@@ -83,6 +83,7 @@ internal static class AttendanceNotifications
     public static async Task WarnIfAbsenceCrossedAsync(
         IAppDbContext context,
         INotificationDispatcher notifications,
+        AttendanceSettings settings,
         ActualSectionSession session,
         AttendanceRecord record,
         bool wasAbsent,
@@ -111,16 +112,28 @@ internal static class AttendanceNotifications
 
         // The counts are the records as they stand, so the mark about to be saved is the delta on
         // top of them: a new record adds a session, and the status change moves the absences.
-        if (
-            !AttendancePolicy.CrossesWarningLine(
-                marked,
-                absent,
-                isNewRecord,
-                wasAbsent,
-                isAbsentNow: true
-            )
-        )
+        var crossedDenial = AttendancePolicy.CrossesLine(
+            marked,
+            absent,
+            isNewRecord,
+            wasAbsent,
+            isAbsentNow: true,
+            settings.DenialAbsencePercent
+        );
+        var crossedWarning = AttendancePolicy.CrossesLine(
+            marked,
+            absent,
+            isNewRecord,
+            wasAbsent,
+            isAbsentNow: true,
+            settings.WarningAbsencePercent
+        );
+
+        if (!crossedWarning && !crossedDenial)
             return;
+
+        // A single mark can jump both lines at once; the severe one is what the student reads.
+        var isDenial = crossedDenial;
 
         var markedAfter = marked + (isNewRecord ? 1 : 0);
         var absentAfter = absent + 1 - (wasAbsent ? 1 : 0);
@@ -135,12 +148,13 @@ internal static class AttendanceNotifications
         var message =
             $"بلغت نسبة غيابك في سكشن {sectionNumber} {percent.ToString(CultureInfo.InvariantCulture)}%"
             + $" ({absentAfter.ToString(CultureInfo.InvariantCulture)} من"
-            + $" {markedAfter.ToString(CultureInfo.InvariantCulture)} جلسة).";
+            + $" {markedAfter.ToString(CultureInfo.InvariantCulture)} جلسة)."
+            + (isDenial ? " وصلت لنطاق الحرمان — تواصل مع معيد السكشن فوراً." : "");
 
         await notifications.NotifyAsync(
             record.StudentId,
             NotificationType.Attendance,
-            "تنبيه غياب",
+            isDenial ? "إنذار حرمان" : "تنبيه غياب",
             message,
             record.Id,
             nameof(AttendanceRecord),
@@ -159,7 +173,7 @@ internal static class AttendanceNotifications
         await notifications.NotifyManyAsync(
             staff,
             NotificationType.Attendance,
-            "إنذار غياب طالب",
+            isDenial ? "إنذار حرمان طالب" : "إنذار غياب طالب",
             $"{studentName} في سكشن {sectionNumber}: {message}",
             record.Id,
             nameof(AttendanceRecord),

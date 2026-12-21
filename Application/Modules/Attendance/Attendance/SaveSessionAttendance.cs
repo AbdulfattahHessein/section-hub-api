@@ -1,5 +1,6 @@
 using Application.Authentication;
 using Application.Common.Academic;
+using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -23,6 +24,7 @@ namespace Application.Modules.Attendance.Attendance;
 public sealed class SaveSessionAttendance(
     IAppDbContext context,
     IUserContext userContext,
+    AttendanceSettingsStore settings,
     INotificationDispatcher notifications
 ) : IResultRequestHandler<SaveSessionAttendance.Command, SaveSessionAttendance.Response>
 {
@@ -122,6 +124,9 @@ public sealed class SaveSessionAttendance(
             return AttendanceRecord.Errors.DuplicateWeekAttendance();
 
         var saved = 0;
+        // Read once for the whole sheet: the thresholds cannot change mid-save.
+        var attendanceSettings = await settings.GetAsync(ct);
+
         foreach (var mark in command.Marks)
         {
             var reason = string.IsNullOrWhiteSpace(mark.ExcusedReason)
@@ -157,6 +162,7 @@ public sealed class SaveSessionAttendance(
                 await AttendanceNotifications.WarnIfAbsenceCrossedAsync(
                     context,
                     notifications,
+                    attendanceSettings,
                     session,
                     record,
                     wasAbsent,

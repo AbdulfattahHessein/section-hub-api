@@ -1,5 +1,6 @@
 using Application.Authentication;
 using Application.Common.Academic;
+using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -15,6 +16,7 @@ namespace Application.Modules.Attendance.Attendance;
 public sealed class Mark(
     IAppDbContext context,
     IUserContext userContext,
+    AttendanceSettingsStore settings,
     INotificationDispatcher notifications
 ) : IResultRequestHandler<Mark.Command, BaseResponse>
 {
@@ -146,6 +148,7 @@ public sealed class Mark(
             await AttendanceNotifications.WarnIfAbsenceCrossedAsync(
                 context,
                 notifications,
+                await settings.GetAsync(ct),
                 session,
                 record,
                 wasAbsent,

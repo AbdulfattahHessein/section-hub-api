@@ -16,8 +16,11 @@ namespace Application.Modules.Dashboard.Dashboard;
 /// Cancelled sessions don't count toward totals; late & excused count as
 /// attended (same convention as student profiles summary).
 /// </summary>
-public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<GetStudent.Query, GetStudent.Response>
+public sealed class GetStudent(
+    IAppDbContext context,
+    IUserContext userContext,
+    AttendanceSettingsStore settingsStore
+) : IResultRequestHandler<GetStudent.Query, GetStudent.Response>
 {
     public sealed record Query() : IResultRequest<Response>;
 
@@ -36,7 +39,9 @@ public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
         int Excused,
         int Rate,
         int TotalSessions,
-        int Unmarked
+        int Unmarked,
+        int AbsencePercent,
+        string AbsenceLevel
     );
 
     public sealed record Response(
@@ -93,6 +98,17 @@ public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
         var attended = present + late + excused;
         var rate = AttendancePolicy.AttendancePercent(attended, marked);
 
+        // The same numbers the warning notifications use, so the banner and the
+        // notification cannot disagree: none -> warning -> denial.
+        var settings = await settingsStore.GetAsync(ct);
+        var absencePercent = (int)Math.Round(AttendancePolicy.AbsencePercent(absent, marked));
+        var absenceLevel =
+            absencePercent >= settings.DenialAbsencePercent
+                ? "denial"
+                : absencePercent >= settings.WarningAbsencePercent
+                    ? "warning"
+                    : "none";
+
         return new Response(
             enrollments.Count,
             new AttendanceDto(
@@ -103,7 +119,9 @@ public sealed class GetStudent(IAppDbContext context, IUserContext userContext)
                 excused,
                 rate,
                 totalSessions,
-                Math.Max(0, totalSessions - marked)
+                Math.Max(0, totalSessions - marked),
+                absencePercent,
+                absenceLevel
             ),
             enrollments
                 .Select(e => new EnrolledSectionDto(e.SectionId, e.SectionNumber, e.Code, e.Title))
