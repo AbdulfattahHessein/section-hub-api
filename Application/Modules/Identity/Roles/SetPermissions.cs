@@ -17,6 +17,9 @@ public sealed class SetPermissions(IAppDbContext context)
         public Validator()
         {
             RuleFor(x => x.Id).NotEmpty();
+            // A body without permissionIds is a malformed request, not an empty role:
+            // saving it would silently strip every permission the role has.
+            RuleFor(x => x.PermissionIds).NotNull();
         }
     }
 
@@ -29,8 +32,7 @@ public sealed class SetPermissions(IAppDbContext context)
         if (role is null)
             return Role.Errors.NotFound(command.Id);
 
-        var distinctIds = command.PermissionIds.Distinct().ToList();
-        var permissions = await context
+        var distinctIds = command.PermissionIds.Distinct().ToList();        var permissions = await context
             .Permissions.Where(x => distinctIds.Contains(x.Id))
             .Select(x => x.Id)
             .ToListAsync(ct);
@@ -52,4 +54,4 @@ public sealed class SetPermissions(IAppDbContext context)
 
         return Result.Success();
     }
-}
+    }
