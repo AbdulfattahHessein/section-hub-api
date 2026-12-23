@@ -3,7 +3,9 @@ using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
+using Domain.Modules.Curriculum;
 using Domain.Modules.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Curriculum.CurriculumWeeks;
 
@@ -20,10 +22,20 @@ public sealed class GetById(IAppDbContext context, IUserContext userContext)
             ct
         );
 
-        return await context.CurriculumWeeks.GetByIdAsync(
-            query.Id,
-            GetAll.SelectorFor(canViewPrivate),
-            ct
-        );
+        var weeks = context.CurriculumWeeks.Where(x => x.Id == query.Id);
+
+        // Same row scope as the list: knowing an id is not knowing the week.
+        var scope = context.RelatedOfferingIds(userContext);
+        if (scope is not null)
+            weeks = weeks.Where(x => scope.Contains(x.CourseOfferingId));
+
+        var week = await weeks.Select(GetAll.SelectorFor(canViewPrivate)).SingleOrDefaultAsync(ct);
+
+        if (week is not null)
+            return week;
+
+        var exists = await context.CurriculumWeeks.AnyAsync(x => x.Id == query.Id, ct);
+
+        return exists ? User.Errors.Forbidden() : CurriculumWeek.Errors.NotFound(query.Id);
     }
-}
+    }
