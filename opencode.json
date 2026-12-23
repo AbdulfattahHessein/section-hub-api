@@ -10,7 +10,7 @@
         "type": "local",
         "command": ["cmd", "/c", "npx", "-y", "figma-developer-mcp", "--stdio"],
         "environment": {
-          "FIGMA_API_KEY": "figd_XddM6LENC9J22JoyyF1Cfpp6G0x2kIvMgVyo3Xzv"
+          "FIGMA_API_KEY": "CHANGE_ME"
         }
       }
     }
