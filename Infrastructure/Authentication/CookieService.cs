@@ -9,6 +9,10 @@ public sealed class CookieService(IHttpContextAccessor httpContextAccessor, IWeb
     : ICookieService
 {
     public const string AccessTokenCookieName = "access_token";
+    public const string RefreshTokenCookieName = "refresh_token";
+
+    /// <summary>Refresh tokens are only ever presented to the auth endpoints.</summary>
+    private const string RefreshPath = "/api/auth";
 
     public void SaveToken(string token, DateTimeOffset expires)
     {
@@ -28,22 +32,49 @@ public sealed class CookieService(IHttpContextAccessor httpContextAccessor, IWeb
         httpContext.Response.Cookies.Delete(AccessTokenCookieName, CreateOptions());
     }
 
-    private CookieOptions CreateOptions(DateTimeOffset? expires = null)
+    public void SaveRefresh(string token, DateTimeOffset expires)
+    {
+        var httpContext = httpContextAccessor.HttpContext;
+        if (httpContext is null)
+            return;
+
+        httpContext.Response.Cookies.Append(
+            RefreshTokenCookieName,
+            token,
+            CreateOptions(expires, refresh: true)
+        );
+    }
+
+    public void DeleteRefresh()
+    {
+        var httpContext = httpContextAccessor.HttpContext;
+        if (httpContext is null)
+            return;
+
+        httpContext.Response.Cookies.Delete(RefreshTokenCookieName, CreateOptions(refresh: true));
+    }
+
+    public string? ReadRefresh() =>
+        httpContextAccessor.HttpContext?.Request.Cookies[RefreshTokenCookieName];
+
+    private CookieOptions CreateOptions(DateTimeOffset? expires = null, bool refresh = false)
     {
         var isProduction = env.IsProduction();
 
+        // SameSite=Lax in every environment: the SPA is served by this API (one
+        // origin), so no cross-site cookie is ever needed - and Lax is what keeps a
+        // cross-site form post from carrying the session (CSRF). If the front is ever
+        // deployed on another origin, this has to become None + Secure again, and a
+        // CSRF token becomes mandatory.
         var oprions = new CookieOptions
         {
-            Path = "/",
+            Path = refresh ? RefreshPath : "/",
             HttpOnly = true,
             Secure = isProduction,
-            SameSite = isProduction ? SameSiteMode.None : SameSiteMode.Lax,
+            SameSite = SameSiteMode.Lax,
             Expires = expires,
             IsEssential = true,
         };
-
-        if (isProduction)
-            oprions.Extensions.Add("Partitioned");
 
         return oprions;
     }
