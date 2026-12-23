@@ -1,12 +1,13 @@
+using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
-using Domain.Modules.Curriculum;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Curriculum.CurriculumWeeks;
 
-public sealed class GetStats(IAppDbContext context)
+public sealed class GetStats(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetStats.Query, GetStats.Response>
 {
     public sealed record Query(Guid? CourseOfferingId) : IResultRequest<Response>;
@@ -20,6 +21,11 @@ public sealed class GetStats(IAppDbContext context)
         if (query.CourseOfferingId.HasValue)
             weeks = weeks.Where(x => x.CourseOfferingId == query.CourseOfferingId.Value);
 
+        // Same relation scope as the list — the counters must not out-reach the rows.
+        var scope = context.RelatedOfferingIds(userContext);
+        if (scope is not null)
+            weeks = weeks.Where(x => scope.Contains(x.CourseOfferingId));
+
         var total = await weeks.CountAsync(ct);
 
         if (total == 0)
@@ -29,4 +35,4 @@ public sealed class GetStats(IAppDbContext context)
 
         return new Response(total, published, total - published);
     }
-}
+    }
