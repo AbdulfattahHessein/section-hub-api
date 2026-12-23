@@ -81,7 +81,6 @@ internal static class RolePermissionSeedData
 
     private static readonly IReadOnlyList<string> Student = new[]
     {
-        Timetable.View,
         Sessions.View,
         ScheduleSlots.View,
         CurriculumWeeks.View,
