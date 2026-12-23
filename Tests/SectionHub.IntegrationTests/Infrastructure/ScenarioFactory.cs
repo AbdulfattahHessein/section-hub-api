@@ -34,7 +34,7 @@ public static class ScenarioFactory
             var suffix = Guid.NewGuid().ToString("N")[..8];
             var admin = await db.Users.SingleAsync(x => x.Email == SectionHubFactory.AdminEmail);
             var students = await db
-                .Users.Where(x => x.IsActive && x.UserType == UserType.Student)
+                .Users.Where(x => x.IsActive && x.UserType == UserType.Student && x.Email.StartsWith("student"))
                 .OrderBy(x => x.Email)
                 .Take(3)
                 .ToListAsync();
