@@ -5,6 +5,7 @@ using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Identity;
+using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Sections.Sessions;
@@ -24,7 +25,15 @@ public sealed class Delete(IAppDbContext context, IUserContext userContext)
             .ActualSectionSessions.WhereAccessible(userContext)
             .SingleOrDefaultAsync(x => x.Id == command.Id, ct);
         if (session is null)
-            return User.Errors.Forbidden();
+        {
+            // A session that does not exist at all is a 404; one that exists outside my
+            // scope is a 403. Reporting both as forbidden hid the difference.
+            var exists = await context.ActualSectionSessions.AnyAsync(x => x.Id == command.Id, ct);
+
+            return exists
+                ? User.Errors.Forbidden()
+                : ActualSectionSession.Errors.NotFound(command.Id);
+        }
 
         // Sessions carrying evidence (attendance/grades/bonus) are history:
         // cancel them instead of deleting.
@@ -62,4 +71,4 @@ public sealed class Delete(IAppDbContext context, IUserContext userContext)
 
         return Result.Success();
     }
-}
+    }
