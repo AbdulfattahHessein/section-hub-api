@@ -60,8 +60,15 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             ct
         );
 
-        return await context
-            .CurriculumWeeks.ApplyFilters(query)
+        var weeks = context.CurriculumWeeks.ApplyFilters(query);
+
+        // Same relation scope as the offerings list: the weeks of the offerings I lead,
+        // staff or study — not every week in the system.
+        var scope = context.RelatedOfferingIds(userContext);
+        if (scope is not null)
+            weeks = weeks.Where(x => scope.Contains(x.CourseOfferingId));
+
+        return await weeks
             .OrderBy(x => x.WeekNumber)
             .Select(SelectorFor(canViewPrivate))
             .ToListAsync(ct);
