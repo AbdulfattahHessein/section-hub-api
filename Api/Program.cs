@@ -29,6 +29,8 @@ app.UseResponseCompression();
 
 app.UseExceptionHandler();
 
+app.UseSecurityHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
