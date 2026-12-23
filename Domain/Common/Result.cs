@@ -36,11 +36,15 @@ public record Result<TValue> : Result
 {
     public readonly TValue? Value;
 
+    // The error is the only honest discriminator. A successful Result<T> always carries a
+    // value (the constructor rejects null), while a failed one never does — but for a value
+    // type (a tuple, a struct) Value can never be null, so checking Value reported every
+    // failure as a success with a default value.
     [MemberNotNullWhen(true, nameof(Value))]
-    public override bool IsSucceeded => Value is not null;
+    public override bool IsSucceeded => Error is null;
 
     [MemberNotNullWhen(false, nameof(Value))]
-    public override bool IsFailed => !IsSucceeded;
+    public override bool IsFailed => Error is not null;
 
     internal Result(TValue value)
         : base()
@@ -65,4 +69,4 @@ public record Result<TValue> : Result
     {
         return IsSucceeded ? onSuccess(Value) : onFailure(Error);
     }
-}
+    }
