@@ -149,8 +149,9 @@ public sealed class TableCouplingTests
         ["Common.Venues"] = ["Sections"],
 
         // Data scope: which sections, staff and enrolments the current user may see, which
-        // means reading their roles first.
-        ["Database.Extensions"] = ["Identity", "Sections"],
+        // means reading their roles first. Offerings are here because the curriculum scope
+        // walks a section or an enrolment back to the offering that owns the week.
+        ["Database.Extensions"] = ["Academic", "Identity", "Sections"],
     };
 
     private static readonly IReadOnlyDictionary<string, SortedSet<TableAccess>> Reads =
