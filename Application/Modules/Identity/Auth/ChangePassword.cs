@@ -38,7 +38,12 @@ public sealed class ChangePassword(
             return User.Errors.Inactive();
 
         if (!passwords.VerifyPassword(user, user.PasswordHash, command.CurrentPassword))
-            return User.Errors.InvalidCredentials();
+            // A wrong current password is a validation failure, not an authentication one:
+            // a 401 here reads as an expired session to the client and signs the user out.
+            return new ValidationError(
+                $"{nameof(User)}.WrongCurrentPassword",
+                "كلمة المرور الحالية غير صحيحة."
+            );
 
         user.PasswordHash = passwords.HashPassword(user, command.NewPassword);
         // Every token minted before this one stops being accepted.
