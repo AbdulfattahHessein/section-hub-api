@@ -26,24 +26,22 @@ public sealed class GetMe(IAppDbContext context, IUserContext userContext)
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
+        // Projection of the DTO itself: no tracked entities, no Include graph —
+        // /me runs on every cold start, so it should stay a single narrow query.
         var user = await context
-            .Users.Include(x => x.UserRoles)
-                .ThenInclude(x => x.Role)
-            .SingleOrDefaultAsync(x => x.Id == userContext.UserId, ct);
+            .Users.AsNoTracking()
+            .Where(x => x.Id == userContext.UserId)
+            .Select(x => new UserDto(
+                x.Id,
+                x.Name,
+                x.Email,
+                x.UniversityCode,
+                x.IsActive,
+                x.UserType,
+                x.UserRoles.Select(ur => ur.Role.Name).ToList()
+            ))
+            .SingleOrDefaultAsync(ct);
 
-        if (user is null)
-            return new Response(null);
-
-        return new Response(
-            new UserDto(
-                user.Id,
-                user.Name,
-                user.Email,
-                user.UniversityCode,
-                user.IsActive,
-                user.UserType,
-                user.UserRoles.Select(x => x.Role.Name).ToList().AsReadOnly()
-            )
-        );
+        return new Response(user);
     }
 }

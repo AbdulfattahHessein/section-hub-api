@@ -89,10 +89,11 @@ public sealed class GetStaff(
                 s.WeekNumber,
                 s.Date,
                 s.StartTime,
+                // No per-session absence count here: only the Marked flag is read
+                // below, and the last-marked query computes its own count for the
+                // single row it returns. Counting absences for every session in
+                // the week was a correlated COUNT the result never used.
                 Marked = context.AttendanceRecords.Any(r => r.ActualSectionSessionId == s.Id),
-                Absent = context.AttendanceRecords.Count(r =>
-                    r.ActualSectionSessionId == s.Id && r.Status == AttendanceStatus.Absent
-                ),
             })
             .ToListAsync(ct);
 

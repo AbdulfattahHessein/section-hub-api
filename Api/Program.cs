@@ -36,7 +36,40 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
-app.UseStaticFiles();
+// Hashed bundles (main-<hash>.js, chunk-<hash>.css, media/<icons>-<hash>.woff2)
+// never change under a given name, so they are cached immutably for a year and
+// repeat visits skip the download entirely. index.html is the one file that must
+// always be revalidated, or a deploy would keep serving the stale bundle list.
+var hashedAsset = new System.Text.RegularExpressions.Regex(
+    @"-[A-Za-z0-9_-]{8,}$",
+    System.Text.RegularExpressions.RegexOptions.Compiled
+);
+
+app.UseStaticFiles(
+    new StaticFileOptions
+    {
+        OnPrepareResponse = ctx =>
+        {
+            var path = ctx.Context.Request.Path.Value ?? string.Empty;
+            var headers = ctx.Context.Response.Headers;
+            // Judge by the served file, not the request path: the SPA fallback
+            // answers "/" and "/login" with index.html.
+            var fileName = ctx.File.Name;
+
+            if (fileName.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+            {
+                headers.CacheControl = "no-cache";
+            }
+            else if (
+                path.StartsWith("/fonts/", StringComparison.OrdinalIgnoreCase)
+                || hashedAsset.IsMatch(Path.GetFileNameWithoutExtension(fileName))
+            )
+            {
+                headers.CacheControl = "public, max-age=31536000, immutable";
+            }
+        },
+    }
+);
 
 // After authentication on purpose: the global limiter partitions by user when it
 // can see one, and an IP-only window throttles a whole campus behind one NAT.
@@ -58,7 +91,27 @@ app.UseApiDocs();
 
 app.MapControllers();
 
-app.MapFallbackToFile("index.html");
+// SPA fallback with an explicit no-cache. MapFallbackToFile serves through its
+// own static-file pipeline and never sees the UseStaticFiles options above, so
+// index.html would go out with no cache policy at all (heuristic caching of a
+// stale bundle list after a deploy). Setting it here keeps deploys instant.
+app.MapFallback(async context =>
+{
+    var file = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
+
+    if (
+        !file.Exists
+        || (context.Request.Method != HttpMethods.Get && context.Request.Method != HttpMethods.Head)
+    )
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    context.Response.ContentType = "text/html";
+    context.Response.Headers.CacheControl = "no-cache";
+    await context.Response.SendFileAsync(file);
+});
 
 app.MapHub<NotificationHub>("/hubs/notifications");
 

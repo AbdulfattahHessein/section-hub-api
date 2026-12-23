@@ -291,6 +291,9 @@ public static class DependencyInjection
                     // A token is only as good as the account it names: a deactivated user,
                     // or one whose password changed after it was issued, loses the session
                     // even though the token itself is still signed and unexpired.
+                    // Deliberately uncached (unlike permissions): TokenRevocationTests
+                    // pins revocation to the very next request, so this stays one
+                    // primary-key lookup per authenticated request.
                     OnTokenValidated = async context =>
                     {
                         var services = context.HttpContext.RequestServices;

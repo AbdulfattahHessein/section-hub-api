@@ -1,14 +1,18 @@
+using System.Security.Claims;
 using System.Text.Json;
-using Application.Authentication;
 using Database.Auditing;
 using Database.Outbox;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace Database.Interceptors;
 
-internal sealed class AuditLoggingInterceptor : SaveChangesInterceptor
+// The current user is read from the ambient HttpContext (a singleton accessor)
+// rather than resolved from the DbContext's services: pooled contexts are built
+// once from the root provider, where scoped services cannot be consumed.
+internal sealed class AuditLoggingInterceptor(IHttpContextAccessor httpContextAccessor)
+    : SaveChangesInterceptor
 {
     /// <summary>Recorded for writes that happen with no request behind them — the outbox pump.</summary>
     private const string Anonymous = "Anonymous";
@@ -29,19 +33,18 @@ internal sealed class AuditLoggingInterceptor : SaveChangesInterceptor
         return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 
-    private static void GenerateAuditLogs(DbContext context)
+    private void GenerateAuditLogs(DbContext context)
     {
         // Guid.ToString() never returns null, so an unauthenticated write has to be recognised
         // as such rather than falling back — otherwise it is recorded as the empty Guid.
         var userId = Anonymous;
-        try
+        var user = httpContextAccessor.HttpContext?.User;
+        if (
+            user?.Identity?.IsAuthenticated == true
+            && Guid.TryParse(user.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var parsed)
+        )
         {
-            var userAccessor = context.GetService<IUserContext>();
-            userId = userAccessor.IsAuthenticated ? userAccessor.UserId.ToString() : Anonymous;
-        }
-        catch
-        {
-            userId = Anonymous;
+            userId = parsed.ToString();
         }
 
         var timestamp = DateTimeOffset.UtcNow;

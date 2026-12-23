@@ -9,6 +9,9 @@ namespace Infrastructure.Authorization;
 /// Effective-permission resolution for the authorization handler:
 /// admin claims bypass the database, everyone else hits a short-lived
 /// cache so the three-table join does not rerun on every request.
+/// The cache holds the user's whole permission set (one query per user per
+/// TTL window), not one entry per permission, so an endpoint that checks
+/// several permissions costs a single database round-trip.
 /// </summary>
 internal sealed class PermissionProvider(
     IAppDbContext dbContext,
@@ -16,7 +19,7 @@ internal sealed class PermissionProvider(
     IMemoryCache cache
 )
 {
-    private const string KeyPrefix = "perm:";
+    private const string KeyPrefix = "permset:";
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(30);
 
     public async Task<bool> HasPermissionAsync(
@@ -30,8 +33,8 @@ internal sealed class PermissionProvider(
         if (userContext.IsAdmin && userId == userContext.UserId)
             return true;
 
-        return await cache.GetOrCreateAsync(
-            $"{KeyPrefix}{userId}:{permissionName}",
+        var permissions = await cache.GetOrCreateAsync(
+            $"{KeyPrefix}{userId}",
             async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = CacheTtl;
@@ -44,14 +47,12 @@ internal sealed class PermissionProvider(
                         rp => rp.RoleId,
                         (ur, rp) => rp
                     )
-                    .Join(
-                        dbContext.Permissions,
-                        rp => rp.PermissionId,
-                        p => p.Id,
-                        (rp, p) => p.Name
-                    )
-                    .AnyAsync(name => name == permissionName, ct);
+                    .Join(dbContext.Permissions, rp => rp.PermissionId, p => p.Id, (rp, p) => p.Name)
+                    .Distinct()
+                    .ToListAsync(ct);
             }
         );
+
+        return permissions is not null && permissions.Contains(permissionName);
     }
 }

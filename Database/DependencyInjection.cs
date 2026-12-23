@@ -24,7 +24,10 @@ public static class DependencyInjection
         services.AddSingleton<AuditLoggingInterceptor>();
         services.AddSingleton<OutboxSignalInterceptor>();
 
-        services.AddDbContext<IAppDbContext, AppDbContext>(
+        // Pooled: contexts are rented per request instead of allocated fresh, which
+        // removes the DbContext construction cost from every request's hot path.
+        // The interceptors are singletons, so nothing request-scoped is captured.
+        services.AddDbContextPool<IAppDbContext, AppDbContext>(
             (sp, options) =>
             {
                 options
