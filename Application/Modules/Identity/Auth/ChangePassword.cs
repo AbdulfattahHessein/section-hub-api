@@ -5,6 +5,7 @@ using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Identity;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Identity.Auth;
 
@@ -42,6 +43,11 @@ public sealed class ChangePassword(
         user.PasswordHash = passwords.HashPassword(user, command.NewPassword);
         // Every token minted before this one stops being accepted.
         user.TokenVersion++;
+
+        // And every refresh token is revoked: a changed password ends all sessions.
+        await context
+            .RefreshTokens.Where(r => r.UserId == user.Id && r.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.RevokedAt, DateTimeOffset.UtcNow), ct);
 
         await context.SaveChangesAsync(ct);
 

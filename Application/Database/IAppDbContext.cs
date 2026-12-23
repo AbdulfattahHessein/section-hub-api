@@ -25,6 +25,7 @@ public interface IAppDbContext : IDisposable
     DbSet<Permission> Permissions { get; }
     DbSet<UserRole> UserRoles { get; }
     DbSet<RolePermission> RolePermissions { get; }
+    DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<AcademicYear> AcademicYears { get; }
     DbSet<Term> Terms { get; }
     DbSet<Course> Courses { get; }

@@ -17,4 +17,8 @@ public record JwtSettingsOptions
 
     [Range(1, 525600)]
     public int ExpiryMinutes { get; init; }
+
+    /// <summary>How long a refresh token lives; each use rotates it.</summary>
+    [Range(1, 365)]
+    public int RefreshTokenDays { get; init; } = 14;
 }

@@ -9,8 +9,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Api.Controllers.Identity;
 
 [Route("api/auth")]
-public sealed class AuthController(IMediator mediator, ICookieService cookieService)
-    : ApiController(mediator)
+public sealed class AuthController(IMediator mediator) : ApiController(mediator)
 {
     [AllowAnonymous]
     [EnableRateLimiting("login")] // stricter window than the global limiter
@@ -20,15 +19,18 @@ public sealed class AuthController(IMediator mediator, ICookieService cookieServ
         CancellationToken ct
     ) => await HandleAsync(command, ct);
 
-    // Logout must clear the cookie even when the token is already invalid or
+    /// <summary>Rotates the refresh cookie into a new access token.</summary>
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    public async Task<ActionResult<Refresh.Response>> Refresh(CancellationToken ct) =>
+        await HandleAsync(new Refresh.Command(), ct);
+
+    // Logout must clear the cookies even when the token is already invalid or
     // expired: otherwise the browser keeps sending a stale cookie forever.
     [AllowAnonymous]
     [HttpPost("logout")]
-    public ActionResult Logout()
-    {
-        cookieService.DeleteToken();
-        return NoContent();
-    }
+    public async Task<ActionResult> Logout(CancellationToken ct) =>
+        await HandleNoContentAsync(new Logout.Command(), ct);
 
     [HttpGet("me")]
     public async Task<ActionResult<GetMe.Response>> Me(CancellationToken ct) =>

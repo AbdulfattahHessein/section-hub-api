@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Application.Authentication;
 using Domain.Modules.Identity;
@@ -48,4 +49,15 @@ public sealed class JwtTokenProvider(IOptions<JwtSettingsOptions> jwtOptions) : 
 
     public DateTimeOffset GetExpiresAt() =>
         DateTimeOffset.UtcNow.AddMinutes(_jwtSettings.ExpiryMinutes);
+
+    public (string Token, string Hash, DateTimeOffset ExpiresAt) GenerateRefresh()
+    {
+        // 64 random bytes: opaque, unguessable, and worth nothing without the cookie.
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+        return (token, Hash(token), DateTimeOffset.UtcNow.AddDays(_jwtSettings.RefreshTokenDays));
+    }
+
+    public string Hash(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }
