@@ -26,12 +26,7 @@ public class LocalFileStorageService(IWebHostEnvironment webHostEnvironment) : I
         CancellationToken cancellationToken = default
     )
     {
-        var targetPath = WwwRootPath;
-
-        if (!string.IsNullOrWhiteSpace(folderPath))
-        {
-            targetPath = Path.Combine(targetPath, folderPath);
-        }
+        var targetPath = ResolvePath(folderPath);
 
         if (!Directory.Exists(targetPath))
         {
@@ -48,15 +43,14 @@ public class LocalFileStorageService(IWebHostEnvironment webHostEnvironment) : I
 
         var relativePath = string.IsNullOrWhiteSpace(folderPath)
             ? $"/{uniqueFileName}"
-            : $"/{folderPath}/{uniqueFileName}";
+            : $"/{folderPath.Trim('/')}/{uniqueFileName}";
 
         return relativePath;
     }
 
     public Task DeleteAsync(string fileUrl, CancellationToken cancellationToken = default)
     {
-        var relativePath = fileUrl.TrimStart('/');
-        var filePath = Path.Combine(WwwRootPath, relativePath);
+        var filePath = ResolvePath(fileUrl);
 
         if (File.Exists(filePath))
         {
@@ -71,8 +65,7 @@ public class LocalFileStorageService(IWebHostEnvironment webHostEnvironment) : I
         CancellationToken cancellationToken = default
     )
     {
-        var relativePath = fileUrl.TrimStart('/');
-        var filePath = Path.Combine(WwwRootPath, relativePath);
+        var filePath = ResolvePath(fileUrl);
 
         if (File.Exists(filePath))
         {
@@ -82,5 +75,29 @@ public class LocalFileStorageService(IWebHostEnvironment webHostEnvironment) : I
         }
 
         return Task.FromResult<Stream?>(null);
+    }
+
+    /// <summary>
+    /// Maps a stored relative path to a real one and refuses anything that would
+    /// land outside wwwroot. The paths come from the database and from request
+    /// payloads, so `..` must not be able to reach the rest of the disk.
+    /// </summary>
+    private string ResolvePath(string relativePath)
+    {
+        var root = Path.GetFullPath(WwwRootPath);
+        var full = Path.GetFullPath(
+            Path.Combine(root, (relativePath ?? string.Empty).TrimStart('/', '\\'))
+        );
+
+        var inside =
+            full.Equals(root, StringComparison.OrdinalIgnoreCase)
+            || full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+        if (!inside)
+            throw new UnauthorizedAccessException(
+                $"Path '{relativePath}' escapes the storage root."
+            );
+
+        return full;
     }
 }
