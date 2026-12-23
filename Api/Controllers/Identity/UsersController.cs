@@ -83,6 +83,26 @@ public sealed class UsersController(IMediator mediator) : ApiController(mediator
     }
 
     [HasPermission(Permissions.Users.Create)]
+    [HttpPost("import/preview")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<ActionResult<ImportPreview.Response>> PreviewImport(
+        IFormFile file,
+        CancellationToken ct
+    )
+    {
+        byte[] content = [];
+        var fileName = file?.FileName ?? string.Empty;
+        if (file is not null)
+        {
+            using var stream = new MemoryStream();
+            await file.CopyToAsync(stream, ct);
+            content = stream.ToArray();
+        }
+
+        return await HandleAsync(new ImportPreview.Command(content, fileName), ct);
+    }
+
+    [HasPermission(Permissions.Users.Create)]
     [HttpGet("import/template")]
     public async Task<ActionResult> DownloadImportTemplate(CancellationToken ct)
     {
