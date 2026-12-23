@@ -5,6 +5,7 @@ using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Identity;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Identity.Users;
 
@@ -29,6 +30,14 @@ public sealed class ResetPassword(IAppDbContext context, IPasswordService passwo
         user.PasswordHash = passwords.HashPassword(user, command.NewPassword);
         // A reset is also how an admin ends a compromised session: revoke every token.
         user.TokenVersion++;
+
+        // And it clears any lockout from failed attempts.
+        user.AccessFailedCount = 0;
+        user.LockoutEnd = null;
+
+        await context
+            .RefreshTokens.Where(r => r.UserId == user.Id && r.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.RevokedAt, DateTimeOffset.UtcNow), ct);
 
         await context.SaveChangesAsync(ct);
 

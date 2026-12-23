@@ -18,6 +18,12 @@ public partial class User : Entity
     /// </summary>
     public int TokenVersion { get; set; }
 
+    /// <summary>Consecutive failed logins; reset on success or on a password reset.</summary>
+    public int AccessFailedCount { get; set; }
+
+    /// <summary>Until when the account refuses to log in after too many failures.</summary>
+    public DateTimeOffset? LockoutEnd { get; set; }
+
     public ICollection<UserRole> UserRoles { get; set; } = [];
 }
 
@@ -48,6 +54,12 @@ public partial class User
 
         public static Error InvalidCredentials() =>
             new UnauthorizedError($"{nameof(User)}.InvalidCredentials", "بيانات الدخول غير صحيحة.");
+
+        public static Error LockedOut(DateTimeOffset until) =>
+            new UnauthorizedError(
+                $"{nameof(User)}.LockedOut",
+                $"الحساب مقفل مؤقتاً بسبب محاولات دخول فاشلة — أعد المحاولة بعد {until.ToLocalTime():HH:mm}."
+            );
 
         public static Error Forbidden() =>
             new ForbiddenError($"{nameof(User)}.Forbidden", "غير مصرح لك بتنفيذ هذا الإجراء.");
