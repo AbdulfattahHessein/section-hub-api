@@ -61,21 +61,23 @@ public sealed class CookieService(IHttpContextAccessor httpContextAccessor, IWeb
     {
         var isProduction = env.IsProduction();
 
-        // SameSite=Lax in every environment: the SPA is served by this API (one
-        // origin), so no cross-site cookie is ever needed - and Lax is what keeps a
-        // cross-site form post from carrying the session (CSRF). If the front is ever
-        // deployed on another origin, this has to become None + Secure again, and a
-        // CSRF token becomes mandatory.
+        // The SPA is served by this API (one origin) and needs nothing cross-site, but the
+        // Capacitor wrapper does: its WebView runs the bundle on its own origin
+        // (https://localhost on Android, capacitor://localhost on iOS), so the session
+        // cookie is cross-site there and a Lax cookie is simply dropped. Production is
+        // HTTPS-only, so None + Secure is the pair that works for both the web app and the
+        // wrapper. Development stays Lax: browsers reject a Secure cookie over plain HTTP,
+        // which would break every local login.
         var oprions = new CookieOptions
         {
             Path = refresh ? RefreshPath : "/",
             HttpOnly = true,
             Secure = isProduction,
-            SameSite = SameSiteMode.Lax,
+            SameSite = isProduction ? SameSiteMode.None : SameSiteMode.Lax,
             Expires = expires,
             IsEssential = true,
         };
 
         return oprions;
     }
-}
+    }
