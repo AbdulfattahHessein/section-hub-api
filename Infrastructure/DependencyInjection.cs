@@ -156,7 +156,14 @@ public static class DependencyInjection
                 policy =>
                 {
                     policy
-                        .WithOrigins(["http://localhost:4200", "http://localhost:4300"])
+                        .WithOrigins([
+                            "http://localhost:4200",
+                            "http://localhost:4300",
+                            // The Capacitor wrapper: the WebView's own origin on Android
+                            // (https://localhost) and iOS (capacitor://localhost).
+                            "https://localhost",
+                            "capacitor://localhost",
+                        ])
                         .AllowAnyMethod()
                         .AllowAnyHeader()
                         .AllowCredentials();
