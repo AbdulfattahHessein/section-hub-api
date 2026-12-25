@@ -36,10 +36,11 @@ internal static class CheckInCodes
     public static string AddressOf(
         AttendanceCheckInCode code,
         DateTimeOffset now,
-        string? publicBaseUrl
+        string? publicBaseUrl,
+        int rotateSeconds = AttendanceCheckInCode.StepSeconds
     )
     {
-        var path = $"/check-in/{CheckInToken.Compose(code.PublicId, code.Token, now)}";
+        var path = $"/check-in/{CheckInToken.Compose(code.PublicId, code.Token, now, rotateSeconds)}";
         var origin = publicBaseUrl?.Trim().TrimEnd('/');
         return string.IsNullOrEmpty(origin) ? path : origin + path;
     }
@@ -48,10 +49,11 @@ internal static class CheckInCodes
     /// The end of the current step. The code derives from a 30-second step, so the next one
     /// starts exactly when this one ends — the panel counts down to that instant and asks again.
     /// </summary>
-    private static DateTimeOffset NextRotation(DateTimeOffset now)
+    private static DateTimeOffset NextRotation(DateTimeOffset now, int rotateSeconds)
     {
-        var step = CheckInToken.Step(now);
-        return DateTimeOffset.FromUnixTimeSeconds((step + 1) * AttendanceCheckInCode.StepSeconds);
+        var stepSeconds = Math.Max(1, rotateSeconds);
+        var step = CheckInToken.Step(now, stepSeconds);
+        return DateTimeOffset.FromUnixTimeSeconds((step + 1) * stepSeconds);
     }
 
     public static async Task<CheckInCodeState> BuildAsync(
@@ -61,6 +63,7 @@ internal static class CheckInCodes
         AttendanceCheckInCode? code,
         string? publicBaseUrl,
         DateTimeOffset now,
+        int rotateSeconds,
         CancellationToken ct
     )
     {
@@ -76,7 +79,7 @@ internal static class CheckInCodes
         if (code is null || !code.IsLive(now))
             return new CheckInCodeState { IsOpen = false, CheckedIn = checkedIn, Roster = roster };
 
-        var url = AddressOf(code, now, publicBaseUrl);
+        var url = AddressOf(code, now, publicBaseUrl, rotateSeconds);
         var path = url.StartsWith("http", StringComparison.OrdinalIgnoreCase)
             ? new Uri(url).AbsolutePath
             : url;
@@ -84,13 +87,13 @@ internal static class CheckInCodes
         return new CheckInCodeState
         {
             IsOpen = true,
-            Token = CheckInToken.Compose(code.PublicId, code.Token, now),
+            Token = CheckInToken.Compose(code.PublicId, code.Token, now, rotateSeconds),
             Path = path,
             Url = url,
             QrDataUri = QrCodes.SvgDataUri(url),
             ExpiresAt = code.ExpiresAt,
-            RotatesAt = NextRotation(now),
-            RotateSeconds = AttendanceCheckInCode.StepSeconds,
+            RotatesAt = NextRotation(now, rotateSeconds),
+            RotateSeconds = Math.Max(1, rotateSeconds),
             CheckedIn = checkedIn,
             Roster = roster,
         };

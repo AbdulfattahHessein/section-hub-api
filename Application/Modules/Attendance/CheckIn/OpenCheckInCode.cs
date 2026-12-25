@@ -83,6 +83,7 @@ public sealed class OpenCheckInCode(
             code,
             command.PublicBaseUrl,
             now,
+            (await settingsStore.GetAsync(ct)).CheckInRotateSeconds,
             ct
         );
     }

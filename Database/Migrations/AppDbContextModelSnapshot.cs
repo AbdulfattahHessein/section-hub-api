@@ -433,6 +433,11 @@ namespace Database.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
 
+                    b.Property<int>("CheckInRotateSeconds")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
+
                     b.Property<int>("CheckInWindowMinutes")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")

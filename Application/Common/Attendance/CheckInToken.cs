@@ -18,11 +18,21 @@ public static class CheckInToken
     private const int CodeLength = 8;
 
     /// <summary>The address segment a phone sends back: public id followed by the code.</summary>
-    public static string Compose(string publicId, string secret, DateTimeOffset now) =>
-        publicId + Code(secret, publicId, Step(now));
+    public static string Compose(
+        string publicId,
+        string secret,
+        DateTimeOffset now,
+        int stepSeconds = Domain.Modules.Attendance.AttendanceCheckInCode.StepSeconds
+    ) => publicId + Code(secret, publicId, Step(now, stepSeconds));
 
-    public static long Step(DateTimeOffset now) =>
-        now.ToUnixTimeSeconds() / Domain.Modules.Attendance.AttendanceCheckInCode.StepSeconds;
+    /// <summary>
+    /// Which rotation the clock is in. The length comes from the attendance settings, so an
+    /// administrator changing it changes what every live code is derived from.
+    /// </summary>
+    public static long Step(
+        DateTimeOffset now,
+        int stepSeconds = Domain.Modules.Attendance.AttendanceCheckInCode.StepSeconds
+    ) => now.ToUnixTimeSeconds() / Math.Max(1, stepSeconds);
 
     /// <summary>
     /// Splits the scanned segment. A segment of the wrong shape is simply not one of ours —
@@ -43,9 +53,15 @@ public static class CheckInToken
     }
 
     /// <summary>True for the current step and the one before it — the grace at the boundary.</summary>
-    public static bool Matches(string secret, string publicId, string code, DateTimeOffset now)
+    public static bool Matches(
+        string secret,
+        string publicId,
+        string code,
+        DateTimeOffset now,
+        int stepSeconds = Domain.Modules.Attendance.AttendanceCheckInCode.StepSeconds
+    )
     {
-        var step = Step(now);
+        var step = Step(now, stepSeconds);
         return string.Equals(code, Code(secret, publicId, step), StringComparison.Ordinal)
             || string.Equals(code, Code(secret, publicId, step - 1), StringComparison.Ordinal);
     }

@@ -17,6 +17,7 @@ public sealed class GetSettings(IAppDbContext context, AttendanceSettingsStore s
         int DenialAbsencePercent,
         int RiskAttendancePercent,
         int CheckInWindowMinutes,
+        int CheckInRotateSeconds,
         bool EmailNotificationsEnabled
     );
 
@@ -29,6 +30,7 @@ public sealed class GetSettings(IAppDbContext context, AttendanceSettingsStore s
             settings.DenialAbsencePercent,
             settings.RiskAttendancePercent,
             settings.CheckInWindowMinutes,
+            settings.CheckInRotateSeconds,
             settings.EmailNotificationsEnabled
         );
     }

@@ -21,7 +21,11 @@ namespace Application.Modules.Attendance.CheckIn;
 /// nobody has agreed on yet, and a TA can flip the row in the sheet; a student is not offered a
 /// status they could choose wrongly.
 /// </remarks>
-public sealed class SubmitCheckIn(IAppDbContext context, IUserContext userContext)
+public sealed class SubmitCheckIn(
+    IAppDbContext context,
+    IUserContext userContext,
+    AttendanceSettingsStore settings
+)
     : IResultRequestHandler<SubmitCheckIn.Command, SubmitCheckIn.Response>
 {
     public sealed record Command(string Token, string? Ip = null) : IResultRequest<Response>, IGuardArchivedYear
@@ -80,7 +84,8 @@ public sealed class SubmitCheckIn(IAppDbContext context, IUserContext userContex
 
         // Only this step or the one before it: a code carried over from an earlier minute is
         // a forwarded screenshot, not a student at the door.
-        if (!CheckInToken.Matches(code.Token, code.PublicId, rotating, now))
+        var rotateSeconds = (await settings.GetAsync(ct)).CheckInRotateSeconds;
+        if (!CheckInToken.Matches(code.Token, code.PublicId, rotating, now, rotateSeconds))
             return AttendanceCheckInCode.Errors.Expired();
 
         if (code.IsRevoked)

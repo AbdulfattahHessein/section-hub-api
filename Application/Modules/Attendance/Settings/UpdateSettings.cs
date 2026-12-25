@@ -16,6 +16,7 @@ public sealed class UpdateSettings(IAppDbContext context)
         int DenialAbsencePercent,
         int RiskAttendancePercent,
         int CheckInWindowMinutes = 20,
+        int CheckInRotateSeconds = AttendanceSetting.DefaultCheckInRotateSeconds,
         bool EmailNotificationsEnabled = true
     ) : IResultRequest;
 
@@ -27,6 +28,14 @@ public sealed class UpdateSettings(IAppDbContext context)
             RuleFor(x => x.DenialAbsencePercent).InclusiveBetween(1, 100);
             RuleFor(x => x.RiskAttendancePercent).InclusiveBetween(1, 100);
             RuleFor(x => x.CheckInWindowMinutes).InclusiveBetween(1, 180);
+            RuleFor(x => x.CheckInRotateSeconds)
+                .InclusiveBetween(
+                    AttendanceSetting.MinCheckInRotateSeconds,
+                    AttendanceSetting.MaxCheckInRotateSeconds
+                )
+                .WithMessage(
+                    $"مدة تغيير الكود يجب أن تكون بين {AttendanceSetting.MinCheckInRotateSeconds} و {AttendanceSetting.MaxCheckInRotateSeconds} ثانية."
+                );
             RuleFor(x => x.DenialAbsencePercent)
                 .GreaterThan(x => x.WarningAbsencePercent)
                 .WithMessage("حد الحرمان يجب أن يكون أكبر من حد الإنذار.");
@@ -47,6 +56,7 @@ public sealed class UpdateSettings(IAppDbContext context)
         row.DenialAbsencePercent = command.DenialAbsencePercent;
         row.RiskAttendancePercent = command.RiskAttendancePercent;
         row.CheckInWindowMinutes = command.CheckInWindowMinutes;
+        row.CheckInRotateSeconds = command.CheckInRotateSeconds;
         row.EmailNotificationsEnabled = command.EmailNotificationsEnabled;
 
         await context.SaveChangesAsync(ct);

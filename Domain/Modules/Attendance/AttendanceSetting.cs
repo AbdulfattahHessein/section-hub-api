@@ -19,6 +19,12 @@ public sealed partial class AttendanceSetting : Entity
     public int CheckInWindowMinutes { get; set; }
 
     /// <summary>
+    /// How long one QR code stays current, in seconds. Short enough that a forwarded screenshot
+    /// is useless, long enough that a room full of phones is not fighting the clock.
+    /// </summary>
+    public int CheckInRotateSeconds { get; set; } = DefaultCheckInRotateSeconds;
+
+    /// <summary>
     /// Whether the absence notices go out by email. The in-system notification is the record;
     /// the mailbox is a second copy, so an administrator can stop the copies without touching
     /// the rows or the thresholds.
@@ -33,6 +39,11 @@ public sealed partial class AttendanceSetting
     public const int DefaultDenialPercent = 25;
     public const int DefaultRiskPercent = 75;
     public const int DefaultCheckInWindowMinutes = 20;
+    public const int DefaultCheckInRotateSeconds = 30;
+
+    /// <summary>The range the settings screen accepts for the rotation.</summary>
+    public const int MinCheckInRotateSeconds = 15;
+    public const int MaxCheckInRotateSeconds = 300;
     public const bool DefaultEmailNotificationsEnabled = true;
 
     public static class Errors

@@ -13,7 +13,11 @@ namespace Application.Modules.Attendance.CheckIn;
 /// What a student's phone shows after scanning: which session this is, whether the window is
 /// still open, and whether they have anything left to do. Read-only, so a preview never marks.
 /// </summary>
-public sealed class PreviewCheckIn(IAppDbContext context, IUserContext userContext)
+public sealed class PreviewCheckIn(
+    IAppDbContext context,
+    IUserContext userContext,
+    AttendanceSettingsStore settings
+)
     : IResultRequestHandler<PreviewCheckIn.Query, PreviewCheckIn.Response>
 {
     public sealed record Query(string Token) : IResultRequest<Response>;
@@ -89,7 +93,8 @@ public sealed class PreviewCheckIn(IAppDbContext context, IUserContext userConte
 
         // An old step is exactly what a forwarded screenshot looks like: the page says the
         // code expired, and asks for a fresh scan rather than a retry.
-        if (!CheckInToken.Matches(code.Token, code.PublicId, rotating, now))
+        var rotateSeconds = (await settings.GetAsync(ct)).CheckInRotateSeconds;
+        if (!CheckInToken.Matches(code.Token, code.PublicId, rotating, now, rotateSeconds))
             return AttendanceCheckInCode.Errors.Expired();
 
         var me = userContext.UserId;

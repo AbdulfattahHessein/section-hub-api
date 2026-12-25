@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -12,7 +13,11 @@ namespace Application.Modules.Attendance.CheckIn;
 /// The code a session already has, so a TA who reloads the sheet finds the QR still on screen
 /// instead of a closed panel over a live window.
 /// </summary>
-public sealed class GetCheckInState(IAppDbContext context, IUserContext userContext)
+public sealed class GetCheckInState(
+    IAppDbContext context,
+    IUserContext userContext,
+    AttendanceSettingsStore settings
+)
     : IResultRequestHandler<GetCheckInState.Query, CheckInCodeState>
 {
     public sealed record Query(Guid SessionId, string? PublicBaseUrl) : IResultRequest<CheckInCodeState>;
@@ -31,6 +36,7 @@ public sealed class GetCheckInState(IAppDbContext context, IUserContext userCont
             return Domain.Modules.Identity.User.Errors.Forbidden();
 
         var now = DateTimeOffset.UtcNow;
+        var rotateSeconds = (await settings.GetAsync(ct)).CheckInRotateSeconds;
 
         var code = await context.AttendanceCheckInCodes
             .AsNoTracking()
@@ -49,6 +55,7 @@ public sealed class GetCheckInState(IAppDbContext context, IUserContext userCont
             code,
             query.PublicBaseUrl,
             now,
+            rotateSeconds,
             ct
         );
     }
