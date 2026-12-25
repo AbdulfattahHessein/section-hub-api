@@ -17,6 +17,12 @@ public sealed record CheckInCodeState
     public string? Url { get; init; }
     public string? QrDataUri { get; init; }
     public DateTimeOffset? ExpiresAt { get; init; }
+
+    /// <summary>When the code on screen stops being the current one, so the panel can count down.</summary>
+    public DateTimeOffset? RotatesAt { get; init; }
+
+    /// <summary>The rotation length in seconds, so the countdown knows its full bar.</summary>
+    public int RotateSeconds { get; init; }
     public int CheckedIn { get; init; }
     public int Roster { get; init; }
 }
@@ -36,6 +42,16 @@ internal static class CheckInCodes
         var path = $"/check-in/{CheckInToken.Compose(code.PublicId, code.Token, now)}";
         var origin = publicBaseUrl?.Trim().TrimEnd('/');
         return string.IsNullOrEmpty(origin) ? path : origin + path;
+    }
+
+    /// <summary>
+    /// The end of the current step. The code derives from a 30-second step, so the next one
+    /// starts exactly when this one ends — the panel counts down to that instant and asks again.
+    /// </summary>
+    private static DateTimeOffset NextRotation(DateTimeOffset now)
+    {
+        var step = CheckInToken.Step(now);
+        return DateTimeOffset.FromUnixTimeSeconds((step + 1) * AttendanceCheckInCode.StepSeconds);
     }
 
     public static async Task<CheckInCodeState> BuildAsync(
@@ -73,6 +89,8 @@ internal static class CheckInCodes
             Url = url,
             QrDataUri = QrCodes.SvgDataUri(url),
             ExpiresAt = code.ExpiresAt,
+            RotatesAt = NextRotation(now),
+            RotateSeconds = AttendanceCheckInCode.StepSeconds,
             CheckedIn = checkedIn,
             Roster = roster,
         };
