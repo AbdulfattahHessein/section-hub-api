@@ -74,6 +74,8 @@ app.UseStaticFiles(
 
 // After authentication on purpose: the global limiter partitions by user when it
 // can see one, and an IP-only window throttles a whole campus behind one NAT.
+app.UseMiddleware<Api.Common.CsrfMiddleware>();
+
 app.UseAuthentication();
 
 // Development traffic is nothing like production traffic: hot reload, repeated app

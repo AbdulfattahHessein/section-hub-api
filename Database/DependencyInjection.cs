@@ -1,4 +1,6 @@
 using Application.Database;
+using Application.Modules.Grading.GradeChanges;
+using Database.Auditing;
 using Database.Interceptors;
 using EntityFramework.Exceptions.SqlServer;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +22,8 @@ public static class DependencyInjection
         IConfiguration configuration
     )
     {
+        services.AddScoped<IGradeChangeLog, GradeChangeLog>();
+
         services.AddSingleton<UpdateAuditableInterceptor>();
         services.AddSingleton<AuditLoggingInterceptor>();
         services.AddSingleton<OutboxSignalInterceptor>();
