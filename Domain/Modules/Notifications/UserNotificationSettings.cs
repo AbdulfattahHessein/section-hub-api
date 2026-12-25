@@ -62,6 +62,13 @@ public sealed class UserNotificationSettings : Entity
     public bool SendViaSms { get; private set; }
 
     /// <summary>
+    /// Where a notification email goes. Separate from the login address on purpose: the roster
+    /// import generates a placeholder login (code@sectionhub.local) that no mailbox answers, so
+    /// a student can name a real mailbox without changing how they sign in.
+    /// </summary>
+    public string? NotificationEmail { get; private set; }
+
+    /// <summary>
     /// Whether this recipient accepts an in-system notification of the given type.
     /// <see cref="NotificationType.Login"/> and <see cref="NotificationType.System"/> are
     /// never mutable, so they are always accepted. Unknown future types default to accepted —
@@ -104,7 +111,7 @@ public sealed class UserNotificationSettings : Entity
             notifyCurriculum: true,
             notifyGrades: true,
             sendInSystem: true,
-            sendViaEmail: false, // Nothing delivers it yet; opt in when the channel exists.
+            sendViaEmail: true, // The channel delivers now; a user can still turn it off.
             sendViaSms: false // Default off — costs money, opt-in only.
         );
     }
@@ -127,4 +134,8 @@ public sealed class UserNotificationSettings : Entity
         SendViaEmail = sendViaEmail;
         SendViaSms = sendViaSms;
     }
+
+    /// <summary>Names the mailbox notification email goes to; null clears it.</summary>
+    public void SetNotificationEmail(string? address) =>
+        NotificationEmail = string.IsNullOrWhiteSpace(address) ? null : address.Trim();
 }

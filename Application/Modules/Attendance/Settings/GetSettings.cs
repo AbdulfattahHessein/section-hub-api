@@ -16,7 +16,8 @@ public sealed class GetSettings(IAppDbContext context, AttendanceSettingsStore s
         int WarningAbsencePercent,
         int DenialAbsencePercent,
         int RiskAttendancePercent,
-        int CheckInWindowMinutes
+        int CheckInWindowMinutes,
+        bool EmailNotificationsEnabled
     );
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
@@ -27,7 +28,8 @@ public sealed class GetSettings(IAppDbContext context, AttendanceSettingsStore s
             settings.WarningAbsencePercent,
             settings.DenialAbsencePercent,
             settings.RiskAttendancePercent,
-            settings.CheckInWindowMinutes
+            settings.CheckInWindowMinutes,
+            settings.EmailNotificationsEnabled
         );
     }
 }

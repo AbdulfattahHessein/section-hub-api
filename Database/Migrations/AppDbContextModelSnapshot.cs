@@ -447,6 +447,11 @@ namespace Database.Migrations
                     b.Property<int>("DenialAbsencePercent")
                         .HasColumnType("int");
 
+                    b.Property<bool>("EmailNotificationsEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<int>("RiskAttendancePercent")
                         .HasColumnType("int");
 
@@ -1014,6 +1019,10 @@ namespace Database.Migrations
 
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NotificationEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<bool>("NotifyAttendance")
                         .HasColumnType("bit");

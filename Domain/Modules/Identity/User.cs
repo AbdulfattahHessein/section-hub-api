@@ -43,6 +43,12 @@ public partial class User
                 $"البريد الإلكتروني '{email}' مسجل بالفعل."
             );
 
+        public static Error InvalidNotificationEmail() =>
+            new ValidationError(
+                $"{nameof(User)}.InvalidNotificationEmail",
+                "بريد الإشعارات ليس بريداً صحيحاً."
+            );
+
         public static Error UniversityCodeExists(string code) =>
             new ValidationError(
                 $"{nameof(User)}.UniversityCodeExists",

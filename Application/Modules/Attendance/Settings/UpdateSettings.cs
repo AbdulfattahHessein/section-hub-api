@@ -15,7 +15,8 @@ public sealed class UpdateSettings(IAppDbContext context)
         int WarningAbsencePercent,
         int DenialAbsencePercent,
         int RiskAttendancePercent,
-        int CheckInWindowMinutes = 20
+        int CheckInWindowMinutes = 20,
+        bool EmailNotificationsEnabled = true
     ) : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
@@ -46,6 +47,7 @@ public sealed class UpdateSettings(IAppDbContext context)
         row.DenialAbsencePercent = command.DenialAbsencePercent;
         row.RiskAttendancePercent = command.RiskAttendancePercent;
         row.CheckInWindowMinutes = command.CheckInWindowMinutes;
+        row.EmailNotificationsEnabled = command.EmailNotificationsEnabled;
 
         await context.SaveChangesAsync(ct);
 

@@ -17,6 +17,13 @@ public sealed partial class AttendanceSetting : Entity
     /// session may want longer, so the TA sets it rather than the code.
     /// </summary>
     public int CheckInWindowMinutes { get; set; }
+
+    /// <summary>
+    /// Whether the absence notices go out by email. The in-system notification is the record;
+    /// the mailbox is a second copy, so an administrator can stop the copies without touching
+    /// the rows or the thresholds.
+    /// </summary>
+    public bool EmailNotificationsEnabled { get; set; } = true;
 }
 
 public sealed partial class AttendanceSetting
@@ -26,6 +33,7 @@ public sealed partial class AttendanceSetting
     public const int DefaultDenialPercent = 25;
     public const int DefaultRiskPercent = 75;
     public const int DefaultCheckInWindowMinutes = 20;
+    public const bool DefaultEmailNotificationsEnabled = true;
 
     public static class Errors
     {

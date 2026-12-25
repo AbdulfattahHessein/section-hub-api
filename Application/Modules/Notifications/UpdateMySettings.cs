@@ -2,6 +2,7 @@ using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Domain.Modules.Notifications;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,7 +18,8 @@ public sealed class UpdateMySettings(IAppDbContext context, IUserContext userCon
         bool NotifyGrades,
         bool SendInSystem,
         bool SendViaEmail,
-        bool SendViaSms
+        bool SendViaSms,
+        string? NotificationEmail = null
     ) : IResultRequest;
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
@@ -36,6 +38,15 @@ public sealed class UpdateMySettings(IAppDbContext context, IUserContext userCon
             context.UserNotificationSettings.Add(settings);
         }
 
+        // A notification address is optional, but a value that is not an address is a typo
+        // that would swallow every notice, so it is refused rather than stored.
+        var address = command.NotificationEmail?.Trim();
+        if (!string.IsNullOrEmpty(address))
+        {
+            if (address.Length > 256 || !address.Contains('@', StringComparison.Ordinal))
+                return User.Errors.InvalidNotificationEmail();
+        }
+
         settings.Update(
             command.NotifySession,
             command.NotifyAttendance,
@@ -45,6 +56,7 @@ public sealed class UpdateMySettings(IAppDbContext context, IUserContext userCon
             command.SendViaEmail,
             command.SendViaSms
         );
+        settings.SetNotificationEmail(address);
 
         await context.SaveChangesAsync(ct);
 

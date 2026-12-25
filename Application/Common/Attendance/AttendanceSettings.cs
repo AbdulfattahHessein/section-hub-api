@@ -18,4 +18,10 @@ public sealed record AttendanceSettings
 
     /// <summary>How long a QR check-in window stays open, in minutes.</summary>
     public int CheckInWindowMinutes { get; init; } = 20;
+
+    /// <summary>
+    /// Whether absence notices are also sent by email. The in-system row is the record; this
+    /// switch stops the copies for the whole installation without touching anyone's own toggle.
+    /// </summary>
+    public bool EmailNotificationsEnabled { get; init; } = true;
 }

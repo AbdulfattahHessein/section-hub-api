@@ -11,6 +11,10 @@ internal sealed class UserNotificationSettingsConfig
     {
         builder.ToTable("UserNotificationSettings");
 
+        // The mailbox a notice is copied to, when the user named one. Null keeps the login
+        // address in play, and the handler refuses the generated placeholder either way.
+        builder.Property(x => x.NotificationEmail).HasMaxLength(256);
+
         builder.Property(x => x.UserId).IsRequired();
         builder.Property(x => x.NotifySession).IsRequired();
         builder.Property(x => x.NotifyAttendance).IsRequired();

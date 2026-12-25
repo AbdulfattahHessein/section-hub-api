@@ -1,3 +1,5 @@
+using Application.Common.Attendance;
+using Application.Common.Students;
 using Application.Database;
 using Domain.Modules.Notifications;
 using MediatR;
@@ -18,7 +20,8 @@ namespace Application.Modules.Notifications;
 public sealed class NotificationRequestedHandler(
     IAppDbContext context,
     NotificationPushes pushes,
-    EmailPushes emails
+    EmailPushes emails,
+    AttendanceSettingsStore attendanceSettings
 ) : INotificationHandler<NotificationRequested>
 {
     public async Task Handle(NotificationRequested notification, CancellationToken ct)
@@ -87,14 +90,47 @@ public sealed class NotificationRequestedHandler(
         if (subscribed.Count == 0)
             return;
 
-        var addresses = await context
+        // The absence channel can be stopped for the whole installation without touching
+        // anyone's own switch: the in-system row is the record, the mailbox is a copy.
+        if (
+            notification.Type == NotificationType.Attendance
+            && !(await attendanceSettings.GetAsync(ct)).EmailNotificationsEnabled
+        )
+            return;
+
+        var chosen = settings
+            .Where(x => subscribed.Contains(x.UserId))
+            .ToDictionary(x => x.UserId, x => x.NotificationEmail);
+
+        var accounts = await context
             .Users.Where(u => subscribed.Contains(u.Id) && u.IsActive)
             .Select(u => new { u.Id, u.Email })
             .ToListAsync(ct);
 
-        foreach (var address in addresses)
-            emails.Enqueue(address.Email, notification.Title, notification.Message);
+        foreach (var account in accounts)
+        {
+            var address = chosen.GetValueOrDefault(account.Id);
+
+            // Fall back to the login address only when it is a real mailbox. A generated
+            // code@sectionhub.local login is a placeholder: sending there would be a bounce,
+            // and a silent failure that looks like a working channel.
+            if (string.IsNullOrWhiteSpace(address))
+                address = IsDeliverable(account.Email) ? account.Email : null;
+
+            if (string.IsNullOrWhiteSpace(address))
+                continue;
+
+            emails.Enqueue(address, notification.Title, notification.Message);
+        }
     }
+
+    /// <summary>
+    /// Whether an address is a real mailbox rather than the import's generated placeholder.
+    /// </summary>
+    private static bool IsDeliverable(string? address) =>
+        !string.IsNullOrWhiteSpace(address)
+        && !address.Trim()
+            .EndsWith("@" + StudentRoster.EmailDomain, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Drops the recipients who muted this category. Rows are sparse, so a recipient with no

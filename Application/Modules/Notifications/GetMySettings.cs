@@ -19,7 +19,8 @@ public sealed class GetMySettings(IAppDbContext context, IUserContext userContex
         bool NotifyGrades,
         bool SendInSystem,
         bool SendViaEmail,
-        bool SendViaSms
+        bool SendViaSms,
+        string? NotificationEmail
     );
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
@@ -40,7 +41,8 @@ public sealed class GetMySettings(IAppDbContext context, IUserContext userContex
             settings.NotifyGrades,
             settings.SendInSystem,
             settings.SendViaEmail,
-            settings.SendViaSms
+            settings.SendViaSms,
+            settings.NotificationEmail
         );
     }
 }
