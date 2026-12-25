@@ -40,6 +40,7 @@ public interface IAppDbContext : IDisposable
     DbSet<SectionNotice> SectionNotices { get; }
     DbSet<SectionEnrollment> SectionEnrollments { get; }
     DbSet<AttendanceRecord> AttendanceRecords { get; }
+    DbSet<AttendanceCheckInCode> AttendanceCheckInCodes { get; }
     DbSet<AttendanceSetting> AttendanceSettings { get; }
     DbSet<AssessmentItem> AssessmentItems { get; }
     DbSet<StudentGradeRecord> StudentGradeRecords { get; }

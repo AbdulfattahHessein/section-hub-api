@@ -13,6 +13,12 @@ internal sealed class AttendanceRecordConfig : IEntityTypeConfiguration<Attendan
         builder.Property(x => x.Status).IsRequired().HasConversion<string>().HasMaxLength(16);
         builder.Property(x => x.IsGuest).IsRequired().HasDefaultValue(false);
         builder.Property(x => x.ExcusedReason).HasMaxLength(500);
+        builder
+            .Property(x => x.Source)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(16)
+            .HasDefaultValue(AttendanceSource.Manual);
 
         builder.HasIndex(x => new { x.ActualSectionSessionId, x.StudentId }).IsUnique();
         builder.HasIndex(x => x.StudentId);

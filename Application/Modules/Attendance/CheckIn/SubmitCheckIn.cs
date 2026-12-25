@@ -1,0 +1,163 @@
+using Application.Authentication;
+using Application.Common.Academic;
+using Application.Common.Attendance;
+using Application.Common.CQRS;
+using Application.Database;
+using Domain.Common;
+using Domain.Modules.Attendance;
+using Domain.Modules.Sections;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Modules.Attendance.CheckIn;
+
+/// <summary>
+/// A student confirms their own attendance. The row it writes is an ordinary
+/// <see cref="AttendanceRecord"/>, so it lands in the same sheet, the same rates and the same
+/// sign-off as a row the TA typed — the only difference is <see cref="AttendanceRecord.Source"/>.
+/// </summary>
+/// <remarks>
+/// The mark is always <c>Present</c>. Deciding "late" from a clock would need a grace period
+/// nobody has agreed on yet, and a TA can flip the row in the sheet; a student is not offered a
+/// status they could choose wrongly.
+/// </remarks>
+public sealed class SubmitCheckIn(IAppDbContext context, IUserContext userContext)
+    : IResultRequestHandler<SubmitCheckIn.Command, SubmitCheckIn.Response>
+{
+    public sealed record Command(string Token, string? Ip = null) : IResultRequest<Response>, IGuardArchivedYear
+    {
+        public async Task<Guid?> ResolveAcademicYearIdAsync(
+            IAppDbContext db,
+            CancellationToken ct
+        )
+        {
+            if (!CheckInToken.TrySplit(Token, out var publicId, out _))
+                return null;
+
+            var sessionId = await db.AttendanceCheckInCodes
+                .Where(x => x.PublicId == publicId)
+                .Select(x => (Guid?)x.ActualSectionSessionId)
+                .SingleOrDefaultAsync(ct);
+
+            return sessionId is { } id
+                ? await AcademicYearResolver.FromSessionAsync(db, id, ct)
+                : null;
+        }
+    }
+
+    public sealed record Response
+    {
+        public required AttendanceStatus Status { get; init; }
+        public required DateTimeOffset CheckedInAt { get; init; }
+        public required string CourseCode { get; init; }
+        public required string SectionNumber { get; init; }
+    }
+
+    public sealed class Validator : AbstractValidator<Command>
+    {
+        public Validator()
+        {
+            RuleFor(x => x.Token).NotEmpty().MaximumLength(64);
+        }
+    }
+
+    public async Task<Result<Response>> Handle(Command command, CancellationToken ct = default)
+    {
+        if (!CheckInToken.TrySplit(command.Token, out var publicId, out var rotating))
+            return AttendanceCheckInCode.Errors.NotFound();
+
+        var code = await context.AttendanceCheckInCodes
+            .Include(x => x.Session)
+                .ThenInclude(x => x.Section)
+                    .ThenInclude(x => x.CourseOffering)
+                        .ThenInclude(x => x.Course)
+            .SingleOrDefaultAsync(x => x.PublicId == publicId, ct);
+
+        if (code is null)
+            return AttendanceCheckInCode.Errors.NotFound();
+
+        var now = DateTimeOffset.UtcNow;
+
+        // Only this step or the one before it: a code carried over from an earlier minute is
+        // a forwarded screenshot, not a student at the door.
+        if (!CheckInToken.Matches(code.Token, code.PublicId, rotating, now))
+            return AttendanceCheckInCode.Errors.Expired();
+
+        if (code.IsRevoked)
+            return AttendanceCheckInCode.Errors.Revoked();
+        if (now < code.OpensAt || now >= code.ExpiresAt)
+            return AttendanceCheckInCode.Errors.Expired();
+
+        var session = code.Session;
+        if (!session.AcceptsAttendance)
+            return ActualSectionSession.Errors.AttendanceOnCancelled();
+        if (session.IsAttendanceClosed)
+            return ActualSectionSession.Errors.AttendanceClosed();
+
+        var me = userContext.UserId;
+
+        var enrolled = await context.SectionEnrollments.AnyAsync(
+            x => x.SectionId == session.SectionId && x.StudentId == me,
+            ct
+        );
+        if (!enrolled)
+            return AttendanceCheckInCode.Errors.NotEnrolled();
+
+        var record = await context.AttendanceRecords.SingleOrDefaultAsync(
+            x => x.ActualSectionSessionId == session.Id && x.StudentId == me,
+            ct
+        );
+
+        // Scanning twice is what a flaky signal looks like, not a mistake: answer the same way.
+        if (
+            record is not null
+            && (record.Status == AttendanceStatus.Present || record.Status == AttendanceStatus.Late)
+        )
+            return new Response
+            {
+                Status = record.Status,
+                CheckedInAt = record.CheckedInAt ?? record.CreatedAt,
+                CourseCode = session.Section.CourseOffering.Course.Code,
+                SectionNumber = session.Section.SectionNumber,
+            };
+
+        // A TA already decided this row (an absence, an excuse). Their mark stands; the student
+        // takes it up with them rather than overwriting the sheet from a phone.
+        if (record is not null)
+            return AttendanceCheckInCode.Errors.AlreadyMarked();
+
+        // One countable row per student per course week, including a week they sat elsewhere.
+        var markedElsewhere = await context.AttendanceRecords.AnyAsync(
+            x =>
+                x.StudentId == me
+                && x.ActualSectionSessionId != session.Id
+                && x.Session.WeekNumber == session.WeekNumber
+                && x.Session.Section.CourseOfferingId == session.Section.CourseOfferingId
+                && x.Session.Status != SessionStatus.Cancelled,
+            ct
+        );
+        if (markedElsewhere)
+            return AttendanceRecord.Errors.DuplicateWeekAttendance();
+
+        record = new AttendanceRecord
+        {
+            ActualSectionSessionId = session.Id,
+            StudentId = me,
+            Status = AttendanceStatus.Present,
+            IsGuest = false,
+            Source = AttendanceSource.Qr,
+            CheckedInAt = now,
+            CheckInIp = string.IsNullOrWhiteSpace(command.Ip) ? null : command.Ip.Trim(),
+        };
+        context.AttendanceRecords.Add(record);
+        await context.SaveChangesAsync(ct);
+
+        return new Response
+        {
+            Status = record.Status,
+            CheckedInAt = now,
+            CourseCode = session.Section.CourseOffering.Course.Code,
+            SectionNumber = session.Section.SectionNumber,
+        };
+    }
+}

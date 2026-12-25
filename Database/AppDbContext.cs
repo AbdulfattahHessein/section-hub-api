@@ -43,6 +43,7 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<SectionNotice> SectionNotices { get; set; }
     public DbSet<SectionEnrollment> SectionEnrollments { get; set; }
     public DbSet<AttendanceRecord> AttendanceRecords { get; set; }
+    public DbSet<AttendanceCheckInCode> AttendanceCheckInCodes { get; set; }
     public DbSet<AttendanceSetting> AttendanceSettings { get; set; }
     public DbSet<AssessmentItem> AssessmentItems { get; set; }
     public DbSet<StudentGradeRecord> StudentGradeRecords { get; set; }

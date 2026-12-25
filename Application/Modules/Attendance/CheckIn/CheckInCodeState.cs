@@ -1,0 +1,80 @@
+using Application.Common.Attendance;
+using Application.Database;
+using Domain.Modules.Attendance;
+using Microsoft.EntityFrameworkCore;
+
+namespace Application.Modules.Attendance.CheckIn;
+
+/// <summary>
+/// What the TA's screen needs to draw the QR panel: the code, the address a phone should open,
+/// and how many of the roster have already confirmed.
+/// </summary>
+public sealed record CheckInCodeState
+{
+    public required bool IsOpen { get; init; }
+    public string? Token { get; init; }
+    public string? Path { get; init; }
+    public string? Url { get; init; }
+    public string? QrDataUri { get; init; }
+    public DateTimeOffset? ExpiresAt { get; init; }
+    public int CheckedIn { get; init; }
+    public int Roster { get; init; }
+}
+
+internal static class CheckInCodes
+{
+    /// <summary>
+    /// The QR has to carry an absolute address, and the phone that scans it is not the machine
+    /// that issued it — so the origin comes from the caller's request, not from the token.
+    /// </summary>
+    public static string AddressOf(
+        AttendanceCheckInCode code,
+        DateTimeOffset now,
+        string? publicBaseUrl
+    )
+    {
+        var path = $"/check-in/{CheckInToken.Compose(code.PublicId, code.Token, now)}";
+        var origin = publicBaseUrl?.Trim().TrimEnd('/');
+        return string.IsNullOrEmpty(origin) ? path : origin + path;
+    }
+
+    public static async Task<CheckInCodeState> BuildAsync(
+        IAppDbContext context,
+        Guid sessionId,
+        Guid sectionId,
+        AttendanceCheckInCode? code,
+        string? publicBaseUrl,
+        DateTimeOffset now,
+        CancellationToken ct
+    )
+    {
+        var roster = await context.SectionEnrollments.CountAsync(
+            x => x.SectionId == sectionId,
+            ct
+        );
+        var checkedIn = await context.AttendanceRecords.CountAsync(
+            x => x.ActualSectionSessionId == sessionId && x.CheckedInAt != null,
+            ct
+        );
+
+        if (code is null || !code.IsLive(now))
+            return new CheckInCodeState { IsOpen = false, CheckedIn = checkedIn, Roster = roster };
+
+        var url = AddressOf(code, now, publicBaseUrl);
+        var path = url.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+            ? new Uri(url).AbsolutePath
+            : url;
+
+        return new CheckInCodeState
+        {
+            IsOpen = true,
+            Token = CheckInToken.Compose(code.PublicId, code.Token, now),
+            Path = path,
+            Url = url,
+            QrDataUri = QrCodes.SvgDataUri(url),
+            ExpiresAt = code.ExpiresAt,
+            CheckedIn = checkedIn,
+            Roster = roster,
+        };
+    }
+}

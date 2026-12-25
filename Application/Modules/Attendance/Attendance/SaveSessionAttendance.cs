@@ -155,6 +155,16 @@ public sealed class SaveSessionAttendance(
 
             record.Status = mark.Status;
             record.ExcusedReason = reason;
+
+            // A QR row the TA overrules is no longer the student's own word: the standing
+            // decision is a human's. CheckedInAt stays — it still says the student scanned.
+            if (
+                record.Source == AttendanceSource.Qr
+                && mark.Status != AttendanceStatus.Present
+                && mark.Status != AttendanceStatus.Late
+            )
+                record.Source = AttendanceSource.Manual;
+
             saved++;
 
             // Guest rows are not part of the student's own rate, so they cannot cross a line.

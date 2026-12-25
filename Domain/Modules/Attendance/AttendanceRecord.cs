@@ -12,6 +12,16 @@ public enum AttendanceStatus
     Excused = 4,
 }
 
+/// <summary>
+/// How a row got on the sheet. The TA's own marking and a student's QR confirmation are not
+/// the same evidence, and a disputed absence is settled by which one wrote the row.
+/// </summary>
+public enum AttendanceSource
+{
+    Manual = 1,
+    Qr = 2,
+}
+
 public sealed partial class AttendanceRecord : Entity
 {
     public Guid ActualSectionSessionId { get; set; }
@@ -20,6 +30,15 @@ public sealed partial class AttendanceRecord : Entity
     public bool IsGuest { get; set; }
     public Guid? HomeSectionId { get; set; }
     public string? ExcusedReason { get; set; }
+
+    /// <summary>Who wrote the row: the TA from the sheet, or the student from their phone.</summary>
+    public AttendanceSource Source { get; set; } = AttendanceSource.Manual;
+
+    /// <summary>
+    /// When the student confirmed their own attendance. Null on rows a TA wrote, and cleared
+    /// if a TA later overrides a QR row — the row then says what actually stands.
+    /// </summary>
+    public DateTimeOffset? CheckedInAt { get; set; }
 
     public ActualSectionSession Session { get; set; } = null!;
     public User Student { get; set; } = null!;
