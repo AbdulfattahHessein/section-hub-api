@@ -11,15 +11,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Grading.GradeRecords;
 
-public sealed class Upsert(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<Upsert.Command>
+public sealed class Upsert(
+    IAppDbContext context,
+    IUserContext userContext,
+    Application.Modules.Grading.GradeChanges.IGradeChangeWriter changeWriter
+) : IResultRequestHandler<Upsert.Command>
 {
     public sealed record Command(
         Guid AssessmentItemId,
         Guid StudentId,
         Guid? SessionId,
         decimal Score,
-        string? Notes
+        string? Notes,
+        string? Reason = null
     ) : IResultRequest, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
@@ -37,6 +41,13 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
                 .Must(s => s % 0.5m == 0)
                 .WithMessage("الدرجة يجب أن تكون من مضاعفات 0.5 (مثال: 1، 1.5، 2).");
             RuleFor(x => x.Notes).MaximumLength(500);
+
+            // A grade is a claim about a person's work; a change to it has to say why, or the
+            // history answers "who" and "what" and never "why".
+            RuleFor(x => x.Reason)
+                .NotEmpty()
+                .WithMessage("لازم تكتب سبب التعديل.")
+                .MaximumLength(500);
         }
     }
 
@@ -113,6 +124,8 @@ public sealed class Upsert(IAppDbContext context, IUserContext userContext)
         record.RecordedBy_TA_Id = userContext.UserId;
 
         await context.SaveChangesAsync(ct);
+
+        await changeWriter.AttachReasonAsync(record.Id, command.Reason ?? string.Empty, ct);
 
         return Result.Success();
     }

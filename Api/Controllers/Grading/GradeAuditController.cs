@@ -19,6 +19,15 @@ public sealed class GradeAuditController(IMediator mediator) : ApiController(med
     /// change. The row-level scope lives in the handler: an administrator sees everything, a
     /// member of staff sees the sections they teach, and anyone else sees only their own rows.
     /// </summary>
+    /// <summary>Writes the previous value back as a new change; nothing is deleted.</summary>
+    [HasPermission(Permissions.GradeRecords.Update)]
+    [HttpPost("{gradeRecordId:guid}/revert")]
+    public async Task<ActionResult<RevertGradeChange.Response>> Revert(
+        Guid gradeRecordId,
+        [FromBody] RevertGradeChange.Command command,
+        CancellationToken ct
+    ) => await HandleAsync(command with { GradeRecordId = gradeRecordId }, ct);
+
     [HasPermission(Permissions.GradeAudit.View)]
     [HttpGet]
     public async Task<ActionResult<GradeChangePage>> Get(

@@ -13,4 +13,10 @@ public class AuditLog : IBaseEntity<Guid>
     public string UserId { get; set; } = string.Empty;
     public DateTimeOffset Timestamp { get; set; }
     public string? ChangedColumns { get; set; }
+
+    /// <summary>
+    /// Why the change was made, when the writer supplied one. A grade change is required to
+    /// carry a reason; other writes simply leave this empty.
+    /// </summary>
+    public string? Reason { get; set; }
 }

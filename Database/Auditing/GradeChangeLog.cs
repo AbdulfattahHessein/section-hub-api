@@ -159,7 +159,8 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
                     ReadScore(row.OldValues),
                     ReadScore(row.NewValues),
                     changedBy,
-                    deleted ? "Deleted" : row.Action
+                    deleted ? "Deleted" : row.Action,
+                    row.Reason
                 )
             );
         }

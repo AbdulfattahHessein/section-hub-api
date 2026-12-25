@@ -14,7 +14,8 @@ public sealed record GradeChangeRow(
     decimal? OldScore,
     decimal? NewScore,
     string ChangedBy,
-    string Action
+    string Action,
+    string? Reason
 );
 
 public sealed record GradeChangePage(

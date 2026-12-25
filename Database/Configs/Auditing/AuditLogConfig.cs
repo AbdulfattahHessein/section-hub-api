@@ -19,6 +19,7 @@ internal sealed class AuditLogConfig : IEntityTypeConfiguration<AuditLog>
         builder.Property(x => x.OldValues).HasColumnType("nvarchar(max)");
         builder.Property(x => x.NewValues).HasColumnType("nvarchar(max)");
         builder.Property(x => x.ChangedColumns).HasMaxLength(2000);
+        builder.Property(x => x.Reason).HasMaxLength(500);
 
         builder.HasIndex(x => new { x.EntityName, x.EntityId });
         builder.HasIndex(x => x.Timestamp);

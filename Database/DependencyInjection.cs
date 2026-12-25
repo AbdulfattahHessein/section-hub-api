@@ -23,6 +23,7 @@ public static class DependencyInjection
     )
     {
         services.AddScoped<IGradeChangeLog, GradeChangeLog>();
+        services.AddScoped<IGradeChangeWriter, GradeChangeWriter>();
 
         services.AddSingleton<UpdateAuditableInterceptor>();
         services.AddSingleton<AuditLoggingInterceptor>();

@@ -29,6 +29,18 @@ public sealed partial class StudentGradeRecord
                 $"الدرجة يجب أن تكون بين 0 و '{max}'."
             );
 
+        public static Error NotFound(Guid id) =>
+            new NotFoundError(
+                $"{nameof(StudentGradeRecord)}.{nameof(NotFound)}",
+                $"تعذر العثور على سجل الدرجة ذي المعرف '{id}'."
+            );
+
+        public static Error NothingToRevert() =>
+            new ValidationError(
+                $"{nameof(StudentGradeRecord)}.{nameof(NothingToRevert)}",
+                "مفيش درجة قديمة أرجع لها — التعديل ده أول تسجيل للدرجة."
+            );
+
         public static Error StudentNotEnrolled() =>
             new ValidationError(
                 $"{nameof(StudentGradeRecord)}.StudentNotEnrolled",
