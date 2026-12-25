@@ -40,6 +40,12 @@ public sealed partial class AttendanceRecord : Entity
     /// </summary>
     public DateTimeOffset? CheckedInAt { get; set; }
 
+    /// <summary>
+    /// The address the phone confirmed from. Evidence, not a rule: several students on one
+    /// address is how a shared code looks, and the TA decides what it means.
+    /// </summary>
+    public string? CheckInIp { get; set; }
+
     public ActualSectionSession Session { get; set; } = null!;
     public User Student { get; set; } = null!;
     public Section? HomeSection { get; set; }

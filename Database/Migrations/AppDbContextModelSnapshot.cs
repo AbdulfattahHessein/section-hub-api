@@ -325,6 +325,11 @@ namespace Database.Migrations
                     b.Property<DateTimeOffset>("OpensAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("PublicId")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -343,6 +348,8 @@ namespace Database.Migrations
 
                     b.HasIndex("IssuedBy_Id");
 
+                    b.HasIndex("PublicId");
+
                     b.HasIndex("Token")
                         .IsUnique();
 
@@ -360,6 +367,10 @@ namespace Database.Migrations
 
                     b.Property<Guid>("ActualSectionSessionId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CheckInIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
 
                     b.Property<DateTimeOffset?>("CheckedInAt")
                         .HasColumnType("datetimeoffset");
@@ -421,6 +432,11 @@ namespace Database.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<int>("CheckInWindowMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(20);
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");

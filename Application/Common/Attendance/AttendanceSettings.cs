@@ -15,4 +15,7 @@ public sealed record AttendanceSettings
 
     /// <summary>Attendance rate below which the staff dashboard lists a student as at risk.</summary>
     public int RiskAttendancePercent { get; init; } = 75;
+
+    /// <summary>How long a QR check-in window stays open, in minutes.</summary>
+    public int CheckInWindowMinutes { get; init; } = 20;
 }

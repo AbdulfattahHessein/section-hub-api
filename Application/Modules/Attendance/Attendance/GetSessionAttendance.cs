@@ -41,6 +41,16 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
 
         /// <summary>Who wrote it last — from the audit fields every entity already carries.</summary>
         public string? MarkedBy { get; init; }
+
+        /// <summary>The address a QR confirmation came from; null for a row a TA wrote.</summary>
+        public string? CheckInIp { get; init; }
+
+        /// <summary>
+        /// True when another student on this sheet confirmed from the same address. Detection,
+        /// not a verdict: a shared phone, a lab behind one NAT and a forwarded code all look
+        /// the same from here, and the TA is the one who knows which it is.
+        /// </summary>
+        public bool SharesCheckInIp { get; init; }
     };
 
     public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
@@ -97,6 +107,11 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
             })
             .ToDictionaryAsync(x => x.StudentId, ct);
 
+        var ipGroups = records
+            .Values.Where(r => !string.IsNullOrWhiteSpace(r.CheckInIp))
+            .GroupBy(r => r.CheckInIp!)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         var markerIds = records
             .Values.Select(r => r.UpdatedBy ?? r.CreatedBy)
             .Where(id => id.HasValue)
@@ -124,6 +139,9 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
                 Rate = AttendancePolicy.AttendancePercent(s?.Attended ?? 0, s?.Marked ?? 0),
                 MarkedAt = rec?.UpdatedAt ?? rec?.CreatedAt,
                 MarkedBy = marker is null ? null : markers.GetValueOrDefault(marker.Value),
+                CheckInIp = rec?.CheckInIp,
+                SharesCheckInIp =
+                    rec?.CheckInIp is { Length: > 0 } ip && ipGroups.GetValueOrDefault(ip) > 1,
             };
         }
 

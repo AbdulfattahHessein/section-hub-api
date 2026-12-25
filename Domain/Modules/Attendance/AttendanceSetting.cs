@@ -11,6 +11,12 @@ public sealed partial class AttendanceSetting : Entity
     public int WarningAbsencePercent { get; set; }
     public int DenialAbsencePercent { get; set; }
     public int RiskAttendancePercent { get; set; }
+
+    /// <summary>
+    /// How long a QR check-in window stays open. A roll call is a minute or two; a lab
+    /// session may want longer, so the TA sets it rather than the code.
+    /// </summary>
+    public int CheckInWindowMinutes { get; set; }
 }
 
 public sealed partial class AttendanceSetting
@@ -19,6 +25,7 @@ public sealed partial class AttendanceSetting
     public const int DefaultWarningPercent = 15;
     public const int DefaultDenialPercent = 25;
     public const int DefaultRiskPercent = 75;
+    public const int DefaultCheckInWindowMinutes = 20;
 
     public static class Errors
     {

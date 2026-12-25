@@ -15,7 +15,8 @@ public sealed class GetSettings(IAppDbContext context, AttendanceSettingsStore s
     public sealed record Response(
         int WarningAbsencePercent,
         int DenialAbsencePercent,
-        int RiskAttendancePercent
+        int RiskAttendancePercent,
+        int CheckInWindowMinutes
     );
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
@@ -25,7 +26,8 @@ public sealed class GetSettings(IAppDbContext context, AttendanceSettingsStore s
         return new Response(
             settings.WarningAbsencePercent,
             settings.DenialAbsencePercent,
-            settings.RiskAttendancePercent
+            settings.RiskAttendancePercent,
+            settings.CheckInWindowMinutes
         );
     }
 }

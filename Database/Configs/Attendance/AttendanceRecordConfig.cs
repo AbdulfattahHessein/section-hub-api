@@ -13,6 +13,7 @@ internal sealed class AttendanceRecordConfig : IEntityTypeConfiguration<Attendan
         builder.Property(x => x.Status).IsRequired().HasConversion<string>().HasMaxLength(16);
         builder.Property(x => x.IsGuest).IsRequired().HasDefaultValue(false);
         builder.Property(x => x.ExcusedReason).HasMaxLength(500);
+        builder.Property(x => x.CheckInIp).HasMaxLength(45);
         builder
             .Property(x => x.Source)
             .IsRequired()

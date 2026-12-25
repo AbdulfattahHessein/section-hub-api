@@ -13,5 +13,6 @@ internal sealed class AttendanceSettingConfig : IEntityTypeConfiguration<Attenda
         builder.Property(x => x.WarningAbsencePercent).IsRequired();
         builder.Property(x => x.DenialAbsencePercent).IsRequired();
         builder.Property(x => x.RiskAttendancePercent).IsRequired();
+        builder.Property(x => x.CheckInWindowMinutes).IsRequired().HasDefaultValue(20);
     }
 }

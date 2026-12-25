@@ -20,6 +20,7 @@ public sealed class AttendanceSettingsStore(IAppDbContext context, AttendanceSet
                 WarningAbsencePercent = x.WarningAbsencePercent,
                 DenialAbsencePercent = x.DenialAbsencePercent,
                 RiskAttendancePercent = x.RiskAttendancePercent,
+                CheckInWindowMinutes = x.CheckInWindowMinutes,
             })
             .FirstOrDefaultAsync(ct);
 

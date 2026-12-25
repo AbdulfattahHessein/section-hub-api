@@ -14,7 +14,8 @@ public sealed class UpdateSettings(IAppDbContext context)
     public sealed record Command(
         int WarningAbsencePercent,
         int DenialAbsencePercent,
-        int RiskAttendancePercent
+        int RiskAttendancePercent,
+        int CheckInWindowMinutes = 20
     ) : IResultRequest;
 
     public sealed class Validator : AbstractValidator<Command>
@@ -24,6 +25,7 @@ public sealed class UpdateSettings(IAppDbContext context)
             RuleFor(x => x.WarningAbsencePercent).InclusiveBetween(1, 100);
             RuleFor(x => x.DenialAbsencePercent).InclusiveBetween(1, 100);
             RuleFor(x => x.RiskAttendancePercent).InclusiveBetween(1, 100);
+            RuleFor(x => x.CheckInWindowMinutes).InclusiveBetween(1, 180);
             RuleFor(x => x.DenialAbsencePercent)
                 .GreaterThan(x => x.WarningAbsencePercent)
                 .WithMessage("حد الحرمان يجب أن يكون أكبر من حد الإنذار.");
@@ -43,6 +45,7 @@ public sealed class UpdateSettings(IAppDbContext context)
         row.WarningAbsencePercent = command.WarningAbsencePercent;
         row.DenialAbsencePercent = command.DenialAbsencePercent;
         row.RiskAttendancePercent = command.RiskAttendancePercent;
+        row.CheckInWindowMinutes = command.CheckInWindowMinutes;
 
         await context.SaveChangesAsync(ct);
 
