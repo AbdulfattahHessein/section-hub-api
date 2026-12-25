@@ -15,6 +15,16 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
 {
     public sealed record Query(Guid SessionId) : IResultRequest<List<Response>>;
 
+    /// <summary>Only the columns the sheet draws; the row itself carries far more.</summary>
+    public sealed record RecordView(
+        Guid StudentId,
+        AttendanceStatus Status,
+        string? ExcusedReason,
+        string? CheckInIp,
+        DateTimeOffset? MarkedAt,
+        Guid? MarkerId
+    );
+
     public sealed record Response
     {
         public required Guid StudentId { get; init; }
@@ -64,7 +74,8 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
             return Domain.Modules.Identity.User.Errors.Forbidden();
 
         var roster = await context
-            .SectionEnrollments.Where(x => x.SectionId == session.SectionId)
+            .SectionEnrollments.AsNoTracking()
+            .Where(x => x.SectionId == session.SectionId)
             .Select(x => new
             {
                 x.StudentId,
@@ -73,17 +84,24 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
             })
             .ToListAsync(ct);
 
+        // Only the columns the sheet draws. Loading whole entities here cost a full column set
+        // per student for four fields, on a request the TA's screen polls.
         var records = await context
             .AttendanceRecords.AsNoTracking()
             .Where(x => x.ActualSectionSessionId == session.Id)
+            .Select(x => new RecordView(
+                x.StudentId,
+                x.Status,
+                x.ExcusedReason,
+                x.CheckInIp,
+                x.UpdatedAt ?? x.CreatedAt,
+                x.UpdatedBy ?? x.CreatedBy
+            ))
             .ToDictionaryAsync(x => x.StudentId, ct);
 
         var offeringId = session.Section.CourseOfferingId;
-        var studentIds = roster
-            .Select(x => x.StudentId)
-            .Concat(records.Keys)
-            .Distinct()
-            .ToList();
+        var rosterIds = roster.Select(x => x.StudentId).ToHashSet();
+        var studentIds = rosterIds.Concat(records.Keys).ToList();
 
         // The rate beside a name is the course-wide one the warning uses: a student's
         // attendance is judged once per course, however many sections they sit in.
@@ -112,20 +130,42 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
             .GroupBy(r => r.CheckInIp!)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        var markerIds = records
-            .Values.Select(r => r.UpdatedBy ?? r.CreatedBy)
+        // One lookup covers both names the sheet needs: who wrote each row, and the guests who
+        // are not on the roster. Two queries here was one round trip too many per refresh.
+        var guestIds = records.Keys.Where(id => !rosterIds.Contains(id)).ToList();
+        var nameIds = records
+            .Values.Select(r => r.MarkerId)
             .Where(id => id.HasValue)
             .Select(id => id!.Value)
+            .Concat(guestIds)
             .Distinct()
             .ToList();
-        var markers = await context
-            .Users.Where(u => markerIds.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, u => u.Name, ct);
 
-        Response Row(Guid studentId, string name, string? code, AttendanceRecord? rec, bool guest)
+        var names =
+            nameIds.Count == 0
+                ? new Dictionary<Guid, (string? Name, string? Code)>()
+                : (
+                    await context
+                        .Users.AsNoTracking()
+                        .Where(u => nameIds.Contains(u.Id))
+                        .Select(u => new
+                        {
+                            u.Id,
+                            u.Name,
+                            u.UniversityCode,
+                        })
+                        .ToListAsync(ct)
+                ).ToDictionary(u => u.Id, u => (Name: u.Name, Code: u.UniversityCode));
+
+        Response Row(
+            Guid studentId,
+            string name,
+            string? code,
+            RecordView? rec,
+            bool guest
+        )
         {
             stats.TryGetValue(studentId, out var s);
-            var marker = rec is null ? null : rec.UpdatedBy ?? rec.CreatedBy;
             return new Response
             {
                 StudentId = studentId,
@@ -137,8 +177,11 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
                 Marked = s?.Marked ?? 0,
                 Absent = s?.Absent ?? 0,
                 Rate = AttendancePolicy.AttendancePercent(s?.Attended ?? 0, s?.Marked ?? 0),
-                MarkedAt = rec?.UpdatedAt ?? rec?.CreatedAt,
-                MarkedBy = marker is null ? null : markers.GetValueOrDefault(marker.Value),
+                MarkedAt = rec?.MarkedAt,
+                MarkedBy =
+                    rec?.MarkerId is { } marker && names.TryGetValue(marker, out var m)
+                        ? m.Name
+                        : null,
                 CheckInIp = rec?.CheckInIp,
                 SharesCheckInIp =
                     rec?.CheckInIp is { Length: > 0 } ip && ipGroups.GetValueOrDefault(ip) > 1,
@@ -153,22 +196,12 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
             })
             .ToList();
 
-        // Enrolled guests who are not members of this section.
-        var rosterIds = roster.Select(x => x.StudentId).ToHashSet();
-        var guests = await context
-            .AttendanceRecords.Where(x =>
-                x.ActualSectionSessionId == session.Id && !rosterIds.Contains(x.StudentId)
-            )
-            .Select(x => new
-            {
-                x.StudentId,
-                x.Student.Name,
-                x.Student.UniversityCode,
-            })
-            .ToListAsync(ct);
-
-        foreach (var g in guests)
-            result.Add(Row(g.StudentId, g.Name, g.UniversityCode, records[g.StudentId], true));
+        // Enrolled guests who are not members of this section, already in the record set.
+        foreach (var guestId in guestIds)
+        {
+            var guest = names.GetValueOrDefault(guestId);
+            result.Add(Row(guestId, guest.Name ?? string.Empty, guest.Code, records[guestId], true));
+        }
 
         return result.OrderBy(x => x.Name).ToList();
     }

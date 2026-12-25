@@ -90,9 +90,10 @@ public sealed class PdfService : IPdfService
                         .AlignRight()
                         .Text(t =>
                         {
-                            t.Span("Page ");
+                            // The document is Arabic; its page line should be too.
+                            t.Span("صفحة ");
                             t.CurrentPageNumber();
-                            t.Span(" / ");
+                            t.Span(" من ");
                             t.TotalPages();
                         });
                 })

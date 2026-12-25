@@ -113,6 +113,29 @@ public sealed class SubmitCheckIn(IAppDbContext context, IUserContext userContex
             record is not null
             && (record.Status == AttendanceStatus.Present || record.Status == AttendanceStatus.Late)
         )
+        {
+            // The row may already be present because the TA marked it. The student has now
+            // confirmed too, and the TA's panel counts confirmations - so record the
+            // confirmation without touching the mark the TA chose.
+            var confirmed = false;
+            if (record.CheckedInAt is null)
+            {
+                record.CheckedInAt = now;
+                confirmed = true;
+            }
+            if (record.Source != AttendanceSource.Qr)
+            {
+                record.Source = AttendanceSource.Qr;
+                confirmed = true;
+            }
+            if (string.IsNullOrWhiteSpace(record.CheckInIp) && !string.IsNullOrWhiteSpace(command.Ip))
+            {
+                record.CheckInIp = command.Ip.Trim();
+                confirmed = true;
+            }
+            if (confirmed)
+                await context.SaveChangesAsync(ct);
+
             return new Response
             {
                 Status = record.Status,
@@ -120,6 +143,7 @@ public sealed class SubmitCheckIn(IAppDbContext context, IUserContext userContex
                 CourseCode = session.Section.CourseOffering.Course.Code,
                 SectionNumber = session.Section.SectionNumber,
             };
+        }
 
         // A TA already decided this row (an absence, an excuse). Their mark stands; the student
         // takes it up with them rather than overwriting the sheet from a phone.

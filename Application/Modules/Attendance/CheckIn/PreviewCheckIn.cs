@@ -32,6 +32,8 @@ public sealed class PreviewCheckIn(IAppDbContext context, IUserContext userConte
 
     public sealed record Response
     {
+        /// <summary>The section itself, so the page can offer the student their own section view.</summary>
+        public required Guid SectionId { get; init; }
         public required string CourseCode { get; init; }
         public required string CourseTitle { get; init; }
         public required string SectionNumber { get; init; }
@@ -120,6 +122,7 @@ public sealed class PreviewCheckIn(IAppDbContext context, IUserContext userConte
 
         return new Response
         {
+            SectionId = code.SectionId,
             CourseCode = code.CourseCode,
             CourseTitle = code.CourseTitle,
             SectionNumber = code.SectionNumber,

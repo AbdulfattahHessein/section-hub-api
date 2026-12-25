@@ -1,4 +1,5 @@
 using Api;
+using Api.Common;
 using Api.Extensions;
 using Application;
 using Database;
@@ -95,6 +96,18 @@ app.MapControllers();
 // own static-file pipeline and never sees the UseStaticFiles options above, so
 // index.html would go out with no cache policy at all (heuristic caching of a
 // stale bundle list after a deploy). Setting it here keeps deploys instant.
+// An unknown API path is a 404, not the SPA's HTML with a 200: a client that asks for a
+// route that does not exist must be able to tell that from a page. This sits before the SPA
+// fallback so /api never falls through to index.html.
+app.MapFallback(
+    "/api/{**slug}",
+    () =>
+        Results.Json(
+            ApiResponse.Failure("المسار غير موجود."),
+            statusCode: StatusCodes.Status404NotFound
+        )
+);
+
 app.MapFallback(async context =>
 {
     var file = app.Environment.WebRootFileProvider.GetFileInfo("index.html");

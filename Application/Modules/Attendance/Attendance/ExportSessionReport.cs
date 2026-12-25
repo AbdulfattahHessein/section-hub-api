@@ -63,36 +63,39 @@ public sealed class ExportSessionReport(
         if (session is null)
             return Domain.Modules.Identity.User.Errors.Forbidden();
 
-        var headers = new List<string>
+        // A column nobody fills is width taken from the ones that matter, so the sheet is
+        // assembled from cells and any column that stays empty for every row is dropped.
+        var columns = new (string Header, Func<GetSessionAttendance.Response, string?> Cell)[]
         {
-            "الطالب",
-            "الكود",
-            "الحالة",
-            "نسبة الحضور",
-            "عدد الغياب",
-            "سُجّل بواسطة",
-            "وقت التسجيل",
-            "ملاحظات",
+            ("الطالب", r => r.Name),
+            ("الكود", r => r.UniversityCode),
+            ("الحالة", r => StatusText(r.Status)),
+            (
+                "نسبة الحضور",
+                r => r.Marked == 0 ? "—" : $"{r.Rate.ToString(CultureInfo.InvariantCulture)}%"
+            ),
+            ("عدد الغياب", r => r.Absent.ToString(CultureInfo.InvariantCulture)),
+            ("سُجّل بواسطة", r => r.MarkedBy),
+            (
+                "وقت التسجيل",
+                r =>
+                    r.MarkedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+            ),
+            ("ملاحظات", Note),
         };
 
-        var rows = sheet
-            .Value.Select(r =>
-                (IReadOnlyList<string?>)
-                    new[]
-                    {
-                        r.Name,
-                        r.UniversityCode ?? string.Empty,
-                        StatusText(r.Status),
-                        r.Marked == 0
-                            ? "—"
-                            : $"{r.Rate.ToString(CultureInfo.InvariantCulture)}%",
-                        r.Absent.ToString(CultureInfo.InvariantCulture),
-                        r.MarkedBy ?? string.Empty,
-                        r.MarkedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
-                            ?? string.Empty,
-                        Note(r),
-                    }
-            )
+        var cells = sheet
+            .Value.Select(r => columns.Select(c => c.Cell(r) ?? string.Empty).ToList())
+            .ToList();
+
+        var keep = Enumerable
+            .Range(0, columns.Length)
+            .Where(i => cells.Any(row => !string.IsNullOrWhiteSpace(row[i])))
+            .ToList();
+
+        var headers = keep.Select(i => columns[i].Header).ToList();
+        var rows = cells
+            .Select(row => (IReadOnlyList<string?>)keep.Select(i => row[i]).ToList())
             .ToList();
 
         // A printable sheet is read by someone who was not at the session, so the totals the
@@ -121,8 +124,11 @@ public sealed class ExportSessionReport(
             )
             .ToList();
 
+        // A bare "10:00-12:00" inside Arabic text renders bidi-flipped; the isolate keeps the
+        // range reading left to right, in the order it was written.
+        var timeRange = $"\u2066{session.StartTime:HH:mm}-{session.EndTime:HH:mm}\u2069";
         var title =
-            $"كشف حضور {session.CourseCode} — {session.SectionNumber} | الأسبوع {session.WeekNumber} | {session.Date:yyyy-MM-dd} {session.StartTime:HH:mm}-{session.EndTime:HH:mm} | {session.VenueName} | {session.TaName}";
+            $"كشف حضور {session.CourseCode} — {session.SectionNumber} | الأسبوع {session.WeekNumber} | {session.Date:yyyy-MM-dd} {timeRange} | {session.VenueName} | {session.TaName}";
 
         var baseName =
             $"attendance-{session.CourseCode}-{session.SectionNumber}-W{session.WeekNumber}".Replace(' ', '-');
