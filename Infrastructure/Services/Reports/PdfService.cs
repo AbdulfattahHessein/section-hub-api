@@ -22,7 +22,8 @@ public sealed class PdfService : IPdfService
     public byte[] CreateReport(
         string title,
         IReadOnlyList<string> headers,
-        IReadOnlyList<IReadOnlyList<string?>> rows
+        IReadOnlyList<IReadOnlyList<string?>> rows,
+        string? footer = null
     )
     {
         using var stream = new MemoryStream();
@@ -37,49 +38,52 @@ public sealed class PdfService : IPdfService
                     page.DefaultTextStyle(x => x.FontSize(9).FontFamily(ArabicFont));
 
                     page.Header()
-                        .Column(col =>
-                        {
-                            col.Item().Text(title).FontSize(14).Bold();
-                            col.Item().PaddingTop(2).Text($"عدد الصفوف: {rows.Count}").FontSize(9);
-                        });
+                        .Column(col => col.Item().Text(title).FontSize(14).Bold());
 
                     page.Content()
                         .PaddingTop(10)
-                        .Table(table =>
+                        .Column(col =>
                         {
-                            table.ColumnsDefinition(columns =>
-                            {
-                                for (var i = 0; i < headers.Count; i++)
-                                    columns.RelativeColumn();
-                            });
+                            col.Item()
+                                .Table(table =>
+                                {
+                                    table.ColumnsDefinition(columns =>
+                                    {
+                                        for (var i = 0; i < headers.Count; i++)
+                                            columns.RelativeColumn();
+                                    });
 
-                            table.Header(header =>
-                            {
-                                foreach (var h in headers)
-                                    header
-                                        .Cell()
-                                        .Background(Colors.Grey.Lighten2)
-                                        .Border(0.5F)
-                                        .BorderColor(Colors.Grey.Medium)
-                                        .PaddingVertical(3)
-                                        .PaddingHorizontal(4)
-                                        .Text(h)
-                                        .Bold();
-                            });
+                                    table.Header(header =>
+                                    {
+                                        foreach (var h in headers)
+                                            header
+                                                .Cell()
+                                                .Background(Colors.Grey.Lighten2)
+                                                .Border(0.5F)
+                                                .BorderColor(Colors.Grey.Medium)
+                                                .PaddingVertical(3)
+                                                .PaddingHorizontal(4)
+                                                .Text(h)
+                                                .Bold();
+                                    });
 
-                            foreach (var row in rows)
-                                for (var c = 0; c < headers.Count; c++)
-                                    table
-                                        .Cell()
-                                        .Border(0.5F)
-                                        .BorderColor(Colors.Grey.Lighten1)
-                                        .PaddingVertical(3)
-                                        .PaddingHorizontal(4)
-                                        .Text(
-                                            row.Count > c && row[c] is { } value
-                                                ? value
-                                                : string.Empty
-                                        );
+                                    foreach (var row in rows)
+                                        for (var c = 0; c < headers.Count; c++)
+                                            table
+                                                .Cell()
+                                                .Border(0.5F)
+                                                .BorderColor(Colors.Grey.Lighten1)
+                                                .PaddingVertical(3)
+                                                .PaddingHorizontal(4)
+                                                .Text(
+                                                    row.Count > c && row[c] is { } value
+                                                        ? value
+                                                        : string.Empty
+                                                );
+                                });
+
+                            if (!string.IsNullOrWhiteSpace(footer))
+                                col.Item().PaddingTop(6).Text(footer).FontSize(9).Bold();
                         });
 
                     page.Footer()

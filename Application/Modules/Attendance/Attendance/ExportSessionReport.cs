@@ -96,20 +96,30 @@ public sealed class ExportSessionReport(
             .ToList();
 
         // A printable sheet is read by someone who was not at the session, so the totals the
-        // screen shows in its cards travel with it.
+        // screen shows in its cards travel with it — as a line under the table, not a row: a
+        // summary counted as a student would make the sheet lie about its own length.
         var unmarked = sheet.Value.Count(r => r.Status is null);
-        rows.Add(
-            [
-                "الإجمالي",
-                string.Empty,
-                $"{sheet.Value.Count} طالب",
-                string.Empty,
-                string.Empty,
-                string.Empty,
-                string.Empty,
-                $"حاضر {sheet.Value.Count(r => r.Status == AttendanceStatus.Present)} · غائب {sheet.Value.Count(r => r.Status == AttendanceStatus.Absent)} · متأخر {sheet.Value.Count(r => r.Status == AttendanceStatus.Late)} · عذر {sheet.Value.Count(r => r.Status == AttendanceStatus.Excused)} · غير محدد {unmarked}",
-            ]
-        );
+        var totals =
+            $"الإجمالي: {sheet.Value.Count} طالب — حاضر {sheet.Value.Count(r => r.Status == AttendanceStatus.Present)} · غائب {sheet.Value.Count(r => r.Status == AttendanceStatus.Absent)} · متأخر {sheet.Value.Count(r => r.Status == AttendanceStatus.Late)} · عذر {sheet.Value.Count(r => r.Status == AttendanceStatus.Excused)} · غير محدد {unmarked}";
+
+        // The workbook keeps the totals as its last row: a spreadsheet is read by summing
+        // columns, and a row is what a reader can select and reuse.
+        var excelRows = rows
+            .Append(
+                (IReadOnlyList<string?>)
+                    new[]
+                    {
+                        "الإجمالي",
+                        string.Empty,
+                        $"{sheet.Value.Count} طالب",
+                        string.Empty,
+                        string.Empty,
+                        string.Empty,
+                        string.Empty,
+                        totals,
+                    }
+            )
+            .ToList();
 
         var title =
             $"كشف حضور {session.CourseCode} — {session.SectionNumber} | الأسبوع {session.WeekNumber} | {session.Date:yyyy-MM-dd} {session.StartTime:HH:mm}-{session.EndTime:HH:mm} | {session.VenueName} | {session.TaName}";
@@ -122,12 +132,12 @@ public sealed class ExportSessionReport(
             ReportFormat.Excel => new FileDownloadResult(
                 $"{baseName}.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                excel.CreateWorkbook($"W{session.WeekNumber}", headers, rows)
+                excel.CreateWorkbook($"W{session.WeekNumber}", headers, excelRows)
             ),
             _ => new FileDownloadResult(
                 $"{baseName}.pdf",
                 "application/pdf",
-                pdf.CreateReport(title, headers, rows)
+                pdf.CreateReport(title, headers, rows, totals)
             ),
         };
     }
