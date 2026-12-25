@@ -1,4 +1,5 @@
 using Api.Common.Bases;
+using Application.Common;
 using Application.Modules.Attendance.Attendance;
 using Application.Modules.Attendance.CheckIn;
 using Domain.Common;
@@ -55,6 +56,31 @@ public sealed class AttendanceController(IMediator mediator) : ApiController(med
         Guid sessionId,
         CancellationToken ct
     ) => await HandleAsync(new GetSessionAttendance.Query(sessionId), ct);
+
+    /// <summary>The sheet as a printable file: the same rows the screen shows, RTL.</summary>
+    [HasPermission(Permissions.Attendance.View)]
+    [HttpGet("sessions/{sessionId:guid}/report.pdf")]
+    public async Task<ActionResult> DownloadReportPdf(Guid sessionId, CancellationToken ct) =>
+        await ReportFile(sessionId, ExportSessionReport.ReportFormat.Pdf, ct);
+
+    /// <summary>The same sheet as an Excel workbook for a TA's own records.</summary>
+    [HasPermission(Permissions.Attendance.View)]
+    [HttpGet("sessions/{sessionId:guid}/report.xlsx")]
+    public async Task<ActionResult> DownloadReportExcel(Guid sessionId, CancellationToken ct) =>
+        await ReportFile(sessionId, ExportSessionReport.ReportFormat.Excel, ct);
+
+    private async Task<ActionResult> ReportFile(
+        Guid sessionId,
+        ExportSessionReport.ReportFormat format,
+        CancellationToken ct
+    )
+    {
+        var result = await Mediator.Send(new ExportSessionReport.Query(sessionId, format), ct);
+        if (result.IsFailed)
+            return ApiResult(Result.Failure(result.Error));
+
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+    }
 
     /// <summary>Opens QR check-in (or rotates the code if one is already live).</summary>
     [HasPermission(Permissions.Attendance.Create)]
