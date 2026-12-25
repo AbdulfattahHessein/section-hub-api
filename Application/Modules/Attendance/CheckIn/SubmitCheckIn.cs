@@ -122,24 +122,29 @@ public sealed class SubmitCheckIn(
             // The row may already be present because the TA marked it. The student has now
             // confirmed too, and the TA's panel counts confirmations - so record the
             // confirmation without touching the mark the TA chose.
-            var confirmed = false;
-            if (record.CheckedInAt is null)
-            {
-                record.CheckedInAt = now;
-                confirmed = true;
-            }
-            if (record.Source != AttendanceSource.Qr)
-            {
-                record.Source = AttendanceSource.Qr;
-                confirmed = true;
-            }
-            if (string.IsNullOrWhiteSpace(record.CheckInIp) && !string.IsNullOrWhiteSpace(command.Ip))
-            {
-                record.CheckInIp = command.Ip.Trim();
-                confirmed = true;
-            }
-            if (confirmed)
-                await context.SaveChangesAsync(ct);
+            // Written with a targeted update on purpose: the row's audit stamp is the TA's, and
+            // a student confirming must not look like the person who set the mark. The scan
+            // only adds its own facts - when the phone confirmed, and from where.
+            var ip = string.IsNullOrWhiteSpace(command.Ip) ? null : command.Ip.Trim();
+            await context
+                .AttendanceRecords.Where(x => x.Id == record.Id)
+                .ExecuteUpdateAsync(
+                    setters =>
+                        setters
+                            .SetProperty(x => x.CheckedInAt, x => x.CheckedInAt ?? now)
+                            .SetProperty(x => x.Source, AttendanceSource.Qr)
+                            .SetProperty(
+                                x => x.CheckInIp,
+                                x => x.CheckInIp == null || x.CheckInIp == "" ? ip : x.CheckInIp
+                            ),
+                    ct
+                );
+
+            // Re-read the row so the answer carries what actually landed.
+            var saved = await context
+                .AttendanceRecords.AsNoTracking()
+                .SingleAsync(x => x.Id == record.Id, ct);
+            record = saved;
 
             return new Response
             {

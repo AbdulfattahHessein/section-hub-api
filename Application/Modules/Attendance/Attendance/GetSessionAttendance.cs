@@ -22,7 +22,8 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
         string? ExcusedReason,
         string? CheckInIp,
         DateTimeOffset? MarkedAt,
-        Guid? MarkerId
+        Guid? MarkerId,
+        DateTimeOffset? CheckedInAt
     );
 
     public sealed record Response
@@ -49,8 +50,11 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
         /// <summary>When this session's row was last written; null while unmarked.</summary>
         public DateTimeOffset? MarkedAt { get; init; }
 
-        /// <summary>Who wrote it last — from the audit fields every entity already carries.</summary>
+        /// <summary>Who set the mark that stands. A student's scan does not replace this.</summary>
         public string? MarkedBy { get; init; }
+
+        /// <summary>When the student confirmed from their own phone; null if they did not.</summary>
+        public DateTimeOffset? ConfirmedAt { get; init; }
 
         /// <summary>The address a QR confirmation came from; null for a row a TA wrote.</summary>
         public string? CheckInIp { get; init; }
@@ -95,7 +99,8 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
                 x.ExcusedReason,
                 x.CheckInIp,
                 x.UpdatedAt ?? x.CreatedAt,
-                x.UpdatedBy ?? x.CreatedBy
+                x.UpdatedBy ?? x.CreatedBy,
+                x.CheckedInAt
             ))
             .ToDictionaryAsync(x => x.StudentId, ct);
 
@@ -182,6 +187,7 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
                     rec?.MarkerId is { } marker && names.TryGetValue(marker, out var m)
                         ? m.Name
                         : null,
+                ConfirmedAt = rec?.CheckedInAt,
                 CheckInIp = rec?.CheckInIp,
                 SharesCheckInIp =
                     rec?.CheckInIp is { Length: > 0 } ip && ipGroups.GetValueOrDefault(ip) > 1,
