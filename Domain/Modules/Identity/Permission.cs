@@ -163,6 +163,16 @@ public static class Permissions
         public const string Update = "grade-records:update";
     }
 
+    /// <summary>
+    /// Reading the history of grade changes. Its own permission, not a side effect of viewing
+    /// grades: a role can hold it or lose it without touching the code, and the row-level scope
+    /// inside the endpoint decides which students' history a holder sees.
+    /// </summary>
+    public static class GradeAudit
+    {
+        public const string View = "grade-audit:view";
+    }
+
     public static class Bonus
     {
         public const string Create = "bonus:create";

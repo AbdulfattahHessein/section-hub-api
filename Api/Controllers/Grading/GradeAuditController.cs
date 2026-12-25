@@ -14,7 +14,12 @@ namespace Api.Controllers.Grading;
 [Route("api/gradebook/audit")]
 public sealed class GradeAuditController(IMediator mediator) : ApiController(mediator)
 {
-    [HasPermission(Permissions.GradeRecords.View)]
+    /// <summary>
+    /// Its own permission, so a role can be given or stripped of the history without a code
+    /// change. The row-level scope lives in the handler: an administrator sees everything, a
+    /// member of staff sees the sections they teach, and anyone else sees only their own rows.
+    /// </summary>
+    [HasPermission(Permissions.GradeAudit.View)]
     [HttpGet]
     public async Task<ActionResult<GradeChangePage>> Get(
         [FromQuery] Guid? offeringId,

@@ -32,6 +32,7 @@ public interface IGradeChangeLog
 {
     Task<GradeChangePage> ReadAsync(
         Guid? courseOfferingId,
+        IReadOnlyCollection<Guid>? allowedOfferingIds,
         Guid? studentId,
         Guid? assessmentItemId,
         DateTimeOffset? from,

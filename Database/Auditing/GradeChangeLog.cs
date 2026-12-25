@@ -19,6 +19,7 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
 
     public async Task<GradeChangePage> ReadAsync(
         Guid? courseOfferingId,
+        IReadOnlyCollection<Guid>? allowedOfferingIds,
         Guid? studentId,
         Guid? assessmentItemId,
         DateTimeOffset? from,
@@ -40,9 +41,23 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
 
         // The trail stores the record id as text, so a filtered read narrows the candidate ids
         // first and matches those, instead of casting every row's text to a Guid in SQL.
-        if (studentId.HasValue || assessmentItemId.HasValue || courseOfferingId.HasValue)
+        if (
+            studentId.HasValue
+            || assessmentItemId.HasValue
+            || courseOfferingId.HasValue
+            || allowedOfferingIds is not null
+        )
         {
             var records = context.StudentGradeRecords.AsNoTracking();
+            if (allowedOfferingIds is not null)
+            {
+                if (allowedOfferingIds.Count == 0)
+                    return new GradeChangePage([], 0, page, pageSize);
+
+                records = records.Where(r =>
+                    allowedOfferingIds.Contains(r.AssessmentItem.CourseOfferingId)
+                );
+            }
             if (studentId.HasValue)
                 records = records.Where(r => r.StudentId == studentId.Value);
             if (assessmentItemId.HasValue)

@@ -71,8 +71,13 @@ internal static class CheckInCodes
             x => x.SectionId == sectionId,
             ct
         );
+        // A confirmation counts if the row carries the QR source, even in the case where a later
+        // TA edit cleared the timestamp: the student did confirm, and the panel is counting
+        // confirmations, not timestamps.
         var checkedIn = await context.AttendanceRecords.CountAsync(
-            x => x.ActualSectionSessionId == sessionId && x.CheckedInAt != null,
+            x =>
+                x.ActualSectionSessionId == sessionId
+                && (x.CheckedInAt != null || x.Source == AttendanceSource.Qr),
             ct
         );
 
