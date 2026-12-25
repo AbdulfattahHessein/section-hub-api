@@ -153,12 +153,28 @@ public sealed class ExportSessionReport(
         };
     }
 
-    /// <summary>dd/MM/yyyy in Arabic-Indic digits, the way the rest of the app prints a date.</summary>
+    /// <summary>
+    /// dd/MM/yyyy in Arabic-Indic digits. .NET's ar-EG culture does not substitute the digits on
+    /// its own on Linux, so the mapping is explicit rather than hoped for.
+    /// </summary>
     private static string ArabicDate(DateTimeOffset value) =>
-        value.ToString("dd/MM/yyyy", new CultureInfo("ar-EG"));
+        ToArabicDigits(value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
 
     private static string ArabicDate(DateOnly value) =>
-        value.ToString("dd/MM/yyyy", new CultureInfo("ar-EG"));
+        ToArabicDigits(value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+
+    private static string ToArabicDigits(string value)
+    {
+        Span<char> buffer = stackalloc char[value.Length];
+
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            buffer[i] = c is >= '0' and <= '9' ? (char)('\u0660' + (c - '0')) : c;
+        }
+
+        return new string(buffer);
+    }
 
     private static string StatusText(AttendanceStatus? status) =>
         status switch
