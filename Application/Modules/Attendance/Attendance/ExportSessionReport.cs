@@ -79,7 +79,10 @@ public sealed class ExportSessionReport(
             (
                 "وقت التسجيل",
                 r =>
-                    r.MarkedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+                    r.MarkedAt is null
+                        ? null
+                        : $"{ArabicDate(r.MarkedAt.Value.ToLocalTime())} {r.MarkedAt.Value.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)}"
+
             ),
             ("ملاحظات", Note),
         };
@@ -126,9 +129,11 @@ public sealed class ExportSessionReport(
 
         // A bare "10:00-12:00" inside Arabic text renders bidi-flipped; the isolate keeps the
         // range reading left to right, in the order it was written.
+        // One convention across the app: dates in Arabic-Indic digits, clock times in Latin
+        // digits on the 24-hour clock. Mixed scripts in one sheet read as two sources.
         var timeRange = $"\u2066{session.StartTime:HH:mm}-{session.EndTime:HH:mm}\u2069";
         var title =
-            $"كشف حضور {session.CourseCode} — {session.SectionNumber} | الأسبوع {session.WeekNumber} | {session.Date:yyyy-MM-dd} {timeRange} | {session.VenueName} | {session.TaName}";
+            $"كشف حضور {session.CourseCode} — {session.SectionNumber} | الأسبوع {session.WeekNumber} | {ArabicDate(session.Date)} {timeRange} | {session.VenueName} | {session.TaName}";
 
         var baseName =
             $"attendance-{session.CourseCode}-{session.SectionNumber}-W{session.WeekNumber}".Replace(' ', '-');
@@ -147,6 +152,13 @@ public sealed class ExportSessionReport(
             ),
         };
     }
+
+    /// <summary>dd/MM/yyyy in Arabic-Indic digits, the way the rest of the app prints a date.</summary>
+    private static string ArabicDate(DateTimeOffset value) =>
+        value.ToString("dd/MM/yyyy", new CultureInfo("ar-EG"));
+
+    private static string ArabicDate(DateOnly value) =>
+        value.ToString("dd/MM/yyyy", new CultureInfo("ar-EG"));
 
     private static string StatusText(AttendanceStatus? status) =>
         status switch
