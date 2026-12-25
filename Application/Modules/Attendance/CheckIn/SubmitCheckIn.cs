@@ -85,7 +85,9 @@ public sealed class SubmitCheckIn(
         // Only this step or the one before it: a code carried over from an earlier minute is
         // a forwarded screenshot, not a student at the door.
         var rotateSeconds = (await settings.GetAsync(ct)).CheckInRotateSeconds;
-        if (!CheckInToken.Matches(code.Token, code.PublicId, rotating, now, rotateSeconds))
+        // A paused window keeps the code it had when the TA stopped the rotation.
+        var comparedAt = code.PausedAt ?? now;
+        if (!CheckInToken.Matches(code.Token, code.PublicId, rotating, comparedAt, rotateSeconds))
             return AttendanceCheckInCode.Errors.Expired();
 
         if (code.IsRevoked)

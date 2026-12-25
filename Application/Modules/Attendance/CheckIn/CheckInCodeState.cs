@@ -23,6 +23,9 @@ public sealed record CheckInCodeState
 
     /// <summary>The rotation length in seconds, so the countdown knows its full bar.</summary>
     public int RotateSeconds { get; init; }
+
+    /// <summary>True while the TA has stopped the rotation: the code holds until they resume.</summary>
+    public bool IsRotationPaused { get; init; }
     public int CheckedIn { get; init; }
     public int Roster { get; init; }
 }
@@ -84,7 +87,12 @@ internal static class CheckInCodes
         if (code is null || !code.IsLive(now))
             return new CheckInCodeState { IsOpen = false, CheckedIn = checkedIn, Roster = roster };
 
-        var url = AddressOf(code, now, publicBaseUrl, rotateSeconds);
+        // A paused code is derived from the instant it was paused, not from the clock, so the
+        // QR the room is looking at keeps working until the TA starts the rotation again.
+        var paused = code.PausedAt is { } at;
+        var shownAt = code.PausedAt ?? now;
+
+        var url = AddressOf(code, shownAt, publicBaseUrl, rotateSeconds);
         var path = url.StartsWith("http", StringComparison.OrdinalIgnoreCase)
             ? new Uri(url).AbsolutePath
             : url;
@@ -92,13 +100,14 @@ internal static class CheckInCodes
         return new CheckInCodeState
         {
             IsOpen = true,
-            Token = CheckInToken.Compose(code.PublicId, code.Token, now, rotateSeconds),
+            Token = CheckInToken.Compose(code.PublicId, code.Token, shownAt, rotateSeconds),
             Path = path,
             Url = url,
             QrDataUri = QrCodes.SvgDataUri(url),
             ExpiresAt = code.ExpiresAt,
-            RotatesAt = NextRotation(now, rotateSeconds),
+            RotatesAt = paused ? null : NextRotation(now, rotateSeconds),
             RotateSeconds = Math.Max(1, rotateSeconds),
+            IsRotationPaused = paused,
             CheckedIn = checkedIn,
             Roster = roster,
         };

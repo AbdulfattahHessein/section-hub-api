@@ -22,8 +22,12 @@ public sealed record GradeChangePage(
     IReadOnlyList<GradeChangeRow> Rows,
     int Total,
     int Page,
-    int PageSize
+    int PageSize,
+    IReadOnlyList<GradeChangeActor> Actors
 );
+
+/// <summary>Someone who appears in the history, so the reader can filter down to them.</summary>
+public sealed record GradeChangeActor(Guid Id, string Name);
 
 /// <summary>
 /// Reads the grade rows out of the write-audit trail. Implemented where the trail lives, so
@@ -38,6 +42,7 @@ public interface IGradeChangeLog
         Guid? assessmentItemId,
         DateTimeOffset? from,
         DateTimeOffset? to,
+        Guid? changedBy,
         int page,
         int pageSize,
         CancellationToken ct = default

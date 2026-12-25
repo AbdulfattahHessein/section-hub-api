@@ -24,6 +24,7 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
         Guid? assessmentItemId,
         DateTimeOffset? from,
         DateTimeOffset? to,
+        Guid? changedBy,
         int page,
         int pageSize,
         CancellationToken ct = default
@@ -38,6 +39,11 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
             query = query.Where(a => a.Timestamp >= from.Value);
         if (to.HasValue)
             query = query.Where(a => a.Timestamp <= to.Value);
+        if (changedBy.HasValue)
+        {
+            var actor = changedBy.Value.ToString();
+            query = query.Where(a => a.UserId == actor);
+        }
 
         // The trail stores the record id as text, so a filtered read narrows the candidate ids
         // first and matches those, instead of casting every row's text to a Guid in SQL.
@@ -52,7 +58,7 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
             if (allowedOfferingIds is not null)
             {
                 if (allowedOfferingIds.Count == 0)
-                    return new GradeChangePage([], 0, page, pageSize);
+                    return new GradeChangePage([], 0, page, pageSize, []);
 
                 records = records.Where(r =>
                     allowedOfferingIds.Contains(r.AssessmentItem.CourseOfferingId)
@@ -71,6 +77,27 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
             query = query.Where(a => ids.Contains(a.EntityId));
         }
 
+        var scopedActorIds = await query
+            .Select(a => a.UserId)
+            .Distinct()
+            .ToListAsync(ct);
+
+        var actorGuids = scopedActorIds
+            .Select(id => Guid.TryParse(id, out var g) ? g : Guid.Empty)
+            .Where(g => g != Guid.Empty)
+            .ToList();
+
+        var actorNames = await context
+            .Users.AsNoTracking()
+            .Where(u => actorGuids.Contains(u.Id))
+            .Select(u => new { u.Id, u.Name })
+            .ToListAsync(ct);
+
+        var actorList = actorNames
+            .Select(u => new GradeChangeActor(u.Id, u.Name))
+            .OrderBy(u => u.Name)
+            .ToList();
+
         var total = await query.CountAsync(ct);
 
         var rows = await query
@@ -81,7 +108,7 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
             .ToListAsync(ct);
 
         if (rows.Count == 0)
-            return new GradeChangePage([], total, page, pageSize);
+            return new GradeChangePage([], total, page, pageSize, actorList);
 
         var gradeIds = rows
             .Select(r => Guid.TryParse(r.EntityId, out var id) ? id : Guid.Empty)
@@ -144,7 +171,7 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
                 }
             }
 
-            var changedBy =
+            var actorName =
                 Guid.TryParse(row.UserId, out var actor) && actors.TryGetValue(actor, out var name)
                     ? name
                     : SystemActor;
@@ -158,7 +185,7 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
                     itemTitle,
                     ReadScore(row.OldValues),
                     ReadScore(row.NewValues),
-                    changedBy,
+                    actorName,
                     deleted ? "Deleted" : row.Action,
                     row.Reason
                 )
@@ -185,7 +212,7 @@ internal sealed class GradeChangeLog(AppDbContext context) : IGradeChangeLog
             }
         }
 
-        return new GradeChangePage(result, total, page, pageSize);
+        return new GradeChangePage(result, total, page, pageSize, actorList);
     }
 
     private async Task<string> ItemTitleAsync(Guid itemId, CancellationToken ct) =>

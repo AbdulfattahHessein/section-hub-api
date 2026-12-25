@@ -98,6 +98,17 @@ public sealed class AttendanceController(IMediator mediator) : ApiController(med
         CancellationToken ct
     ) => await HandleAsync(new GetCheckInState.Query(sessionId, PublicOrigin()), ct);
 
+    public sealed record RotationBody(bool Paused);
+
+    /// <summary>Stops or restarts the rotation of the live code.</summary>
+    [HasPermission(Permissions.Attendance.Create)]
+    [HttpPost("sessions/{sessionId:guid}/check-in-code/rotation")]
+    public async Task<ActionResult<BaseResponse>> SetRotation(
+        Guid sessionId,
+        [FromBody] RotationBody body,
+        CancellationToken ct
+    ) => await HandleAsync(new SetRotationPause.Command(sessionId, body.Paused), ct);
+
     /// <summary>Ends QR check-in. Rows already confirmed stay on the sheet.</summary>
     [HasPermission(Permissions.Attendance.Create)]
     [HttpDelete("sessions/{sessionId:guid}/check-in-code")]

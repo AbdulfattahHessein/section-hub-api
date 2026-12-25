@@ -36,12 +36,22 @@ public sealed class GradeAuditController(IMediator mediator) : ApiController(med
         [FromQuery] Guid? itemId,
         [FromQuery] DateTimeOffset? from,
         [FromQuery] DateTimeOffset? to,
+        [FromQuery] Guid? changedBy,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 25,
         CancellationToken ct = default
     ) =>
         await HandleAsync(
-            new GetGradeChanges.Query(offeringId, studentId, itemId, from, to, page, pageSize),
+            new GetGradeChanges.Query(
+                offeringId,
+                studentId,
+                itemId,
+                from,
+                to,
+                changedBy,
+                page,
+                pageSize
+            ),
             ct
         );
 }

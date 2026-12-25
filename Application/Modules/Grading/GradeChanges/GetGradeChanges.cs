@@ -20,6 +20,7 @@ public sealed class GetGradeChanges(
         Guid? AssessmentItemId,
         DateTimeOffset? From,
         DateTimeOffset? To,
+        Guid? ChangedBy = null,
         int Page = 1,
         int PageSize = 25
     ) : IResultRequest<GradeChangePage>;
@@ -58,6 +59,7 @@ public sealed class GetGradeChanges(
             query.AssessmentItemId,
             query.From,
             query.To,
+            query.ChangedBy,
             query.Page,
             query.PageSize,
             ct

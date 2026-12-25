@@ -33,6 +33,12 @@ public sealed partial class AttendanceCheckInCode : Entity
     public Guid IssuedBy_Id { get; set; }
     public DateTimeOffset? RevokedAt { get; set; }
 
+    /// <summary>
+    /// When the TA stopped the rotation, if they did. A paused code keeps the value it had at
+    /// that instant, so the QR on the projector stops changing under a student's phone.
+    /// </summary>
+    public DateTimeOffset? PausedAt { get; set; }
+
     public ActualSectionSession Session { get; set; } = null!;
     public User IssuedBy { get; set; } = null!;
 }
