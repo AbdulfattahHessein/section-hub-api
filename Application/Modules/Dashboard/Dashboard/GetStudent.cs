@@ -44,10 +44,21 @@ public sealed class GetStudent(
         string AbsenceLevel
     );
 
+    /// <summary>The last few graded items, so the home screen can show a score without a click.</summary>
+    public sealed record LatestGradeDto(
+        Guid AssessmentItemId,
+        string Title,
+        string CourseCode,
+        decimal? Score,
+        decimal MaxScore,
+        DateTimeOffset? At
+    );
+
     public sealed record Response(
         int EnrolledSectionsCount,
         AttendanceDto Attendance,
-        List<EnrolledSectionDto> MySections
+        List<EnrolledSectionDto> MySections,
+        List<LatestGradeDto> LatestGrades
     );
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
@@ -109,6 +120,22 @@ public sealed class GetStudent(
                     ? "warning"
                     : "none";
 
+        // The newest graded items: the dashboard shows the last score, not a link to find it.
+        var latestGrades = await context
+            .StudentGradeRecords.AsNoTracking()
+            .Where(r => r.StudentId == me && r.Score != null)
+            .OrderByDescending(r => r.UpdatedAt ?? r.CreatedAt)
+            .Take(3)
+            .Select(r => new LatestGradeDto(
+                r.AssessmentItemId,
+                r.AssessmentItem.Title,
+                r.AssessmentItem.CourseOffering.Course.Code,
+                r.Score,
+                r.AssessmentItem.MaxScore,
+                r.UpdatedAt ?? r.CreatedAt
+            ))
+            .ToListAsync(ct);
+
         return new Response(
             enrollments.Count,
             new AttendanceDto(
@@ -126,7 +153,8 @@ public sealed class GetStudent(
             enrollments
                 .Select(e => new EnrolledSectionDto(e.SectionId, e.SectionNumber, e.Code, e.Title))
                 .OrderBy(s => s.CourseCode)
-                .ToList()
+                .ToList(),
+            latestGrades
         );
     }
 }
