@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
@@ -112,7 +113,10 @@ public sealed class GetStudent(
         // The same numbers the warning notifications use, so the banner and the
         // notification cannot disagree: none -> warning -> denial.
         var settings = await settingsStore.GetAsync(ct);
-        var absencePercent = (int)Math.Round(AttendancePolicy.AbsencePercent(absent, marked));
+        // Absence is measured against the term's teaching weeks, not the sessions
+        // held so far: one absence in a 13-week term is 8%, not 33% after three weeks.
+        var teachingWeeks = await context.ForSectionsAsync(sectionIds, ct);
+        var absencePercent = TermWeeks.AbsencePercent(absent, teachingWeeks, marked);
         var absenceLevel =
             absencePercent >= settings.DenialAbsencePercent
                 ? "denial"

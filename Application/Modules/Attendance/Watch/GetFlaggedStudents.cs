@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
@@ -121,7 +122,11 @@ public sealed class GetFlaggedStudents(
             if (!byStudentSection.TryGetValue(key, out var stat) || stat.Marked == 0)
                 continue;
 
-            var percent = (int)Math.Round(AttendancePolicy.AbsencePercent(stat.Absent, stat.Marked));
+            var percent = TermWeeks.AbsencePercent(
+                stat.Absent,
+                await context.ForSectionsAsync([entry.SectionId], ct),
+                stat.Marked
+            );
             var level = GetStudentWatch.LevelOf(percent, settings);
             if (level == "none")
                 continue;

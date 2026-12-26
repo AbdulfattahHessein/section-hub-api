@@ -1,4 +1,5 @@
 using Api.Common.Bases;
+using Application.Modules.Academic.TermWeeks;
 using Application.Modules.Academic.Terms;
 using Domain.Common;
 using Domain.Modules.Identity;
@@ -42,6 +43,22 @@ public sealed class TermsController(IMediator mediator) : ApiController(mediator
     [HttpPut("{id:guid}/current")]
     public async Task<ActionResult> SetCurrent(Guid id, CancellationToken ct) =>
         await HandleNoContentAsync(new SetCurrent.Command(id), ct);
+
+    /// <summary>The term's generated weeks with their type, teaching weeks included.</summary>
+    [HasPermission(Permissions.Terms.View)]
+    [HttpGet("{id:guid}/weeks")]
+    public async Task<ActionResult<List<GetTermWeeks.Response>>> GetWeeks(Guid id, CancellationToken ct) =>
+        await HandleAsync(new GetTermWeeks.Query(id), ct);
+
+    /// <summary>Mark one week as teaching, practical exam, theory exam, holiday or review.</summary>
+    [HasPermission(Permissions.Terms.Update)]
+    [HttpPut("{id:guid}/weeks/{weekNumber:int}")]
+    public async Task<ActionResult<Guid>> SetWeekType(
+        Guid id,
+        int weekNumber,
+        [FromBody] SetTermWeekType.Body body,
+        CancellationToken ct
+    ) => await HandleAsync(new SetTermWeekType.Command(id, weekNumber, body.Type), ct);
 
     [HasPermission(Permissions.Terms.Delete)]
     [HttpDelete("{id:guid}")]

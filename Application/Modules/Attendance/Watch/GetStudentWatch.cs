@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
@@ -87,7 +88,11 @@ public sealed class GetStudentWatch(
         foreach (var section in enrolled)
         {
             bySection.TryGetValue(section.SectionId, out var stat);
-            var percent = (int)Math.Round(AttendancePolicy.AbsencePercent(stat.Absent, stat.Marked));
+            var percent = TermWeeks.AbsencePercent(
+                stat.Absent,
+                await context.ForSectionsAsync([section.SectionId], ct),
+                stat.Marked
+            );
 
             rows.Add(
                 new SectionAbsence

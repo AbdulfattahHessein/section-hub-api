@@ -31,6 +31,7 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<AuditLog> AuditLogs { get; set; }
     public DbSet<AcademicYear> AcademicYears { get; set; }
     public DbSet<Term> Terms { get; set; }
+    public DbSet<TermWeek> TermWeeks { get; set; }
     public DbSet<Course> Courses { get; set; }
     public DbSet<CourseOffering> CourseOfferings { get; set; }
     public DbSet<Venue> Venues { get; set; }

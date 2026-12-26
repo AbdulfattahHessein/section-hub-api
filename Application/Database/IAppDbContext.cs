@@ -28,6 +28,7 @@ public interface IAppDbContext : IDisposable
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<AcademicYear> AcademicYears { get; }
     DbSet<Term> Terms { get; }
+    DbSet<TermWeek> TermWeeks { get; }
     DbSet<Course> Courses { get; }
     DbSet<CourseOffering> CourseOfferings { get; }
     DbSet<Venue> Venues { get; }
