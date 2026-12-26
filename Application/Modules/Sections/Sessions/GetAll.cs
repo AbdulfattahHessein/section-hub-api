@@ -28,6 +28,15 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         public required string CourseCode { get; init; }
         public required string CourseTitle { get; init; }
         public required int WeekNumber { get; init; }
+
+        /// <summary>
+        /// The week this session falls in, counted from the term's start date. Null when the
+        /// date is outside the term, where a week number would be a fiction (week 14 of 13).
+        /// </summary>
+        public int? TermWeek { get; init; }
+
+        /// <summary>True when the session's date is before the term starts or after it ends.</summary>
+        public bool OutsideTerm { get; init; }
         public required Guid VenueId { get; init; }
         public required string VenueName { get; init; }
         public required DateOnly Date { get; init; }
@@ -69,13 +78,51 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             MakeupForSessionId = s.MakeupForSessionId,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
-        await context
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
+    {
+        var items = await context
             .ActualSectionSessions.ApplyFilters(query, context, userContext)
             .OrderBy(x => x.Date)
             .ThenBy(x => x.StartTime)
             .Select(Selector)
             .ToListAsync(ct);
+
+        if (items.Count == 0)
+            return items;
+
+        // The term's own dates decide the week, so a session dated after the term ends is
+        // flagged instead of being given a week number the term does not have.
+        var offeringIds = items.Select(x => x.CourseOfferingId).Distinct().ToList();
+        var terms = await context
+            .CourseOfferings.AsNoTracking()
+            .Where(x => offeringIds.Contains(x.Id))
+            .Select(x => new
+            {
+                x.Id,
+                x.Term.StartDate,
+                x.Term.EndDate,
+            })
+            .ToListAsync(ct);
+        var byOffering = terms.ToDictionary(x => x.Id);
+
+        return items
+            .Select(item =>
+            {
+                if (!byOffering.TryGetValue(item.CourseOfferingId, out var term))
+                    return item;
+
+                var outside = item.Date.ToDateTime(TimeOnly.MinValue) < term.StartDate.Date
+                    || item.Date.ToDateTime(TimeOnly.MinValue) > term.EndDate.Date;
+                var week = (item.Date.DayNumber - DateOnly.FromDateTime(term.StartDate.Date).DayNumber) / 7 + 1;
+
+                return item with
+                {
+                    OutsideTerm = outside,
+                    TermWeek = outside ? null : week,
+                };
+            })
+            .ToList();
+    }
 }
 
 file static class Filter

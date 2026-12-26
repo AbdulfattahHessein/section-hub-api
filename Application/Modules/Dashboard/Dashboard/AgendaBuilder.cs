@@ -43,6 +43,7 @@ public static class AgendaBuilder
         Guid VenueId,
         string VenueName,
         int WeekNumber,
+        bool OutsideTerm,
         SessionDto? Session,
         AttendanceStatus? AttendanceStatus
     );
@@ -78,6 +79,7 @@ public static class AgendaBuilder
                 VenueName = sl.Venue.Name,
                 TermId = sl.Section.CourseOffering.TermId,
                 TermStart = sl.Section.CourseOffering.Term.StartDate,
+                TermEnd = sl.Section.CourseOffering.Term.EndDate,
             })
             .ToListAsync(ct);
 
@@ -136,6 +138,7 @@ public static class AgendaBuilder
         foreach (var r in rows)
         {
             var week = AcademicWeekResolver.Resolve(date, r.TermStart);
+            var outsideTerm = AcademicWeekResolver.IsOutsideTerm(date, r.TermStart, r.TermEnd);
             var mySessions = sessionsBySection.GetValueOrDefault(r.SectionId) ?? [];
 
             // 1) A session on exactly this date.
@@ -178,6 +181,7 @@ public static class AgendaBuilder
                     r.VenueId,
                     r.VenueName,
                     week,
+                    outsideTerm,
                     session,
                     marked
                 )
