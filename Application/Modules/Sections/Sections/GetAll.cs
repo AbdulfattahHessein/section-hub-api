@@ -42,6 +42,10 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         public required Guid TermId { get; init; }
         public required TermType TermType { get; init; }
         public required string AcademicYearName { get; init; }
+
+        /// <summary>The term's own dates, so a session form can offer its generated weeks.</summary>
+        public DateTimeOffset TermStartDate { get; init; }
+        public DateTimeOffset TermEndDate { get; init; }
         public required string SectionNumber { get; init; }
         public required int MaxCapacity { get; init; }
         public int Enrolled { get; init; }
@@ -64,6 +68,8 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             TermId = s.CourseOffering.TermId,
             TermType = s.CourseOffering.Term.TermType,
             AcademicYearName = s.CourseOffering.Term.AcademicYear.Name,
+            TermStartDate = s.CourseOffering.Term.StartDate,
+            TermEndDate = s.CourseOffering.Term.EndDate,
             SectionNumber = s.SectionNumber,
             MaxCapacity = s.MaxCapacity,
             Enrolled = s.Enrollments.Count(),
@@ -106,6 +112,8 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
                 TermId = x.CourseOffering.TermId,
                 TermType = x.CourseOffering.Term.TermType,
                 AcademicYearName = x.CourseOffering.Term.AcademicYear.Name,
+                TermStartDate = x.CourseOffering.Term.StartDate,
+                TermEndDate = x.CourseOffering.Term.EndDate,
                 x.SectionNumber,
                 x.MaxCapacity,
                 Enrolled = x.Enrollments.Count(),
@@ -149,6 +157,8 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
                 TermId = x.TermId,
                 TermType = x.TermType,
                 AcademicYearName = x.AcademicYearName,
+                TermStartDate = x.TermStartDate,
+                TermEndDate = x.TermEndDate,
                 SectionNumber = x.SectionNumber,
                 MaxCapacity = x.MaxCapacity,
                 Enrolled = x.Enrolled,
