@@ -19,6 +19,40 @@ public sealed class GradebookController(IMediator mediator) : ApiController(medi
         CancellationToken ct
     ) => await HandleAsync(new GetGradebook.Query(offeringId, sectionId), ct);
 
+    /// <summary>The whole sheet as a printable PDF, or as a workbook to keep.</summary>
+    [HasPermission(Permissions.GradeRecords.View)]
+    [HttpGet("offerings/{offeringId:guid}/report.pdf")]
+    public async Task<ActionResult> DownloadReportPdf(
+        Guid offeringId,
+        [FromQuery] Guid? sectionId,
+        CancellationToken ct
+    ) => await ReportFile(offeringId, sectionId, ExportGradebookReport.ReportFormat.Pdf, ct);
+
+    [HasPermission(Permissions.GradeRecords.View)]
+    [HttpGet("offerings/{offeringId:guid}/report.xlsx")]
+    public async Task<ActionResult> DownloadReportExcel(
+        Guid offeringId,
+        [FromQuery] Guid? sectionId,
+        CancellationToken ct
+    ) => await ReportFile(offeringId, sectionId, ExportGradebookReport.ReportFormat.Excel, ct);
+
+    private async Task<ActionResult> ReportFile(
+        Guid offeringId,
+        Guid? sectionId,
+        ExportGradebookReport.ReportFormat format,
+        CancellationToken ct
+    )
+    {
+        var result = await Mediator.Send(
+            new ExportGradebookReport.Query(offeringId, sectionId, format),
+            ct
+        );
+        if (result.IsFailed)
+            return ApiResult(Result.Failure(result.Error));
+
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+    }
+
     [HasPermission(Permissions.GradeRecords.View)]
     [HttpGet("offerings/{offeringId:guid}/students/{studentId:guid}")]
     public async Task<ActionResult<GetTranscript.Response>> GetTranscript(

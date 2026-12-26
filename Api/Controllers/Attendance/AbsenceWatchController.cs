@@ -1,5 +1,6 @@
 using Api.Common.Bases;
 using Application.Modules.Attendance.Watch;
+using Domain.Common;
 using Domain.Modules.Identity;
 using Infrastructure.Authorization;
 using MediatR;
@@ -25,4 +26,28 @@ public sealed class AbsenceWatchController(IMediator mediator) : ApiController(m
     [HttpGet("students")]
     public async Task<ActionResult<GetFlaggedStudents.Response>> GetFlagged(CancellationToken ct) =>
         await HandleAsync(new GetFlaggedStudents.Query(), ct);
+
+    /// <summary>The same list as a printable PDF, scoped exactly like the list itself.</summary>
+    [HasPermission(Permissions.Attendance.View)]
+    [HttpGet("report.pdf")]
+    public async Task<ActionResult> DownloadPdf(CancellationToken ct) =>
+        await ReportFile(ExportAbsenceReport.ReportFormat.Pdf, ct);
+
+    /// <summary>The same list as an Excel workbook.</summary>
+    [HasPermission(Permissions.Attendance.View)]
+    [HttpGet("report.xlsx")]
+    public async Task<ActionResult> DownloadExcel(CancellationToken ct) =>
+        await ReportFile(ExportAbsenceReport.ReportFormat.Excel, ct);
+
+    private async Task<ActionResult> ReportFile(
+        ExportAbsenceReport.ReportFormat format,
+        CancellationToken ct
+    )
+    {
+        var result = await Mediator.Send(new ExportAbsenceReport.Query(format), ct);
+        if (result.IsFailed)
+            return ApiResult(Result.Failure(result.Error));
+
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+    }
 }
