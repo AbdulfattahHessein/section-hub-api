@@ -56,6 +56,7 @@ public sealed class GetStaff(
                 x.CourseOffering.Course.Code,
                 x.SectionNumber,
                 TermStart = x.CourseOffering.Term.StartDate,
+                TermEnd = x.CourseOffering.Term.EndDate,
             })
             .ToListAsync(ct);
 
@@ -106,7 +107,10 @@ public sealed class GetStaff(
 
         // 2) Last actually-marked session — the whole ORDER BY/TOP 1 and its
         //    absence count run on the database, only comparable rows are touched.
-        var lastMarked = await context
+        // A handful of the newest marked sessions, newest first: the card must point at a
+        // session that still counts, so a marked session dated outside the term is skipped
+        // rather than shown as "the last session attended".
+        var markedCandidates = await context
             .ActualSectionSessions.AsNoTracking()
             .Where(s =>
                 sectionIds.Contains(s.SectionId)
@@ -115,6 +119,7 @@ public sealed class GetStaff(
             )
             .OrderByDescending(s => s.Date)
             .ThenByDescending(s => s.StartTime)
+            .Take(20)
             .Select(s => new
             {
                 s.SectionId,
@@ -123,7 +128,14 @@ public sealed class GetStaff(
                     r.ActualSectionSessionId == s.Id && r.Status == AttendanceStatus.Absent
                 ),
             })
-            .FirstOrDefaultAsync(ct);
+            .ToListAsync(ct);
+
+        var termsById = sections.ToDictionary(x => x.Id, x => (x.TermStart, x.TermEnd));
+        var lastMarked = markedCandidates.FirstOrDefault(c =>
+            termsById.TryGetValue(c.SectionId, out var term)
+            && c.Date.ToDateTime(TimeOnly.MinValue) >= term.TermStart.Date
+            && c.Date.ToDateTime(TimeOnly.MinValue) <= term.TermEnd.Date
+        );
 
         var lastMarkedSection = lastMarked is null
             ? null

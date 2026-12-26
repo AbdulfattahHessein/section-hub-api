@@ -42,7 +42,9 @@ public sealed class GetStudent(
         int TotalSessions,
         int Unmarked,
         int AbsencePercent,
-        string AbsenceLevel
+        string AbsenceLevel,
+        /// <summary>The term's teaching weeks — the denominator behind the percentage.</summary>
+        int TeachingWeeks
     );
 
     /// <summary>The last few graded items, so the home screen can show a score without a click.</summary>
@@ -152,7 +154,8 @@ public sealed class GetStudent(
                 totalSessions,
                 Math.Max(0, totalSessions - marked),
                 absencePercent,
-                absenceLevel
+                absenceLevel,
+                teachingWeeks
             ),
             enrollments
                 .Select(e => new EnrolledSectionDto(e.SectionId, e.SectionNumber, e.Code, e.Title))
