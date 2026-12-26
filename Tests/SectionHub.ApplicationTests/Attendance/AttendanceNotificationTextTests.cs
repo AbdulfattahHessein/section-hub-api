@@ -1,0 +1,92 @@
+using Application.Common.Academic;
+using Application.Modules.Attendance.Attendance;
+using Xunit;
+
+namespace SectionHub.ApplicationTests.Attendance;
+
+/// <summary>
+/// The warning is read by two different people, and the demo cannot show both: a live mark is the
+/// only way a notice is born, so the sentence itself is asserted here from fixed inputs. The
+/// inputs are the case the dashboard shows — two absences in a thirteen-week term, section S3 —
+/// and the denial case, the first absence that reaches 25%.
+/// </summary>
+public sealed class AttendanceNotificationTextTests
+{
+    private const string Student = "أحمد محمود";
+    private const string Section = "S3";
+    private const int TeachingWeeks = 13;
+
+    [Fact]
+    public void The_student_is_told_their_own_rate_in_the_second_person()
+    {
+        var percent = TermWeeks.AbsencePercent(2, TeachingWeeks, 2);
+
+        Assert.Equal(15, percent);
+        Assert.Equal(
+            "بلغت نسبة غيابك في سكشن S3: ٢ غياب من ١٣ أسبوع = ١٥٪ من الترم.",
+            AttendanceNotificationText.Student(Section, 2, TeachingWeeks, percent, isDenial: false)
+        );
+        Assert.Equal("تنبيه غياب", AttendanceNotificationText.StudentTitle(isDenial: false));
+    }
+
+    [Fact]
+    public void The_ta_is_told_about_the_student_in_the_third_person_by_name()
+    {
+        var percent = TermWeeks.AbsencePercent(2, TeachingWeeks, 2);
+
+        Assert.Equal(
+            "بلغت نسبة غياب أحمد محمود في سكشن S3 ١٥٪ من الترم: ٢ غياب من ١٣ أسبوع. راجع كشف الحضور.",
+            AttendanceNotificationText.Staff(Student, Section, 2, TeachingWeeks, percent, isDenial: false)
+        );
+        Assert.Equal("إنذار غياب طالب", AttendanceNotificationText.StaffTitle(isDenial: false));
+    }
+
+    [Fact]
+    public void The_student_is_told_the_denial_line_was_crossed_and_what_to_do()
+    {
+        var percent = TermWeeks.AbsencePercent(4, TeachingWeeks, 4);
+
+        Assert.Equal(31, percent);
+        Assert.Equal(
+            "بلغت نسبة غيابك في سكشن S3: ٤ غياب من ١٣ أسبوع = ٣١٪ من الترم."
+                + " وصلت لنطاق الحرمان — تواصل مع معيد السكشن فوراً.",
+            AttendanceNotificationText.Student(Section, 4, TeachingWeeks, percent, isDenial: true)
+        );
+        Assert.Equal("إنذار حرمان", AttendanceNotificationText.StudentTitle(isDenial: true));
+    }
+
+    [Fact]
+    public void The_ta_is_told_the_student_reached_the_denial_line()
+    {
+        var percent = TermWeeks.AbsencePercent(4, TeachingWeeks, 4);
+
+        Assert.Equal(
+            "وصل أحمد محمود إلى نطاق الحرمان في سكشن S3: ٤ غياب من ١٣ أسبوع = ٣١٪ من الترم."
+                + " راجع كشف الحضور.",
+            AttendanceNotificationText.Staff(Student, Section, 4, TeachingWeeks, percent, isDenial: true)
+        );
+        Assert.Equal("إنذار حرمان طالب", AttendanceNotificationText.StaffTitle(isDenial: true));
+    }
+
+    [Theory]
+    [InlineData(2, 15, false)]
+    [InlineData(4, 31, true)]
+    public void No_reader_is_ever_given_a_session_denominator(int absent, int percent, bool isDenial)
+    {
+        var texts = new[]
+        {
+            AttendanceNotificationText.Student(Section, absent, TeachingWeeks, percent, isDenial),
+            AttendanceNotificationText.Staff(Student, Section, absent, TeachingWeeks, percent, isDenial),
+        };
+
+        foreach (var text in texts)
+        {
+            Assert.DoesNotContain("جلسة", text);
+            Assert.DoesNotContain("من ٢ جلسة", text);
+            Assert.Contains("من ١٣ أسبوع", text);
+            // Arabic-Indic digits only: a Latin digit next to an Arabic screen reads as another
+            // number. The section label is a name, not a number, so it is set aside first.
+            Assert.DoesNotContain(text.Replace(Section, "سكشن"), c => c is >= '0' and <= '9');
+        }
+    }
+}

@@ -1,6 +1,5 @@
 using System.Globalization;
 using Application.Common.Academic;
-using Application.Common.Formatting;
 using Application.Common.Attendance;
 using Application.Database;
 using Application.Services.Notifications;
@@ -147,18 +146,14 @@ internal static class AttendanceNotifications
 
         var sectionNumber = session.Section.SectionNumber;
         var percent = percentAfter;
-        // The same shape the absence page uses, so the reader can check it: ٢ غياب من ١٣ أسبوع = ١٥٪.
-        var fraction =
-            $"{ArabicDigits.Of(absentAfter)} غياب من {ArabicDigits.Of(teachingWeeks)} أسبوع"
-            + $" = {ArabicDigits.Of(percent)}٪ من الترم";
-        var message =
-            $"بلغت نسبة غيابك في سكشن {sectionNumber}: {fraction}."
-            + (isDenial ? " وصلت لنطاق الحرمان — تواصل مع معيد السكشن فوراً." : "");
+        var message = AttendanceNotificationText.Student(
+            sectionNumber, absentAfter, teachingWeeks, percent, isDenial
+        );
 
         await notifications.NotifyAsync(
             record.StudentId,
             NotificationType.Attendance,
-            isDenial ? "إنذار حرمان" : "تنبيه غياب",
+            AttendanceNotificationText.StudentTitle(isDenial),
             message,
             record.Id,
             nameof(AttendanceRecord),
@@ -176,16 +171,14 @@ internal static class AttendanceNotifications
 
         // The TA is a different reader: third person, and the next step named. Pasting the
         // student's "بلغت نسبة غيابك" at them addressed the wrong person.
-        var staffMessage = isDenial
-            ? $"وصل {studentName} إلى نطاق الحرمان في سكشن {sectionNumber}: {fraction}."
-                + " راجع كشف الحضور."
-            : $"وصلت نسبة غياب {studentName} في سكشن {sectionNumber} إلى {fraction}."
-                + " راجع كشف الحضور.";
+        var staffMessage = AttendanceNotificationText.Staff(
+            studentName, sectionNumber, absentAfter, teachingWeeks, percent, isDenial
+        );
 
         await notifications.NotifyManyAsync(
             staff,
             NotificationType.Attendance,
-            isDenial ? "إنذار حرمان طالب" : "إنذار غياب طالب",
+            AttendanceNotificationText.StaffTitle(isDenial),
             staffMessage,
             record.Id,
             nameof(AttendanceRecord),
