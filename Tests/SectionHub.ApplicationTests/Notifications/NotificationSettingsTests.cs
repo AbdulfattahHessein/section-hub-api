@@ -35,6 +35,26 @@ public sealed class NotificationSettingsTests
     }
 
     [Fact]
+    public void Email_is_off_by_default_and_the_recipient_can_turn_it_on()
+    {
+        var settings = UserNotificationSettings.CreateDefault(Recipient);
+        Assert.False(settings.SendViaEmail);
+
+        settings.Update(
+            notifySession: true,
+            notifyAttendance: true,
+            notifyCurriculum: true,
+            notifyGrades: true,
+            sendInSystem: true,
+            sendViaEmail: true,
+            sendViaSms: false
+        );
+
+        Assert.True(settings.SendViaEmail);
+        Assert.True(settings.Accepts(NotificationType.Attendance));
+    }
+
+    [Fact]
     public void Login_and_system_messages_cannot_be_muted()
     {
         var settings = UserNotificationSettings.CreateDefault(Recipient);

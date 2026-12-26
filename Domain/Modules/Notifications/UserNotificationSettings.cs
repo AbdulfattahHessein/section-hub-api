@@ -111,7 +111,9 @@ public sealed class UserNotificationSettings : Entity
             notifyCurriculum: true,
             notifyGrades: true,
             sendInSystem: true,
-            sendViaEmail: true, // The channel delivers now; a user can still turn it off.
+            // Off like SMS: an email to a student goes out in the faculty's name, so nobody gets
+            // one until someone chose to send it.
+            sendViaEmail: false,
             sendViaSms: false // Default off — costs money, opt-in only.
         );
     }
