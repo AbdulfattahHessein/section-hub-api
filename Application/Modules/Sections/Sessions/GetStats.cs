@@ -15,13 +15,20 @@ public sealed class GetStats(IAppDbContext context, IUserContext userContext)
 
     public sealed record Response(
         int Total = 0,
-        int ScheduledCount = 0,
+        int UpcomingCount = 0,
+        int PendingApprovalCount = 0,
+        int HeldCount = 0,
         int RescheduledCount = 0,
-        int CancelledCount = 0,
-        int MakeupCount = 0,
-        int CompletedCount = 0
+        int CancelledCount = 0
     );
 
+    /// <summary>
+    /// Counters in the same terms the sessions are shown in: a date that has passed is either
+    /// منعقدة (the sheet is signed off) or بانتظار الاعتماد (it is not), never still "مجدول".
+    /// Compared by date so a session dated today stays upcoming until tomorrow — the session
+    /// chips use the same rule, and a counter that disagreed with the rows it opens would be
+    /// worse than no counter.
+    /// </summary>
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
         var sessions = context.ActualSectionSessions.AsQueryable();
@@ -39,18 +46,31 @@ public sealed class GetStats(IAppDbContext context, IUserContext userContext)
         if (total == 0)
             return new Response();
 
-        var statusCountsDic = await sessions
-            .GroupBy(x => x.Status)
-            .Select(g => new { Status = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.Status, x => x.Count, ct);
+        var today = DateOnly.FromDateTime(DateTime.Today);
 
-        return new Response(
-            total,
-            statusCountsDic.GetValueOrDefault(SessionStatus.Scheduled),
-            statusCountsDic.GetValueOrDefault(SessionStatus.Rescheduled),
-            statusCountsDic.GetValueOrDefault(SessionStatus.Cancelled),
-            statusCountsDic.GetValueOrDefault(SessionStatus.Makeup),
-            statusCountsDic.GetValueOrDefault(SessionStatus.Completed)
+        var cancelled = await sessions.CountAsync(x => x.Status == SessionStatus.Cancelled, ct);
+        var held = await sessions.CountAsync(
+            x => x.Status != SessionStatus.Cancelled && x.AttendanceClosedAt != null,
+            ct
         );
+        var pending = await sessions.CountAsync(
+            x =>
+                x.Status != SessionStatus.Cancelled
+                && x.AttendanceClosedAt == null
+                && x.Date < today,
+            ct
+        );
+        var rescheduled = await sessions.CountAsync(
+            x =>
+                x.Status == SessionStatus.Rescheduled
+                && x.AttendanceClosedAt == null
+                && x.Date >= today,
+            ct
+        );
+
+        // Everything left is still ahead of us: scheduled or makeup, date not passed, open.
+        var upcoming = total - cancelled - held - pending - rescheduled;
+
+        return new Response(total, upcoming, pending, held, rescheduled, cancelled);
     }
 }

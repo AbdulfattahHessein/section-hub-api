@@ -29,6 +29,8 @@ public sealed class GetStaff(
     public sealed record Response(
         int PendingAttendanceCount,
         Guid? PendingAttendanceSessionId,
+        DateOnly? PendingAttendanceSessionDate,
+        string? PendingAttendanceSessionLabel,
         LastSessionDto? LastSession,
         int RiskStudentsCount
     );
@@ -61,48 +63,36 @@ public sealed class GetStaff(
             .ToListAsync(ct);
 
         if (sections.Count == 0)
-            return new Response(0, null, null, 0);
+            return new Response(0, null, null, null, null, 0);
 
         var sectionIds = sections.Select(x => x.Id).ToList();
         var today = query.Date ?? DateOnly.FromDateTime(DateTime.Today);
 
-        // Current academic week per section, resolved once and reused below.
-        var weekBySection = sections.ToDictionary(
-            x => x.Id,
-            x => AcademicWeekResolver.Resolve(today, x.TermStart)
-        );
-        // Distinct weeks (sections can span terms) — keeps the SQL below bounded.
-        var weeks = weekBySection.Values.Distinct().ToList();
-
-        // 1) Current-week sessions with no attendance marked — the week filter is
-        //    pushed into SQL; per-section refinement happens in memory.
-        var sessions = await context
+        // 1) Sessions whose date has passed and whose sheet is still open — the queue the TA
+        //    has to clear. Approval stays a manual click on purpose (a signed-off sheet freezes
+        //    the numbers grades are computed from), so the app's job is to count them and put
+        //    the oldest one in front of whoever can approve it.
+        //    Compared by date, like the session chips: a session dated today is not late until
+        //    tomorrow, so the counter and the label never disagree about the same row.
+        var pending = await context
             .ActualSectionSessions.AsNoTracking()
             .Where(s =>
                 sectionIds.Contains(s.SectionId)
                 && s.Status != SessionStatus.Cancelled
-                && weeks.Contains(s.WeekNumber)
+                && s.AttendanceClosedAt == null
+                && s.Date < today
             )
+            .OrderBy(s => s.Date)
+            .ThenBy(s => s.StartTime)
             .Select(s => new
             {
                 s.Id,
-                s.SectionId,
-                s.WeekNumber,
                 s.Date,
-                s.StartTime,
-                // No per-session absence count here: only the Marked flag is read
-                // below, and the last-marked query computes its own count for the
-                // single row it returns. Counting absences for every session in
-                // the week was a correlated COUNT the result never used.
-                Marked = context.AttendanceRecords.Any(r => r.ActualSectionSessionId == s.Id),
+                Code = s.Section.CourseOffering.Course.Code,
+                s.Section.SectionNumber,
             })
             .ToListAsync(ct);
 
-        var pending = sessions
-            .Where(s => !s.Marked && s.WeekNumber == weekBySection.GetValueOrDefault(s.SectionId))
-            .OrderBy(s => s.Date)
-            .ThenBy(s => s.StartTime)
-            .ToList();
         var firstPending = pending.FirstOrDefault();
 
         // 2) Last actually-marked session — the whole ORDER BY/TOP 1 and its
@@ -178,6 +168,13 @@ public sealed class GetStaff(
             )
             .CountAsync(ct);
 
-        return new Response(pending.Count, firstPending?.Id, lastSession, riskCount);
+        return new Response(
+            pending.Count,
+            firstPending?.Id,
+            firstPending?.Date,
+            firstPending is null ? null : $"{firstPending.Code} — {firstPending.SectionNumber}",
+            lastSession,
+            riskCount
+        );
     }
 }
