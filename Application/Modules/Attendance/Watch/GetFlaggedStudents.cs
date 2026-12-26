@@ -38,6 +38,8 @@ public sealed class GetFlaggedStudents(
         public int Marked { get; init; }
         public int Absent { get; init; }
         public int Rate { get; init; }
+        /// <summary>The term's teaching weeks: the denominator the absence line is read against.</summary>
+        public int TeachingWeeks { get; init; }
         public int AbsencePercent { get; init; }
         public required string Level { get; init; }
     }
@@ -122,11 +124,8 @@ public sealed class GetFlaggedStudents(
             if (!byStudentSection.TryGetValue(key, out var stat) || stat.Marked == 0)
                 continue;
 
-            var percent = TermWeeks.AbsencePercent(
-                stat.Absent,
-                await context.ForSectionsAsync([entry.SectionId], ct),
-                stat.Marked
-            );
+            var teachingWeeks = await context.ForSectionsAsync([entry.SectionId], ct);
+            var percent = TermWeeks.AbsencePercent(stat.Absent, teachingWeeks, stat.Marked);
             var level = GetStudentWatch.LevelOf(percent, settings);
             if (level == "none")
                 continue;
@@ -144,6 +143,7 @@ public sealed class GetFlaggedStudents(
                     Marked = stat.Marked,
                     Absent = stat.Absent,
                     Rate = AttendancePolicy.AttendancePercent(stat.Attended, stat.Marked),
+                    TeachingWeeks = teachingWeeks,
                     AbsencePercent = percent,
                     Level = level,
                 }

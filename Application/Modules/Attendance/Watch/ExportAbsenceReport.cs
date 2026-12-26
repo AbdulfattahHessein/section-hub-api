@@ -43,9 +43,9 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
             "المقرر",
             "السكشن",
             "محسوب",
-            "غياب",
-            "نسبة الحضور",
+            "الغياب",
             "نسبة الغياب",
+            "حضور الجلسات المنعقدة",
             "المستوى",
         };
 
@@ -59,9 +59,11 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
                         s.CourseCode,
                         s.SectionNumber,
                         s.Marked.ToString(CultureInfo.InvariantCulture),
-                        s.Absent.ToString(CultureInfo.InvariantCulture),
-                        $"{s.Rate.ToString(CultureInfo.InvariantCulture)}%",
+                        s.TeachingWeeks > 0
+                            ? $"{s.Absent.ToString(CultureInfo.InvariantCulture)} من {s.TeachingWeeks.ToString(CultureInfo.InvariantCulture)} أسبوع"
+                            : s.Absent.ToString(CultureInfo.InvariantCulture),
                         $"{s.AbsencePercent.ToString(CultureInfo.InvariantCulture)}%",
+                        $"{s.Rate.ToString(CultureInfo.InvariantCulture)}%",
                         s.Level == "denial" ? "منع" : "تحذير",
                     }
             )
