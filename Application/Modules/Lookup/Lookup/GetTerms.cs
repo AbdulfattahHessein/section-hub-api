@@ -16,6 +16,10 @@ public sealed class GetTerms(IAppDbContext context)
         Guid AcademicYearId,
         string AcademicYearName,
         TermType TermType,
+        // The term's own dates: every week in the app is generated from these,
+        // so the pages that show weeks need them on the shared lookup too.
+        DateTimeOffset StartDate,
+        DateTimeOffset EndDate,
         bool IsCurrent
     );
 
@@ -30,6 +34,8 @@ public sealed class GetTerms(IAppDbContext context)
                 x.AcademicYearId,
                 x.AcademicYear.Name,
                 x.TermType,
+                x.StartDate,
+                x.EndDate,
                 x.IsCurrent
             ))
             .ToListAsync(ct);
