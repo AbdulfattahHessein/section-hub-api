@@ -23,6 +23,7 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
     {
         Pdf = 1,
         Excel = 2,
+        Csv = 3,
     }
 
     public sealed record Query(ReportFormat Format) : IResultRequest<FileDownloadResult>;
@@ -63,7 +64,9 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
                             ? $"{s.Absent.ToString(CultureInfo.InvariantCulture)} من {s.TeachingWeeks.ToString(CultureInfo.InvariantCulture)} أسبوع"
                             : s.Absent.ToString(CultureInfo.InvariantCulture),
                         $"{s.AbsencePercent.ToString(CultureInfo.InvariantCulture)}%",
-                        $"{s.Rate.ToString(CultureInfo.InvariantCulture)}%",
+                        // A fraction, not a bare percentage: 0% next to a 15% absence figure
+                        // reads as "never showed up", which is a different claim.
+                        $"{s.Attended.ToString(CultureInfo.InvariantCulture)} من {s.Marked.ToString(CultureInfo.InvariantCulture)} جلسة",
                         s.Level == "denial" ? "منع" : "تحذير",
                     }
             )
@@ -88,6 +91,11 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
 
         return query.Format switch
         {
+            ReportFormat.Csv => new FileDownloadResult(
+                "absence-watch.csv",
+                "text/csv; charset=utf-8",
+                Csv(headers, rows)
+            ),
             ReportFormat.Excel => new FileDownloadResult(
                 "absence-watch.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -99,6 +107,29 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
                 pdf.CreateReport(title, headers, rows, totals)
             ),
         };
+    }
+
+    /// <summary>
+    /// The same table as a CSV file, with the byte-order mark Excel needs to read Arabic, and
+    /// the same formula-defusing quotes the browser-side export used.
+    /// </summary>
+    private static byte[] Csv(
+        IReadOnlyList<string> headers,
+        IReadOnlyList<IReadOnlyList<string?>> rows
+    )
+    {
+        static string Cell(string? value)
+        {
+            var text = value ?? string.Empty;
+            var safe = text.Length > 0 && "=+-@\t\r".Contains(text[0]) ? $"'{text}" : text;
+            return $"\"{safe.Replace("\"", "\"\"")}\"";
+        }
+
+        var lines = rows
+            .Prepend(headers.Cast<string?>().ToList())
+            .Select(row => string.Join(",", row.Select(Cell)));
+
+        return System.Text.Encoding.UTF8.GetBytes("\uFEFF" + string.Join("\r\n", lines));
     }
 
     private static string ArabicDate(DateTimeOffset value) =>

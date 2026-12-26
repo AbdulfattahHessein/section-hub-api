@@ -37,6 +37,8 @@ public sealed class GetFlaggedStudents(
         public required string SectionNumber { get; init; }
         public int Marked { get; init; }
         public int Absent { get; init; }
+        /// <summary>Sessions held that this student attended — the other half of the fraction.</summary>
+        public int Attended { get; init; }
         public int Rate { get; init; }
         /// <summary>The term's teaching weeks: the denominator the absence line is read against.</summary>
         public int TeachingWeeks { get; init; }
@@ -142,6 +144,7 @@ public sealed class GetFlaggedStudents(
                     SectionNumber = label.SectionNumber,
                     Marked = stat.Marked,
                     Absent = stat.Absent,
+                    Attended = stat.Attended,
                     Rate = AttendancePolicy.AttendancePercent(stat.Attended, stat.Marked),
                     TeachingWeeks = teachingWeeks,
                     AbsencePercent = percent,

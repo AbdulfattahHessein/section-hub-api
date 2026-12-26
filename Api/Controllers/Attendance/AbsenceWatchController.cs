@@ -39,6 +39,12 @@ public sealed class AbsenceWatchController(IMediator mediator) : ApiController(m
     public async Task<ActionResult> DownloadExcel(CancellationToken ct) =>
         await ReportFile(ExportAbsenceReport.ReportFormat.Excel, ct);
 
+    /// <summary>The same list as a CSV file, for a spreadsheet that is not Excel.</summary>
+    [HasPermission(Permissions.Attendance.View)]
+    [HttpGet("report.csv")]
+    public async Task<ActionResult> DownloadCsv(CancellationToken ct) =>
+        await ReportFile(ExportAbsenceReport.ReportFormat.Csv, ct);
+
     private async Task<ActionResult> ReportFile(
         ExportAbsenceReport.ReportFormat format,
         CancellationToken ct
