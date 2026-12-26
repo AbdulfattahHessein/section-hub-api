@@ -1,6 +1,7 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Common.Pagination;
+using Domain.Modules.Sections;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
@@ -32,24 +33,51 @@ public sealed class GetMy(IAppDbContext context, IUserContext userContext)
     {
         var userId = userContext.UserId;
 
-        var notifications = await context
+        // A notification that cannot be opened is a dead end, so the route is derived from the
+        // record it is about: an attendance notification opens that session's sheet, a session
+        // notification opens the same sheet. The session id is resolved in SQL, one column, so
+        // the page costs a single extra join rather than a query per row.
+        var page = await context
             .Notifications.Where(n => n.UserId == userId)
             .ApplyFilters(query)
             .OrderByDescending(n => n.CreatedAtUtc)
-            .Select(n => new Response(
+            .Select(n => new
+            {
                 n.Id,
                 n.Type,
                 n.Title,
                 n.Message,
                 n.RelatedEntityId,
                 n.RelatedEntityType,
-                null,
+                n.IsRead,
+                n.CreatedAtUtc,
+                SessionId =
+                    n.RelatedEntityType == nameof(Domain.Modules.Attendance.AttendanceRecord)
+                        ? context
+                            .AttendanceRecords.Where(r => r.Id == n.RelatedEntityId)
+                            .Select(r => (Guid?)r.ActualSectionSessionId)
+                            .FirstOrDefault()
+                        : n.RelatedEntityType == nameof(ActualSectionSession)
+                            ? n.RelatedEntityId
+                            : null,
+            })
+            .ToPagedListAsync(query.Page, query.PageSize, ct);
+
+        var items = page
+            .Items.Select(n => new Response(
+                n.Id,
+                n.Type,
+                n.Title,
+                n.Message,
+                n.RelatedEntityId,
+                n.RelatedEntityType,
+                n.SessionId is { } sessionId ? $"/attendance/{sessionId}" : null,
                 n.IsRead,
                 n.CreatedAtUtc
             ))
-            .ToPagedListAsync(query.Page, query.PageSize, ct);
+            .ToList();
 
-        return notifications;
+        return new PagedList<Response>(items, page.Pagination.TotalCount, query.Page, query.PageSize);
     }
 }
 

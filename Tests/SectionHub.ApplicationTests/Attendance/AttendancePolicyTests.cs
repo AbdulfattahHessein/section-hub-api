@@ -134,4 +134,39 @@ public sealed class AttendancePolicyTests
             AttendancePolicy.CrossesLine(20, 5, isNewRecord: true, wasAbsent: false, true, 25)
         );
     }
+
+    /// <summary>
+    /// The warning rate is the term's rate: absences over teaching weeks, the figure the student's
+    /// own card shows. 13 teaching weeks means 2 absences reach 15% and 1 does not.
+    /// </summary>
+    [Fact]
+    public void The_term_line_is_crossed_at_two_absences_in_thirteen_weeks_and_not_at_one()
+    {
+        const int weeks = 13;
+
+        // One absence of thirteen weeks is 7.7% — under the line.
+        Assert.False(AttendancePolicy.CrossesTermLine(0, 1, weeks, 0, 1, 15));
+
+        // Two is 15.4% — over it, and this is the mark that crosses.
+        Assert.True(AttendancePolicy.CrossesTermLine(1, 2, weeks, 1, 2, 15));
+
+        // The percentage the message quotes is the one the crossing tested.
+        Assert.Equal(8, Application.Common.Academic.TermWeeks.AbsencePercent(1, weeks, 1));
+        Assert.Equal(15, Application.Common.Academic.TermWeeks.AbsencePercent(2, weeks, 2));
+    }
+
+    [Fact]
+    public void A_student_already_over_the_line_is_not_warned_again()
+    {
+        Assert.False(AttendancePolicy.CrossesTermLine(2, 3, 13, 2, 3, 15));
+        Assert.False(AttendancePolicy.CrossesTermLine(3, 4, 13, 3, 4, 15));
+    }
+
+    [Fact]
+    public void The_denial_line_is_crossed_at_four_absences_in_thirteen_weeks()
+    {
+        // 3 of 13 is 23%, 4 of 13 is 30.8% — the mark that reaches 25% is the fourth.
+        Assert.False(AttendancePolicy.CrossesTermLine(2, 3, 13, 2, 3, 25));
+        Assert.True(AttendancePolicy.CrossesTermLine(3, 4, 13, 3, 4, 25));
+    }
 }

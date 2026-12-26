@@ -1,4 +1,6 @@
 using System.Globalization;
+using Application.Common.Academic;
+using Application.Common.Formatting;
 using Application.Common.Attendance;
 using Application.Database;
 using Application.Services.Notifications;
@@ -110,23 +112,26 @@ internal static class AttendanceNotifications
         var marked = await ownRecords.CountAsync(ct);
         var absent = await ownRecords.CountAsync(r => r.Status == AttendanceStatus.Absent, ct);
 
+        // The rate every other screen shows: absences against the term's teaching weeks, not
+        // against the sessions that happen to be marked. The old denominator was sessions held,
+        // so a student with one absence in two marked sessions was warned at 50% while their own
+        // card said 8% of thirteen weeks. One figure, one denominator.
+        var teachingWeeks = await context.ForSectionsAsync([session.SectionId], ct);
+
         // The counts are the records as they stand, so the mark about to be saved is the delta on
         // top of them: a new record adds a session, and the status change moves the absences.
-        var crossedDenial = AttendancePolicy.CrossesLine(
-            marked,
-            absent,
-            isNewRecord,
-            wasAbsent,
-            isAbsentNow: true,
-            settings.DenialAbsencePercent
+        var markedAfter = marked + (isNewRecord ? 1 : 0);
+        var absentAfter = absent + 1 - (wasAbsent ? 1 : 0);
+
+        var percentAfter = TermWeeks.AbsencePercent(absentAfter, teachingWeeks, markedAfter);
+
+        // The check is on the crossing, so a student already above the line is not warned again
+        // for every later absence.
+        var crossedDenial = AttendancePolicy.CrossesTermLine(
+            absent, absentAfter, teachingWeeks, marked, markedAfter, settings.DenialAbsencePercent
         );
-        var crossedWarning = AttendancePolicy.CrossesLine(
-            marked,
-            absent,
-            isNewRecord,
-            wasAbsent,
-            isAbsentNow: true,
-            settings.WarningAbsencePercent
+        var crossedWarning = AttendancePolicy.CrossesTermLine(
+            absent, absentAfter, teachingWeeks, marked, markedAfter, settings.WarningAbsencePercent
         );
 
         if (!crossedWarning && !crossedDenial)
@@ -135,20 +140,19 @@ internal static class AttendanceNotifications
         // A single mark can jump both lines at once; the severe one is what the student reads.
         var isDenial = crossedDenial;
 
-        var markedAfter = marked + (isNewRecord ? 1 : 0);
-        var absentAfter = absent + 1 - (wasAbsent ? 1 : 0);
-
         var studentName = await context
             .Users.Where(user => user.Id == record.StudentId)
             .Select(user => user.Name)
             .SingleAsync(ct);
 
         var sectionNumber = session.Section.SectionNumber;
-        var percent = Math.Round(AttendancePolicy.AbsencePercent(absentAfter, markedAfter));
+        var percent = percentAfter;
+        // The same shape the absence page uses, so the reader can check it: ٢ غياب من ١٣ أسبوع = ١٥٪.
+        var fraction =
+            $"{ArabicDigits.Of(absentAfter)} غياب من {ArabicDigits.Of(teachingWeeks)} أسبوع"
+            + $" = {ArabicDigits.Of(percent)}٪ من الترم";
         var message =
-            $"بلغت نسبة غيابك في سكشن {sectionNumber} {percent.ToString(CultureInfo.InvariantCulture)}%"
-            + $" ({absentAfter.ToString(CultureInfo.InvariantCulture)} من"
-            + $" {markedAfter.ToString(CultureInfo.InvariantCulture)} جلسة)."
+            $"بلغت نسبة غيابك في سكشن {sectionNumber}: {fraction}."
             + (isDenial ? " وصلت لنطاق الحرمان — تواصل مع معيد السكشن فوراً." : "");
 
         await notifications.NotifyAsync(
@@ -170,11 +174,19 @@ internal static class AttendanceNotifications
         if (staff.Count == 0)
             return;
 
+        // The TA is a different reader: third person, and the next step named. Pasting the
+        // student's "بلغت نسبة غيابك" at them addressed the wrong person.
+        var staffMessage = isDenial
+            ? $"وصل {studentName} إلى نطاق الحرمان في سكشن {sectionNumber}: {fraction}."
+                + " راجع كشف الحضور."
+            : $"وصلت نسبة غياب {studentName} في سكشن {sectionNumber} إلى {fraction}."
+                + " راجع كشف الحضور.";
+
         await notifications.NotifyManyAsync(
             staff,
             NotificationType.Attendance,
             isDenial ? "إنذار حرمان طالب" : "إنذار غياب طالب",
-            $"{studentName} في سكشن {sectionNumber}: {message}",
+            staffMessage,
             record.Id,
             nameof(AttendanceRecord),
             ct

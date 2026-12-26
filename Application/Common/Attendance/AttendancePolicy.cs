@@ -45,6 +45,23 @@ public static class AttendancePolicy
     public static bool ReachesWarningLine(int absent, int marked) =>
         ReachesLine(absent, marked, WarningAbsencePercent);
 
+    /// <summary>
+    /// True when this mark takes the student's term rate from below <paramref name="percent"/> to
+    /// at or above it. The rate is absences against the term's teaching weeks — the same figure the
+    /// student's card shows — so a warning can never quote a percentage the card contradicts.
+    /// A student with nothing marked yet is at zero and cannot cross.
+    /// </summary>
+    public static bool CrossesTermLine(
+        int absent,
+        int absentAfter,
+        int teachingWeeks,
+        int marked,
+        int markedAfter,
+        int percent
+    ) =>
+        Common.Academic.TermWeeks.AbsencePercent(absentAfter, teachingWeeks, markedAfter) >= percent
+        && Common.Academic.TermWeeks.AbsencePercent(absent, teachingWeeks, marked) < percent;
+
     /// <summary>True when the absence share reaches <paramref name="percent"/>.</summary>
     public static bool ReachesLine(int absent, int marked, int percent) =>
         marked > 0 && AbsencePercent(absent, marked) >= percent;
