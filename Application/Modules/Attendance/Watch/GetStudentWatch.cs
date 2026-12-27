@@ -35,6 +35,9 @@ public sealed class GetStudentWatch(
         public int Marked { get; init; }
         public int Absent { get; init; }
         public int Rate { get; init; }
+
+        /// <summary>The term's teaching weeks — the denominator the rate and the banner are measured against.</summary>
+        public int TeachingWeeks { get; init; }
         public int AbsencePercent { get; init; }
 
         /// <summary>none | warning | denial — the UI decides the words and the colour.</summary>
@@ -88,11 +91,8 @@ public sealed class GetStudentWatch(
         foreach (var section in enrolled)
         {
             bySection.TryGetValue(section.SectionId, out var stat);
-            var percent = TermWeeks.AbsencePercent(
-                stat.Absent,
-                await context.ForSectionsAsync([section.SectionId], ct),
-                stat.Marked
-            );
+            var teachingWeeks = await context.ForSectionsAsync([section.SectionId], ct);
+            var percent = TermWeeks.AbsencePercent(stat.Absent, teachingWeeks, stat.Marked);
 
             rows.Add(
                 new SectionAbsence
@@ -104,6 +104,7 @@ public sealed class GetStudentWatch(
                     Marked = stat.Marked,
                     Absent = stat.Absent,
                     Rate = AttendancePolicy.AttendancePercent(stat.Attended, stat.Marked),
+                    TeachingWeeks = teachingWeeks,
                     AbsencePercent = percent,
                     Level = LevelOf(percent, settings),
                 }
