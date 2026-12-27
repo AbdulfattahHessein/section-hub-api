@@ -3,6 +3,7 @@ using Application.Modules.Curriculum.CurriculumWeeks;
 using Domain.Common;
 using Domain.Modules.Identity;
 using Infrastructure.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,6 +18,12 @@ public sealed class CurriculumWeeksController(IMediator mediator) : ApiControlle
         [FromQuery] GetAll.Query query,
         CancellationToken ct
     ) => await HandleAsync(query, ct);
+
+    /// <summary>The reader's own courses: a student cannot read the faculty's offering list.</summary>
+    [Authorize]
+    [HttpGet("my-courses")]
+    public async Task<ActionResult<List<GetMyCourses.Response>>> GetMyCourses(CancellationToken ct) =>
+        await HandleAsync(new GetMyCourses.Query(), ct);
 
     [HasPermission(Permissions.CurriculumWeeks.View)]
     [HttpGet("stats")]
