@@ -40,6 +40,11 @@ public static class ApplicationBuilderExtensions
             await DemoDataResetExtensions.ApplyDemoDataResetAsync(app);
         }
 
+        public async Task ApplySessionWeekRepairAsync()
+        {
+            await SessionWeekRepairExtensions.ApplySessionWeekRepairAsync(app);
+        }
+
         public async Task ApplyNoticeRepairsAsync()
         {
             if (app.Settings.AutoMigration)

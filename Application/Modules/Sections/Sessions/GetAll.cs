@@ -113,7 +113,12 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
 
                 var outside = item.Date.ToDateTime(TimeOnly.MinValue) < term.StartDate.Date
                     || item.Date.ToDateTime(TimeOnly.MinValue) > term.EndDate.Date;
-                var week = (item.Date.DayNumber - DateOnly.FromDateTime(term.StartDate.Date).DayNumber) / 7 + 1;
+                // The same Saturday-to-Friday grid the term calendar draws, so a session's week
+                // and the week the content page shows are one number, not two.
+                var gridStart = Application.Modules.Academic.TermWeeks.TermCalendar.StartOfWeek(
+                    term.StartDate.Date
+                );
+                var week = (item.Date.DayNumber - DateOnly.FromDateTime(gridStart).DayNumber) / 7 + 1;
 
                 return item with
                 {

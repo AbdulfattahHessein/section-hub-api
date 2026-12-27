@@ -140,6 +140,8 @@ await app.ApplySeedDataAsync();
 
 await app.ApplyNoticeRepairsAsync();
 
+await app.ApplySessionWeekRepairAsync();
+
 await app.RunAsync();
 
 /// <summary>

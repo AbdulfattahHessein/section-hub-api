@@ -25,7 +25,8 @@ public sealed class GetFlaggedStudents(
     AttendanceSettingsStore settingsStore
 ) : IResultRequestHandler<GetFlaggedStudents.Query, GetFlaggedStudents.Response>
 {
-    public sealed record Query() : IResultRequest<Response>;
+    /// <param name="FacultyWide">Every section, for a reader who stands above the taught ones.</param>
+    public sealed record Query(bool FacultyWide = false) : IResultRequest<Response>;
 
     public sealed record FlaggedStudent
     {
@@ -58,7 +59,12 @@ public sealed class GetFlaggedStudents(
         var settings = await settingsStore.GetAsync(ct);
 
         // Null = unrestricted (admin).
-        var scope = context.TeachingSectionIds(userContext);
+        // A faculty-wide reader (an admin) teaches nothing, so the taught-sections scope would
+        // hand them an empty page. The page can ask for every section instead, and only a reader
+        // with that standing gets it.
+        var scope = query.FacultyWide && userContext.IsAdmin
+            ? null
+            : context.TeachingSectionIds(userContext);
 
         var sectionQuery = context.Sections.AsNoTracking().AsQueryable();
         if (scope is not null)

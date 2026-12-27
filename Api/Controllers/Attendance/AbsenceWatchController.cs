@@ -24,8 +24,10 @@ public sealed class AbsenceWatchController(IMediator mediator) : ApiController(m
 
     [HasPermission(Permissions.Attendance.View)]
     [HttpGet("students")]
-    public async Task<ActionResult<GetFlaggedStudents.Response>> GetFlagged(CancellationToken ct) =>
-        await HandleAsync(new GetFlaggedStudents.Query(), ct);
+    public async Task<ActionResult<GetFlaggedStudents.Response>> GetFlagged(
+        [FromQuery] bool facultyWide,
+        CancellationToken ct
+    ) => await HandleAsync(new GetFlaggedStudents.Query(facultyWide), ct);
 
     /// <summary>The same list as a printable PDF, scoped exactly like the list itself.</summary>
     [HasPermission(Permissions.Attendance.View)]
