@@ -74,6 +74,10 @@ public sealed class RecomputeAbsenceWarnings(
             alreadyWarned += digest.AlreadyWarned;
         }
 
+        // The dispatcher queues into the outbox and commits with the caller's SaveChanges —
+        // without this line the pass reports what it sent and nothing is ever written.
+        await context.SaveChangesAsync(ct);
+
         return new Response(overWarning, overDenial, sent, alreadyWarned);
     }
 }

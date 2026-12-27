@@ -7,6 +7,7 @@ using Domain.Modules.Identity;
 using Infrastructure.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Api.Controllers.Attendance;
 
@@ -135,6 +136,66 @@ public sealed class AttendanceController(IMediator mediator) : ApiController(med
     {
         var outcome = await runner.RunAsync(force: true, trigger: "manual", ct);
         return Ok(outcome);
+    }
+
+    /// <summary>
+    /// Temporary: what the outbox and the notifications table hold right now, so a message that
+    /// is counted as sent but never appears in a feed can be traced to the queue or the delivery.
+    /// </summary>
+    [HasPermission(Permissions.Attendance.Settings)]
+    [HttpGet("warnings/diagnostics")]
+    public async Task<ActionResult<object>> WarningDiagnostics(
+        [FromServices] Application.Database.IAppDbContext db,
+        CancellationToken ct
+    )
+    {
+        var outboxRows = await db
+            .Set<Database.Outbox.OutboxMessage>()
+            .AsNoTracking()
+            .OrderByDescending(m => m.CreatedAt)
+            .Take(20)
+            .Select(m => new
+            {
+                m.EventType,
+                Status = m.Status.ToString(),
+                m.RetryCount,
+                m.LastError,
+                m.CreatedAt,
+                m.ProcessedAt,
+                m.Payload,
+            })
+            .ToListAsync(ct);
+
+        var notifications = await db
+            .Notifications.AsNoTracking()
+            .OrderByDescending(n => n.CreatedAtUtc)
+            .Take(20)
+            .Select(n => new
+            {
+                n.UserId,
+                n.Title,
+                Type = n.Type.ToString(),
+                n.RelatedEntityType,
+                n.CreatedAtUtc,
+            })
+            .ToListAsync(ct);
+
+        return Ok(
+            new
+            {
+                outbox = outboxRows.Select(m => new
+                {
+                    m.EventType,
+                    m.Status,
+                    m.RetryCount,
+                    m.LastError,
+                    m.CreatedAt,
+                    m.ProcessedAt,
+                    Payload = m.Payload.Length > 240 ? m.Payload[..240] : m.Payload,
+                }),
+                notifications,
+            }
+        );
     }
 
     /// <summary>Opens QR check-in (or rotates the code if one is already live).</summary>
