@@ -25,9 +25,16 @@ public static class DemoDataResetExtensions
     public static async Task ApplyDemoDataResetAsync(this IApplicationBuilder app)
     {
         var environment = app.ApplicationServices.GetRequiredService<IHostEnvironment>();
-        var flag = Path.Combine(environment.ContentRootPath, FlagFileName);
 
-        if (!File.Exists(flag)) return;
+        // The content root is where the app runs from; the web root is where the files were
+        // uploaded to. Either one holding the flag means "do it".
+        var candidates = new[] { environment.ContentRootPath, AppContext.BaseDirectory }
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Select(path => Path.Combine(path!, FlagFileName))
+            .ToList();
+
+        var flag = candidates.FirstOrDefault(File.Exists);
+        if (flag is null) return;
 
         using var scope = app.ApplicationServices.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
@@ -80,13 +87,27 @@ public static class DemoDataResetExtensions
                     $"ALTER TABLE [{table}] WITH CHECK CHECK CONSTRAINT ALL"
                 );
 
+            // The wipe is only finished when the seeders have put the demo back: an empty site is
+            // worse than the data it replaced, so the flag stays if nothing came back.
+            await app.SeedDataAsync();
+
+            var seeded = await db.Users.AsNoTracking().CountAsync();
+            if (seeded == 0)
+            {
+                logger.LogError(
+                    "Demo data was wiped but the seeders put nothing back; the flag is still in place."
+                );
+                return;
+            }
+
             File.Delete(flag);
 
             logger.LogWarning(
-                "Demo data wiped on request: {Rows} rows backed up to {Directory}, then deleted from {Tables} tables. Seeders rebuild next.",
+                "Demo data wiped on request: {Rows} rows backed up to {Directory}, deleted from {Tables} tables, and {Seeded} users seeded back.",
                 rows,
                 backupDirectory,
-                tables.Count
+                tables.Count,
+                seeded
             );
         }
         catch (Exception ex)

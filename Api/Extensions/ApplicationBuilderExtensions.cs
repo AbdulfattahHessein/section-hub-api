@@ -35,8 +35,9 @@ public static class ApplicationBuilderExtensions
         /// </summary>
         public async Task ApplyDemoDataResetAsync()
         {
-            if (app.Settings.SeedData)
-                await DemoDataResetExtensions.ApplyDemoDataResetAsync(app);
+            // Not behind the seed switch: the flag is the permission, and the reset seeds what it
+            // wiped itself so a deployment without seeding cannot leave an empty site.
+            await DemoDataResetExtensions.ApplyDemoDataResetAsync(app);
         }
 
         public async Task ApplyNoticeRepairsAsync()
