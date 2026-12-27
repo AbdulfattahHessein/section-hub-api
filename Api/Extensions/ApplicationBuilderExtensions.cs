@@ -24,6 +24,17 @@ public static class ApplicationBuilderExtensions
                 await app.ApplyMigrationsAsync();
         }
 
+        /// <summary>
+        /// One-time data repairs that belong with the schema but cannot be written as SQL: the
+        /// attendance notices sent under the old denominator, rewritten from each student's own
+        /// record. Idempotent — a repaired row no longer matches what it looks for.
+        /// </summary>
+        public async Task ApplyNoticeRepairsAsync()
+        {
+            if (app.Settings.AutoMigration)
+                await AttendanceNoticeRepairExtensions.ApplyAttendanceNoticeRepairAsync(app);
+        }
+
         public void UseApiDocs()
         {
             if (!app.Settings.ApiDocs)

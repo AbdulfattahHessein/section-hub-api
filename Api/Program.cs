@@ -136,6 +136,8 @@ await app.ApplyDatabaseAutoMigrationAsync();
 
 await app.ApplySeedDataAsync();
 
+await app.ApplyNoticeRepairsAsync();
+
 await app.RunAsync();
 
 /// <summary>

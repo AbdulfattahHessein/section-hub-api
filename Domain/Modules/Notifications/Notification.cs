@@ -58,6 +58,16 @@ public sealed partial class Notification : Entity
     {
         IsRead = true;
     }
+
+    /// <summary>
+    /// Replaces the words of a notice already sent, for a correction that has to reach the reader
+    /// in the row they still hold. The event it describes does not change; only what it says.
+    /// </summary>
+    public void Rewrite(string title, string message)
+    {
+        Title = title;
+        Message = message;
+    }
 }
 
 public sealed partial class Notification
