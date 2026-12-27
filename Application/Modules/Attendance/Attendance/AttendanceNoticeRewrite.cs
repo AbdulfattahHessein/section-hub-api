@@ -28,7 +28,11 @@ public sealed record RewrittenNotice(string Title, string Message, bool ClaimWit
 
 public static class AttendanceNoticeRewrite
 {
-    public static RewrittenNotice Rewrite(OldNotice old, int denialPercent)
+    public static RewrittenNotice Rewrite(
+        OldNotice old,
+        int denialPercent,
+        string courseLabel = ""
+    )
     {
         var percent = TermWeeks.AbsencePercent(old.Absent, old.TeachingWeeks, old.Absent);
 
@@ -42,6 +46,7 @@ public static class AttendanceNoticeRewrite
         var message = old.WasStaffCopy
             ? AttendanceNotificationText.Staff(
                 old.StudentName,
+                courseLabel,
                 old.SectionNumber,
                 old.Absent,
                 old.TeachingWeeks,
@@ -49,6 +54,7 @@ public static class AttendanceNoticeRewrite
                 stillDenial
             )
             : AttendanceNotificationText.Student(
+                courseLabel,
                 old.SectionNumber,
                 old.Absent,
                 old.TeachingWeeks,

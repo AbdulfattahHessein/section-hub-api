@@ -82,6 +82,18 @@ public sealed class AttendanceController(IMediator mediator) : ApiController(med
         return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
     }
 
+    /// <summary>
+    /// Sends the absence warnings the current numbers justify. The live engine warns on the
+    /// crossing, which only a person's mark creates; a seed, an import or a correction has no
+    /// crossing, so this pass is how those students hear about it.
+    /// </summary>
+    [HasPermission(Permissions.Attendance.Settings)]
+    [HttpPost("warnings/recompute")]
+    public async Task<ActionResult<Application.Modules.Attendance.Warnings.RecomputeAbsenceWarnings.Response>> RecomputeWarnings(
+        [FromBody] Application.Modules.Attendance.Warnings.RecomputeAbsenceWarnings.Command command,
+        CancellationToken ct
+    ) => await HandleAsync(command, ct);
+
     /// <summary>Opens QR check-in (or rotates the code if one is already live).</summary>
     [HasPermission(Permissions.Attendance.Create)]
     [HttpPost("sessions/{sessionId:guid}/check-in-code")]

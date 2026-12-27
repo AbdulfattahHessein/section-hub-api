@@ -3,6 +3,7 @@ using Application.Common.Academic;
 using Application.Common.Attendance;
 using Application.Database;
 using Application.Services.Notifications;
+using Domain.Modules.Academic;
 using Domain.Modules.Attendance;
 using Domain.Modules.Notifications;
 using Domain.Modules.Sections;
@@ -145,9 +146,13 @@ internal static class AttendanceNotifications
             .SingleAsync(ct);
 
         var sectionNumber = session.Section.SectionNumber;
+        var courseLabel = await context
+            .CourseOfferings.Where(o => o.Id == offeringId)
+            .Select(o => o.Course.Code)
+            .SingleAsync(ct);
         var percent = percentAfter;
         var message = AttendanceNotificationText.Student(
-            sectionNumber, absentAfter, teachingWeeks, percent, isDenial
+            courseLabel, sectionNumber, absentAfter, teachingWeeks, percent, isDenial
         );
 
         await notifications.NotifyAsync(
@@ -172,7 +177,7 @@ internal static class AttendanceNotifications
         // The TA is a different reader: third person, and the next step named. Pasting the
         // student's "بلغت نسبة غيابك" at them addressed the wrong person.
         var staffMessage = AttendanceNotificationText.Staff(
-            studentName, sectionNumber, absentAfter, teachingWeeks, percent, isDenial
+            studentName, courseLabel, sectionNumber, absentAfter, teachingWeeks, percent, isDenial
         );
 
         await notifications.NotifyManyAsync(

@@ -20,6 +20,8 @@ public static class AttendanceNotificationText
     /// <summary>The staff title, which names whose absence it is.</summary>
     public static string StaffTitle(bool isDenial) => isDenial ? "إنذار حرمان طالب" : "إنذار غياب طالب";
 
+    /// <summary>Naming the course is not decoration: a student sits in several sections,
+    /// so "سكشن S1" alone could be any of them.</summary>
     /// <summary>The shape the absence page uses: ٢ غياب من ١٣ أسبوع = ١٥٪ من الترم.</summary>
     public static string Fraction(int absent, int teachingWeeks, int percent) =>
         $"{ArabicDigits.Of(absent)} غياب من {ArabicDigits.Of(teachingWeeks)} أسبوع"
@@ -27,18 +29,21 @@ public static class AttendanceNotificationText
 
     /// <summary>What the student reads: second person, their own rate, and the next step if it is severe.</summary>
     public static string Student(
+        string courseLabel,
         string sectionNumber,
         int absent,
         int teachingWeeks,
         int percent,
         bool isDenial
     ) =>
-        $"بلغت نسبة غيابك في سكشن {sectionNumber}: {Fraction(absent, teachingWeeks, percent)}."
+        $"بلغت نسبة غيابك في {courseLabel} — سكشن {sectionNumber}:"
+        + $" {Fraction(absent, teachingWeeks, percent)}."
         + (isDenial ? " وصلت لنطاق الحرمان — تواصل مع معيد السكشن فوراً." : string.Empty);
 
     /// <summary>What the section's staff reads: third person, the student named, and the sheet to open.</summary>
     public static string Staff(
         string studentName,
+        string courseLabel,
         string sectionNumber,
         int absent,
         int teachingWeeks,
@@ -46,9 +51,10 @@ public static class AttendanceNotificationText
         bool isDenial
     ) =>
         isDenial
-            ? $"وصل {studentName} إلى نطاق الحرمان في سكشن {sectionNumber}:"
+            ? $"وصل {studentName} إلى نطاق الحرمان في {courseLabel} — سكشن {sectionNumber}:"
                 + $" {Fraction(absent, teachingWeeks, percent)}. راجع كشف الحضور."
-            : $"بلغت نسبة غياب {studentName} في سكشن {sectionNumber} {ArabicDigits.Of(percent)}٪ من الترم:"
+            : $"بلغت نسبة غياب {studentName} في {courseLabel} — سكشن {sectionNumber}"
+                + $" {ArabicDigits.Of(percent)}٪ من الترم:"
                 + $" {ArabicDigits.Of(absent)} غياب من {ArabicDigits.Of(teachingWeeks)} أسبوع."
                 + " راجع كشف الحضور.";
 }

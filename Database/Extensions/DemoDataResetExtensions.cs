@@ -113,6 +113,11 @@ public static class DemoDataResetExtensions
             // worse than the data it replaced, so the flag stays if nothing came back.
             await app.SeedDataAsync();
 
+            // A demo should open on a feed that contains the warnings its own numbers promise:
+            // the seed writes attendance rows directly, so nothing ever crossed a line in front
+            // of the warning engine. One pass after the seed closes that gap.
+            var warnings = await RecomputeWarningsAsync(app);
+
             var seeded = await db.Users.AsNoTracking().CountAsync();
             if (seeded == 0)
             {
@@ -125,7 +130,10 @@ public static class DemoDataResetExtensions
 
             File.Delete(flag);
 
-            Report($"done; {rows} rows backed up to {backupDirectory}; {seeded} users seeded");
+            Report(
+                $"done; {rows} rows backed up to {backupDirectory}; {seeded} users seeded;"
+                    + $" absence warnings {warnings}"
+            );
 
             logger.LogWarning(
                 "Demo data wiped on request: {Rows} rows backed up to {Directory}, deleted from {Tables} tables, and {Seeded} users seeded back.",
@@ -140,6 +148,34 @@ public static class DemoDataResetExtensions
             // Leave the flag in place so the wipe can be retried, and do not start on half-deleted data.
             Report($"failed: {ex.GetType().Name}: {ex.Message}");
             logger.LogError(ex, "Demo data reset failed; the flag is still in place.");
+        }
+    }
+
+    /// <summary>
+    /// Runs the absence-warning pass inside the reset's own scope and reports what it sent.
+    /// A failure here must not undo the wipe: the demo is usable without a feed entry, and the
+    /// flag has to be consumed so the site comes back up.
+    /// </summary>
+    private static async Task<string> RecomputeWarningsAsync(IApplicationBuilder app)
+    {
+        try
+        {
+            using var scope = app.ApplicationServices.CreateAsyncScope();
+            var mediator = scope.ServiceProvider.GetRequiredService<MediatR.IMediator>();
+            var result = await mediator.Send(
+                new Application.Modules.Attendance.Warnings.RecomputeAbsenceWarnings.Command()
+            );
+
+            if (result.IsFailed)
+                return "failed";
+
+            var value = result.Value;
+            return $"sent {value.WarningsSent} (denial {value.StudentsOverDenial},"
+                + $" warning {value.StudentsOverWarning}, already {value.AlreadyWarned})";
+        }
+        catch (Exception ex)
+        {
+            return $"threw {ex.GetType().Name}";
         }
     }
 }
