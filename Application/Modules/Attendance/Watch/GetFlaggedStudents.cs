@@ -34,6 +34,7 @@ public sealed class GetFlaggedStudents(
         public string? UniversityCode { get; init; }
         public required Guid SectionId { get; init; }
         public required string CourseCode { get; init; }
+        public required string CourseTitle { get; init; }
         public required string SectionNumber { get; init; }
         public int Marked { get; init; }
         public int Absent { get; init; }
@@ -69,6 +70,7 @@ public sealed class GetFlaggedStudents(
                 x.Id,
                 x.SectionNumber,
                 CourseCode = x.CourseOffering.Course.Code,
+                CourseTitle = x.CourseOffering.Course.Title,
             })
             .ToListAsync(ct);
 
@@ -141,6 +143,7 @@ public sealed class GetFlaggedStudents(
                     UniversityCode = entry.UniversityCode,
                     SectionId = entry.SectionId,
                     CourseCode = label.CourseCode,
+                    CourseTitle = label.CourseTitle,
                     SectionNumber = label.SectionNumber,
                     Marked = stat.Marked,
                     Absent = stat.Absent,

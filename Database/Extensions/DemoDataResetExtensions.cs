@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Text.Json;
 using Application.Database;
 using Microsoft.AspNetCore.Builder;
@@ -22,6 +21,9 @@ public static class DemoDataResetExtensions
 {
     public const string FlagFileName = "RESET-DEMO-DATA.flag";
 
+    /// <summary>What the last reset did, written where the file manager can read it.</summary>
+    public const string ResultFileName = "demo-reset-result.txt";
+
     public static async Task ApplyDemoDataResetAsync(this IApplicationBuilder app)
     {
         var environment = app.ApplicationServices.GetRequiredService<IHostEnvironment>();
@@ -35,6 +37,15 @@ public static class DemoDataResetExtensions
 
         var flag = candidates.FirstOrDefault(File.Exists);
         if (flag is null) return;
+
+        var resultFile = Path.Combine(environment.ContentRootPath, ResultFileName);
+        void Report(string line) =>
+            File.AppendAllText(
+                resultFile,
+                $"{DateTimeOffset.UtcNow:O} {line}{Environment.NewLine}"
+            );
+
+        Report($"started; content root {environment.ContentRootPath}; flag {flag}");
 
         using var scope = app.ApplicationServices.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
@@ -56,23 +67,34 @@ public static class DemoDataResetExtensions
                 .Distinct()
                 .ToList();
 
+            // Read every table through the connection rather than through EF: the model contains
+            // owned and keyless types that have no set of their own, and a backup is a table
+            // question, not an entity question.
+            var connection = db.Database.GetDbConnection();
+            if (connection.State != System.Data.ConnectionState.Open)
+                await connection.OpenAsync();
+
             var rows = 0;
-            foreach (var entityType in model.GetEntityTypes())
+            foreach (var table in tables)
             {
-                var clrType = entityType.ClrType;
-                var set = (IQueryable)
-                    typeof(IAppDbContext)
-                        .GetMethod(nameof(IAppDbContext.Set))!
-                        .MakeGenericMethod(clrType)
-                        .Invoke(db, null)!;
+                var dump = new List<Dictionary<string, object?>>();
 
-                var data = set.Cast<object>().ToList();
-                rows += data.Count;
+                await using var command = connection.CreateCommand();
+                command.CommandText = $"SELECT * FROM [{table}]";
 
-                var file = Path.Combine(backupDirectory, $"{clrType.Name}.json");
+                await using var reader = await command.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    var row = new Dictionary<string, object?>(reader.FieldCount);
+                    for (var i = 0; i < reader.FieldCount; i++)
+                        row[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                    dump.Add(row);
+                }
+
+                rows += dump.Count;
                 await File.WriteAllTextAsync(
-                    file,
-                    JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = false })
+                    Path.Combine(backupDirectory, $"{table.Replace('.', '_')}.json"),
+                    JsonSerializer.Serialize(dump)
                 );
             }
 
@@ -94,6 +116,7 @@ public static class DemoDataResetExtensions
             var seeded = await db.Users.AsNoTracking().CountAsync();
             if (seeded == 0)
             {
+                Report("wiped but nothing was seeded back; flag kept");
                 logger.LogError(
                     "Demo data was wiped but the seeders put nothing back; the flag is still in place."
                 );
@@ -101,6 +124,8 @@ public static class DemoDataResetExtensions
             }
 
             File.Delete(flag);
+
+            Report($"done; {rows} rows backed up to {backupDirectory}; {seeded} users seeded");
 
             logger.LogWarning(
                 "Demo data wiped on request: {Rows} rows backed up to {Directory}, deleted from {Tables} tables, and {Seeded} users seeded back.",
@@ -113,6 +138,7 @@ public static class DemoDataResetExtensions
         catch (Exception ex)
         {
             // Leave the flag in place so the wipe can be retried, and do not start on half-deleted data.
+            Report($"failed: {ex.GetType().Name}: {ex.Message}");
             logger.LogError(ex, "Demo data reset failed; the flag is still in place.");
         }
     }

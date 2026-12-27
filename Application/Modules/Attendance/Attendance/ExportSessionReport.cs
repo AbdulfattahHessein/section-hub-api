@@ -49,6 +49,7 @@ public sealed class ExportSessionReport(
             .Where(s => s.Id == query.SessionId)
             .Select(s => new
             {
+                CourseTitle = s.Section.CourseOffering.Course.Title,
                 CourseCode = s.Section.CourseOffering.Course.Code,
                 s.Section.SectionNumber,
                 s.WeekNumber,
@@ -133,7 +134,7 @@ public sealed class ExportSessionReport(
         // digits on the 24-hour clock. Mixed scripts in one sheet read as two sources.
         var timeRange = $"\u2066{session.StartTime:HH:mm}-{session.EndTime:HH:mm}\u2069";
         var title =
-            $"كشف حضور {session.CourseCode} — {session.SectionNumber} | الأسبوع {session.WeekNumber} | {ArabicDate(session.Date)} {timeRange} | {session.VenueName} | {session.TaName}";
+            $"كشف حضور {session.CourseTitle} ({session.CourseCode}) — {session.SectionNumber} | الأسبوع {session.WeekNumber} | {ArabicDate(session.Date)} {timeRange} | {session.VenueName} | {session.TaName}";
 
         var baseName =
             $"attendance-{session.CourseCode}-{session.SectionNumber}-W{session.WeekNumber}".Replace(' ', '-');

@@ -54,6 +54,7 @@ public sealed class SubmitCheckIn(
         public required AttendanceStatus Status { get; init; }
         public required DateTimeOffset CheckedInAt { get; init; }
         public required string CourseCode { get; init; }
+        public required string CourseTitle { get; init; }
         public required string SectionNumber { get; init; }
     }
 
@@ -153,6 +154,7 @@ public sealed class SubmitCheckIn(
                 Status = record.Status,
                 CheckedInAt = record.CheckedInAt ?? record.CreatedAt,
                 CourseCode = session.Section.CourseOffering.Course.Code,
+            CourseTitle = session.Section.CourseOffering.Course.Title,
                 SectionNumber = session.Section.SectionNumber,
             };
         }
@@ -193,6 +195,7 @@ public sealed class SubmitCheckIn(
             Status = record.Status,
             CheckedInAt = now,
             CourseCode = session.Section.CourseOffering.Course.Code,
+            CourseTitle = session.Section.CourseOffering.Course.Title,
             SectionNumber = session.Section.SectionNumber,
         };
     }
