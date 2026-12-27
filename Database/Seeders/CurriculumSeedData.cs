@@ -1,4 +1,5 @@
 using Application.Database;
+using Domain.Modules.Academic;
 using Domain.Modules.Curriculum;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
@@ -100,12 +101,271 @@ internal static class CurriculumSeedData
         }
     }
 
+    /// <summary>
+    /// Every week of every course, written the way the course would actually run: a topic per
+    /// week from that course's own outline, a short brief, and the slides for the lecture. The
+    /// demo data is meant to look like a term in progress, not like a placeholder.
+    /// Idempotent: a week that already has content is left exactly as it is.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> Outlines = new()
+    {
+        ["CS101"] =
+        [
+            "مقدمة في الحاسب ومكوناته",
+            "الجداول في Excel",
+            "الصيغ والدوال الأساسية",
+            "الرسوم البيانية وقراءة النتائج",
+            "أنظمة العد والتحويل بينها",
+            "المنطق الرقمي والبوابات",
+            "مقدمة في البرمجة بالمخططات",
+            "المتغيرات والشروط",
+            "التكرار والحلقات",
+            "المصفوفات والقوائم",
+            "أساسيات الشبكات والإنترنت",
+            "أمن المعلومات للمستخدم",
+            "مشروع صغير ومراجعة نهائية",
+        ],
+        ["CS211"] =
+        [
+            "مراجعة البرمجة والكائنات",
+            "تحليل التعقيد الزمني",
+            "المصفوفات والقوائم المترابطة",
+            "المكدس والطابور",
+            "القوائم المرتبطة المزدوجة",
+            "الشجرة الثنائية والاجتياز",
+            "شجرة البحث الثنائية",
+            "الأشجار المتوازنة",
+            "خرائط التجزئة",
+            "الأولوية والأكوام",
+            "الترتيب: الخوارزميات الأساسية",
+            "البحث والمقارنة بين الخوارزميات",
+            "مشروع تطبيقي ومراجعة",
+        ],
+        ["CS251"] =
+        [
+            "مقدمة في قواعد البيانات",
+            "نماذج البيانات ومخطط ER",
+            "التحويل إلى الجداول",
+            "SQL: الاستعلامات الأساسية",
+            "SQL: الربط بين الجداول",
+            "الدوال التجميعية والتجميع",
+            "الاستعلامات الفرعية",
+            "التطبيع حتى الصورة الثالثة",
+            "الفهارس وتحسين الأداء",
+            "المعاملات والتحكم في التزامن",
+            "الأمان والصلاحيات",
+            "الاتصال بقاعدة البيانات من التطبيق",
+            "مشروع قاعدة بيانات ومراجعة",
+        ],
+        ["CS301"] =
+        [
+            "مقدمة في تحليل الخوارزميات",
+            "الرموز المقاربة O و Θ",
+            "فرّق تسُد",
+            "الترتيب بالدمج والترتيب السريع",
+            "البرمجة الديناميكية",
+            "الطمع والاختيار الأمثل",
+            "الرسوم البيانية: التمثيل والاجتياز",
+            "أقصر المسارات",
+            "الشجرة الممتدة الصغرى",
+            "تدفق الشبكات",
+            "المسائل الصعبة NP",
+            "الخوارزميات التقريبية",
+            "مراجعة وحل مسائل",
+        ],
+        ["CS351"] =
+        [
+            "مقدمة في أنظمة التشغيل",
+            "بنية نظام التشغيل والنواة",
+            "إدارة العمليات",
+            "التزامن والأقفال",
+            "الجدولة في أنظمة التشغيل",
+            "الجمود Deadlock",
+            "إدارة الذاكرة",
+            "الذاكرة الافتراضية",
+            "نظام الملفات",
+            "إدارة الأقراص والـ I/O",
+            "الحماية والصلاحيات",
+            "الأنظمة الموزعة والمقارنة",
+            "مراجعة ومشروع",
+        ],
+        ["CS401"] =
+        [
+            "مقدمة في شبكات الحاسب",
+            "نموذج الطبقات TCP/IP",
+            "الطبقة الفيزيائية والوسط الناقل",
+            "معمل الشبكات: إعداد الراوتر",
+            "العنونة IP وتقسيم الشبكات",
+            "بروتوكولات التوجيه",
+            "طبقة النقل: TCP و UDP",
+            "التحكم في الازدحام",
+            "DNS وخدمات التطبيقات",
+            "HTTP والبريد",
+            "الشبكات اللاسلكية",
+            "الأمن في الشبكات",
+            "معمل ختامي ومراجعة",
+        ],
+    };
+
+    private static readonly string[] GenericOutline =
+    [
+        "مقدمة وتوصيف المقرر",
+        "المفاهيم الأساسية",
+        "الأدوات والبيئة العملية",
+        "تطبيق عملي أول",
+        "الموضوع الثاني",
+        "التطبيق عليه",
+        "الموضوع الثالث",
+        "التطبيق عليه",
+        "الموضوع الرابع",
+        "المراجعة النصفية",
+        "الموضوع الخامس",
+        "مشروع صغير",
+        "عرض المشاريع والمراجعة النهائية",
+    ];
+
+    private static readonly string[] Practice =
+    [
+        "جهّزوا الأسئلة قبل المحاضرة، والتمرين في آخر المحاضرة بيتصحح في المعمل.",
+        "المحاضرة نظرية، ووراها معمل تطبيقي على نفس الموضوع.",
+        "ركّزوا على الأمثلة اللي في السلايدات؛ في معمل الأسبوع ده هنحل زيها خطوة بخطوة.",
+        "الموضوع ده بيتبني على اللي قبله، فراجعوا سلايدات الأسبوع اللي فات قبل المحاضرة.",
+    ];
+
+    private static async Task SeedEveryWeekAsync(
+        IAppDbContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var offerings = await context
+            .CourseOfferings.AsNoTracking()
+            .Include(x => x.Course)
+            .Include(x => x.Term)
+            .ToListAsync(cancellationToken);
+        if (offerings.Count == 0)
+            return;
+
+        var termIds = offerings.Select(x => x.TermId).Distinct().ToList();
+        var types = await context
+            .TermWeeks.AsNoTracking()
+            .Where(x => termIds.Contains(x.TermId))
+            .ToListAsync(cancellationToken);
+
+        var existing = await context
+            .CurriculumWeeks.AsNoTracking()
+            .Select(x => new { x.CourseOfferingId, x.WeekNumber })
+            .ToListAsync(cancellationToken);
+        var taken = existing
+            .Select(x => (x.CourseOfferingId, x.WeekNumber))
+            .ToHashSet();
+
+        // Weeks that were written in English by the earlier demo seed read as leftovers next to
+        // the Arabic outline, so the same week gets the course's own topic instead.
+        var existingWeeks = await context
+            .CurriculumWeeks
+            .Where(x => x.IsPublished)
+            .ToListAsync(cancellationToken);
+        var repaired = 0;
+        foreach (var week in existingWeeks)
+        {
+            var offering = offerings.FirstOrDefault(x => x.Id == week.CourseOfferingId);
+            if (offering is null || !Outlines.TryGetValue(offering.Course.Code, out var own))
+                continue;
+            if (week.Title.Any(c => c >= 0x0600 && c <= 0x06FF))
+                continue;
+            var topic = own[(week.WeekNumber - 1) % own.Length];
+            week.Title = topic;
+            week.Objectives =
+                $"محاضرة الأسبوع {week.WeekNumber}: {topic}. "
+                + Practice[(week.WeekNumber - 1) % Practice.Length];
+            repaired++;
+        }
+        if (repaired > 0)
+            await context.SaveChangesAsync(cancellationToken);
+
+        var created = new List<CurriculumWeek>();
+        foreach (var offering in offerings)
+        {
+            var weeks = Application.Modules.Academic.TermWeeks.TermCalendar.Weeks(
+                offering.Term.StartDate,
+                offering.Term.EndDate
+            );
+            var outline = Outlines.TryGetValue(offering.Course.Code, out var own)
+                ? own
+                : GenericOutline;
+            var overrides = types
+                .Where(x => x.TermId == offering.TermId)
+                .ToDictionary(x => x.WeekNumber, x => x.Type);
+
+            foreach (var week in weeks)
+            {
+                // A holiday or exam week keeps its number; it just does not hold a lecture.
+                if (overrides.TryGetValue(week.Number, out var type) && !type.IsTeaching())
+                    continue;
+                if (taken.Contains((offering.Id, week.Number)))
+                    continue;
+
+                var topic = outline[(week.Number - 1) % outline.Length];
+                created.Add(
+                    new CurriculumWeek
+                    {
+                        CourseOfferingId = offering.Id,
+                        WeekNumber = week.Number,
+                        Title = topic,
+                        Objectives =
+                            $"محاضرة الأسبوع {week.Number}: {topic}. "
+                            + Practice[(week.Number - 1) % Practice.Length],
+                        IsPublished = true,
+                    }
+                );
+            }
+        }
+
+        if (created.Count == 0)
+            return;
+
+        await context.CurriculumWeeks.AddRangeAsync(created, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+
+        var resources = new List<CurriculumResource>();
+        foreach (var week in created)
+        {
+            var code = offerings.First(x => x.Id == week.CourseOfferingId).Course.Code;
+            resources.Add(
+                new CurriculumResource
+                {
+                    CurriculumWeekId = week.Id,
+                    Title = $"سلايدات الأسبوع {week.WeekNumber}",
+                    ResourceType = ResourceType.Pdf,
+                    Url = $"https://example.com/{code.ToLowerInvariant()}/w{week.WeekNumber}-slides.pdf",
+                    IsPublic = true,
+                }
+            );
+            if (week.WeekNumber % 3 == 0)
+            {
+                resources.Add(
+                    new CurriculumResource
+                    {
+                        CurriculumWeekId = week.Id,
+                        Title = $"تمرين الأسبوع {week.WeekNumber}",
+                        ResourceType = ResourceType.Link,
+                        Url = $"https://example.com/{code.ToLowerInvariant()}/w{week.WeekNumber}-practice",
+                        IsPublic = true,
+                    }
+                );
+            }
+        }
+        await context.CurriculumResources.AddRangeAsync(resources, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     public static async Task SeedAsync(
         IAppDbContext context,
         CancellationToken cancellationToken = default
     )
     {
         await SeedExamplesAsync(context, cancellationToken);
+        await SeedEveryWeekAsync(context, cancellationToken);
 
         var offering = await context
             .CourseOfferings.Include(x => x.Course)
