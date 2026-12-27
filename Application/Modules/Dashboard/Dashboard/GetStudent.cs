@@ -52,6 +52,7 @@ public sealed class GetStudent(
         Guid AssessmentItemId,
         string Title,
         string CourseCode,
+        string CourseTitle,
         decimal? Score,
         decimal MaxScore,
         DateTimeOffset? At
@@ -136,6 +137,7 @@ public sealed class GetStudent(
                 r.AssessmentItemId,
                 r.AssessmentItem.Title,
                 r.AssessmentItem.CourseOffering.Course.Code,
+                r.AssessmentItem.CourseOffering.Course.Title,
                 r.Score,
                 r.AssessmentItem.MaxScore,
                 r.UpdatedAt ?? r.CreatedAt

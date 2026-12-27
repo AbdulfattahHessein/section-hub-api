@@ -11,11 +11,102 @@ namespace Database.Seeders;
 /// </summary>
 internal static class CurriculumSeedData
 {
+    /// <summary>
+    /// Two or three weeks written the way a TA actually writes them, on the courses that exist,
+    /// so the weekly content is visible without anyone typing anything. Idempotent: a week that
+    /// already has content is left alone.
+    /// </summary>
+    private static readonly (string Code, int Week, string Title, string Body, string LinkTitle, string Url)[] Examples =
+    [
+        (
+            "CS351",
+            5,
+            "الجدولة في أنظمة التشغيل",
+            "النهارده هنقارن بين خوارزميات الجدولة: FCFS و Round Robin و Priority. "
+                + "ركّزوا على حساب متوسط زمن الانتظار لكل خوارزمية، وهنشوف الفرق بينها على نفس مجموعة العمليات في المعمل.",
+            "سلايدات المحاضرة",
+            "https://example.com/cs351/w5-scheduling.pdf"
+        ),
+        (
+            "CS401",
+            4,
+            "معمل الشبكات: إعداد الراوتر",
+            "المعمل ده عملي بالكامل: هنوصل الشبكة ونظبط عنوان IP لكل جهاز، وبعدها نتأكد إن الأجهزة شايفة بعض "
+                + "بأمر ping. جهّزوا الكابل واللابتوب قبل المعمل.",
+            "خطوات المعمل",
+            "https://example.com/cs401/lab4-router.pdf"
+        ),
+        (
+            "CS101",
+            2,
+            "الجداول في Excel",
+            "أول أسبوع عملي في Excel: إدخال البيانات في جدول، ثم استخدام SUM و AVERAGE و IF. "
+                + "التمرين في آخر المحاضرة بيتصحح في المعمل.",
+            "ملف التمرين",
+            "https://example.com/cs101/w2-excel.xlsx"
+        ),
+    ];
+
+    private static async Task SeedExamplesAsync(
+        IAppDbContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        foreach (var example in Examples)
+        {
+            var offering = await context
+                .CourseOfferings.Include(x => x.Course)
+                .Include(x => x.Term)
+                    .ThenInclude(x => x.AcademicYear)
+                .Where(x =>
+                    x.Course.Code == example.Code
+                    && x.Term.AcademicYear.Name == AcademicSeedData.YearName
+                )
+                .OrderBy(x => x.Term.TermType)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (offering is null)
+                continue;
+
+            var exists = await context.CurriculumWeeks.AnyAsync(
+                x => x.CourseOfferingId == offering.Id && x.WeekNumber == example.Week,
+                cancellationToken
+            );
+            if (exists)
+                continue;
+
+            var week = new CurriculumWeek
+            {
+                CourseOfferingId = offering.Id,
+                WeekNumber = example.Week,
+                Title = example.Title,
+                Objectives = example.Body,
+                IsPublished = true,
+            };
+            await context.CurriculumWeeks.AddAsync(week, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
+
+            await context.CurriculumResources.AddAsync(
+                new CurriculumResource
+                {
+                    CurriculumWeekId = week.Id,
+                    Title = example.LinkTitle,
+                    ResourceType = ResourceType.Pdf,
+                    Url = example.Url,
+                    IsPublic = true,
+                },
+                cancellationToken
+            );
+            await context.SaveChangesAsync(cancellationToken);
+        }
+    }
+
     public static async Task SeedAsync(
         IAppDbContext context,
         CancellationToken cancellationToken = default
     )
     {
+        await SeedExamplesAsync(context, cancellationToken);
+
         var offering = await context
             .CourseOfferings.Include(x => x.Course)
             .Include(x => x.Term)

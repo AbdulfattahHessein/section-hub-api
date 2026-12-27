@@ -36,6 +36,7 @@ public sealed class GetStaff(
     );
 
     public sealed record LastSessionDto(
+        string CourseTitle,
         string CourseCode,
         string SectionNumber,
         DateOnly Date,
@@ -56,6 +57,7 @@ public sealed class GetStaff(
             {
                 x.Id,
                 x.CourseOffering.Course.Code,
+                Title = x.CourseOffering.Course.Title,
                 x.SectionNumber,
                 TermStart = x.CourseOffering.Term.StartDate,
                 TermEnd = x.CourseOffering.Term.EndDate,
@@ -89,6 +91,7 @@ public sealed class GetStaff(
                 s.Id,
                 s.Date,
                 Code = s.Section.CourseOffering.Course.Code,
+                Title = s.Section.CourseOffering.Course.Title,
                 s.Section.SectionNumber,
             })
             .ToListAsync(ct);
@@ -134,6 +137,7 @@ public sealed class GetStaff(
             lastMarkedSection is null || lastMarked is null
                 ? null
                 : new LastSessionDto(
+                    lastMarkedSection.Title,
                     lastMarkedSection.Code,
                     lastMarkedSection.SectionNumber,
                     lastMarked.Date,
