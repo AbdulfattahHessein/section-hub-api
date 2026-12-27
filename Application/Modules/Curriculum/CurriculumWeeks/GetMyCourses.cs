@@ -34,18 +34,31 @@ public sealed class GetMyCourses(IAppDbContext context, IUserContext userContext
         if (scope is not null)
             offerings = offerings.Where(x => scope.Contains(x.Id));
 
+        // Materialise first, map after: the enum-to-int cast and the year name are not worth
+        // asking the SQL translator to guess at, and a failure here is a 500 on a student's page.
         var rows = await offerings
             .OrderBy(x => x.Course.Code)
-            .Select(x => new Response
+            .Select(x => new
             {
                 CourseOfferingId = x.Id,
                 CourseCode = x.Course.Code,
                 CourseTitle = x.Course.Title,
-                TermType = (int)x.Term.TermType,
-                TermName = x.Term.AcademicYear.Name,
+                x.Term.TermType,
+                YearName = x.Term.AcademicYear.Name,
             })
             .ToListAsync(ct);
 
-        return rows;
+        var response = rows
+            .Select(x => new Response
+            {
+                CourseOfferingId = x.CourseOfferingId,
+                CourseCode = x.CourseCode,
+                CourseTitle = x.CourseTitle,
+                TermType = (int)x.TermType,
+                TermName = x.YearName,
+            })
+            .ToList();
+
+        return response;
     }
 }
