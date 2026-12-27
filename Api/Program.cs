@@ -134,6 +134,8 @@ app.MapHealthChecks("/health");
 
 await app.ApplyDatabaseAutoMigrationAsync();
 
+await app.ApplyDemoDataResetAsync();
+
 await app.ApplySeedDataAsync();
 
 await app.ApplyNoticeRepairsAsync();

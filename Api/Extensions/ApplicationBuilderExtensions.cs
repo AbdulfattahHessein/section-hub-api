@@ -29,6 +29,16 @@ public static class ApplicationBuilderExtensions
         /// attendance notices sent under the old denominator, rewritten from each student's own
         /// record. Idempotent — a repaired row no longer matches what it looks for.
         /// </summary>
+        /// <summary>
+        /// The demo wipe, when the flag file is there. Runs before the seeders so they rebuild on
+        /// empty tables, and after migrations so the schema is the one being filled.
+        /// </summary>
+        public async Task ApplyDemoDataResetAsync()
+        {
+            if (app.Settings.SeedData)
+                await DemoDataResetExtensions.ApplyDemoDataResetAsync(app);
+        }
+
         public async Task ApplyNoticeRepairsAsync()
         {
             if (app.Settings.AutoMigration)

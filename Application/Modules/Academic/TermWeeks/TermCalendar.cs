@@ -10,22 +10,28 @@ public static class TermCalendar
 {
     public sealed record Week(int Number, DateTimeOffset Start, DateTimeOffset End);
 
+    /// <summary>The Saturday on or before <paramref name="date"/>: the first day of its week.</summary>
+    public static DateTime StartOfWeek(DateTime date) =>
+        date.AddDays(-(((int)date.DayOfWeek + 1) % 7));
+
     public static List<Week> Weeks(DateTimeOffset start, DateTimeOffset end)
     {
         var weeks = new List<Week>();
         if (end < start) return weeks;
 
-        var cursor = start.Date;
+        // A week runs Saturday to Friday here, so the first week starts on the Saturday on or
+        // before the term's first day and the last one runs to its Friday: a term of thirteen
+        // whole weeks then reads as thirteen weeks, not thirteen-and-a-bit.
+        var cursor = StartOfWeek(start.Date);
         var last = end.Date;
         var number = 1;
         while (cursor <= last)
         {
-            var weekEnd = cursor.AddDays(6);
             weeks.Add(
                 new Week(
                     number,
                     new DateTimeOffset(cursor, start.Offset),
-                    new DateTimeOffset(weekEnd > last ? last : weekEnd, start.Offset)
+                    new DateTimeOffset(cursor.AddDays(6), start.Offset)
                 )
             );
             cursor = cursor.AddDays(7);

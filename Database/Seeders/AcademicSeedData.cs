@@ -70,8 +70,11 @@ internal static class AcademicSeedData
             {
                 AcademicYearId = year.Id,
                 TermType = TermType.Fall,
-                StartDate = new DateTimeOffset(2026, 9, 20, 0, 0, 0, TimeSpan.Zero),
-                EndDate = new DateTimeOffset(2027, 1, 15, 0, 0, 0, TimeSpan.Zero),
+                // The week runs Saturday to Friday: 19 Sep 2026 to 18 Dec 2026 is exactly
+                // thirteen weeks. The dates stay editable in the admin UI, and the week count is
+                // always derived from them, never stored.
+                StartDate = new DateTimeOffset(2026, 9, 19, 0, 0, 0, TimeSpan.Zero),
+                EndDate = new DateTimeOffset(2026, 12, 18, 0, 0, 0, TimeSpan.Zero),
                 IsCurrent = true,
             };
             await context.Terms.AddAsync(fall, cancellationToken);
@@ -95,8 +98,9 @@ internal static class AcademicSeedData
             {
                 AcademicYearId = year.Id,
                 TermType = TermType.Spring,
-                StartDate = new DateTimeOffset(2027, 2, 1, 0, 0, 0, TimeSpan.Zero),
-                EndDate = new DateTimeOffset(2027, 6, 15, 0, 0, 0, TimeSpan.Zero),
+                // Saturday 6 Feb 2027 to Friday 2 Jul 2027: exactly twenty-one weeks.
+                StartDate = new DateTimeOffset(2027, 2, 6, 0, 0, 0, TimeSpan.Zero),
+                EndDate = new DateTimeOffset(2027, 7, 2, 0, 0, 0, TimeSpan.Zero),
                 IsCurrent = false,
             };
             await context.Terms.AddAsync(spring, cancellationToken);
