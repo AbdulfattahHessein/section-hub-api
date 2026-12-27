@@ -44,6 +44,11 @@ public static class DependencyInjection
         // Expires and matches section swap requests outside the request pipeline.
         services.AddHostedService<SwapCycleWorker>();
 
+        // Sends the weekly absence warnings on Friday morning while a term is running. The runner
+        // is registered too: the admin action calls it directly so a run can be proved on demand.
+        services.AddSingleton<AbsenceWarningRunner>();
+        services.AddHostedService<AbsenceWarningWorker>();
+
         services.ConfigureHttpJsonOptions(options =>
         {
             // This makes enums appear as strings in the OpenAPI spec and Scalar UI

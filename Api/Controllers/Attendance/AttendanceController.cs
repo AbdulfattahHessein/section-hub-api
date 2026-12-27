@@ -94,6 +94,49 @@ public sealed class AttendanceController(IMediator mediator) : ApiController(med
         CancellationToken ct
     ) => await HandleAsync(command, ct);
 
+    /// <summary>
+    /// The weekly absence-warning pass, as the schedule sees it: when it next runs, when it last
+    /// ran and whether a term is running now.
+    /// </summary>
+    [HasPermission(Permissions.Attendance.Settings)]
+    [HttpGet("warnings/schedule")]
+    public ActionResult<object> WarningSchedule(
+        [FromServices] Api.Background.AbsenceWarningRunner runner
+    )
+    {
+        var marker = runner.ReadMarker();
+        var now = DateTimeOffset.UtcNow;
+
+        return Ok(
+            new
+            {
+                day = "Friday",
+                hourLocal = Application.Modules.Attendance.Warnings.AbsenceWarningSchedule.RunHourLocal,
+                timeZone = Application.Modules.Attendance.Warnings.AbsenceWarningSchedule.Zone.Id,
+                nextRunAt = Application.Modules.Attendance.Warnings.AbsenceWarningSchedule.NextRun(now),
+                lastRunOn = marker?.LastRunOn,
+                lastRunAt = marker?.LastRunAt,
+                lastSent = marker?.WarningsSent ?? 0,
+                lastTrigger = marker?.Trigger,
+            }
+        );
+    }
+
+    /// <summary>
+    /// Runs the pass now, whatever the day: the schedule's own code path, so proving it does not
+    /// mean waiting for a Friday. Idempotent, so a second call reports nothing new.
+    /// </summary>
+    [HasPermission(Permissions.Attendance.Settings)]
+    [HttpPost("warnings/run-now")]
+    public async Task<ActionResult<object>> RunWarningsNow(
+        [FromServices] Api.Background.AbsenceWarningRunner runner,
+        CancellationToken ct
+    )
+    {
+        var outcome = await runner.RunAsync(force: true, trigger: "manual", ct);
+        return Ok(outcome);
+    }
+
     /// <summary>Opens QR check-in (or rotates the code if one is already live).</summary>
     [HasPermission(Permissions.Attendance.Create)]
     [HttpPost("sessions/{sessionId:guid}/check-in-code")]
