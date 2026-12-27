@@ -47,6 +47,14 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         public required SessionStatus Status { get; init; }
         public string? ChangeReason { get; init; }
         public DateTimeOffset? AttendanceClosedAt { get; init; }
+
+        /// <summary>
+        /// The delivery state in one word: cancelled, held, pending, rescheduled or upcoming.
+        /// <see cref="Status"/> records the schedule and never moves; this is the state a reader
+        /// asks about, so no screen has to derive it from two fields and get the rule wrong.
+        /// </summary>
+        public string AttendanceState { get; init; } = AttendanceStates.Upcoming;
+
         public string? AttendanceClosedBy_Name { get; init; }
         public string? AttendanceEditReason { get; init; }
         public Guid? MakeupForSessionId { get; init; }
@@ -104,12 +112,21 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             })
             .ToListAsync(ct);
         var byOffering = terms.ToDictionary(x => x.Id);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
 
         return items
             .Select(item =>
             {
                 if (!byOffering.TryGetValue(item.CourseOfferingId, out var term))
-                    return item;
+                    return item with
+                    {
+                        AttendanceState = AttendanceStates.Of(
+                            item.Status,
+                            item.Date,
+                            item.AttendanceClosedAt,
+                            today
+                        ),
+                    };
 
                 var outside = item.Date.ToDateTime(TimeOnly.MinValue) < term.StartDate.Date
                     || item.Date.ToDateTime(TimeOnly.MinValue) > term.EndDate.Date;
@@ -124,6 +141,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
                 {
                     OutsideTerm = outside,
                     TermWeek = outside ? null : week,
+                    AttendanceState = AttendanceStates.Of(item.Status, item.Date, item.AttendanceClosedAt, today),
                 };
             })
             .ToList();
