@@ -59,8 +59,11 @@ internal static class SectionsSeedData
         if (offerings.Count == 0)
             return;
 
+        // Ordered, not whatever the database returns: the section index picks the TA, so an
+        // unordered list handed the same section to a different TA on every re-seed.
         var tas = await context
             .Users.Where(x => TaEmails.Contains(x.Email))
+            .OrderBy(x => x.Email)
             .ToListAsync(cancellationToken);
         var labs = await context
             .Venues.Where(x => LabNames.Contains(x.Name))

@@ -1,5 +1,7 @@
+using System.Text;
 using Application.Database;
 using Domain.Modules.Attendance;
+using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +23,9 @@ internal static class SessionsSeedData
         // computed from the Saturday-to-Friday grid, so a session's stored week and the week its
         // date falls in are always the same number.
         var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
+
+        // Who misses what, decided once from stable keys so a re-seed tells the same story.
+        var absencePlan = await BuildAbsencePlanAsync(context, cancellationToken);
 
         var sections = await context
             .Sections.Include(x => x.Staff)
@@ -117,7 +122,9 @@ internal static class SessionsSeedData
                 // students absent often enough that the watch list has something true to show.
                 for (var i = 0; i < studentIds.Count; i++)
                 {
-                    var absent = IsAbsent(studentIds[i], week);
+                    var absent =
+                        absencePlan.TryGetValue(studentIds[i], out var missedWeeks)
+                        && missedWeeks.Contains(week);
                     await context.AttendanceRecords.AddAsync(
                         new AttendanceRecord
                         {
@@ -138,34 +145,64 @@ internal static class SessionsSeedData
     }
 
     /// <summary>
-    /// A student's absence profile, stable across runs and spread like a real cohort: most
-    /// students miss almost nothing, a few miss a lot. The old pattern absent every ninth
-    /// student-week put a third of the faculty past the warning line, which makes the rule
-    /// itself look broken instead of the attendance.
+    /// Which weeks each student misses, drawn once per seed from a key that survives a reset:
+    /// the address, not the generated id. Two students carry the absence story (one far past
+    /// the denial line, one just past the warning line) and everyone else misses a single week
+    /// at most, which is under the 15% warning line. The point is that the dashboard tile and
+    /// the watch list read the same number after every reset, instead of drifting with the ids.
     /// </summary>
-    private static bool IsAbsent(Guid studentId, int week)
+    private static async Task<Dictionary<Guid, HashSet<int>>> BuildAbsencePlanAsync(
+        IAppDbContext context,
+        CancellationToken cancellationToken
+    )
     {
-        var bucket = Stable(studentId, 0) % 100;
-        var rate = bucket < 82 ? 2 : bucket < 92 ? 8 : 30;
-        return Stable(studentId, week) % 100 < rate;
+        var students = await context
+            .Users.AsNoTracking()
+            .Where(x => x.UserType == UserType.Student && x.Email != null)
+            .OrderBy(x => x.Email)
+            .Select(x => new { x.Id, x.Email })
+            .ToListAsync(cancellationToken);
+
+        var ranked = students
+            .Select(x => new { x.Id, x.Email, Rank = StableText(x.Email!) })
+            .OrderBy(x => x.Rank)
+            .ThenBy(x => x.Email)
+            .ToList();
+
+        var plan = new Dictionary<Guid, HashSet<int>>();
+
+        // Four missed weeks of thirteen is ~31%; three is ~23%. One at each line, so the watch
+        // list shows a denial and a warning rather than two of the same.
+        var heavy = new[] { new[] { 3, 6, 9, 12 }, new[] { 4, 8, 11 } };
+        for (var i = 0; i < ranked.Count && i < heavy.Length; i++)
+            plan[ranked[i].Id] = heavy[i].ToHashSet();
+
+        foreach (var student in ranked.Skip(heavy.Length))
+        {
+            var draw = StableText(student.Email + ":week");
+            if (draw % 5 != 0)
+                continue;
+
+            plan[student.Id] = [2 + draw % 11];
+        }
+
+        return plan;
     }
 
     /// <summary>
-    /// Deterministic 0-999 draw for a student and a week. FNV-1a alone is not enough here: the
-    /// seeded ids share a long prefix, so neighbouring ids hashed alike and nearly every student
-    /// landed in the same bucket. The splitmix64 finalizer spreads them.
+    /// Deterministic 0-999 draw for a string. FNV-1a alone is not enough: the seeded addresses
+    /// differ in their last characters only, so the splitmix64 finalizer spreads the buckets.
     /// </summary>
-    private static int Stable(Guid id, int salt)
+    private static int StableText(string value)
     {
         unchecked
         {
             var hash = 1469598103934665603UL;
-            foreach (var b in id.ToByteArray())
+            foreach (var b in Encoding.UTF8.GetBytes(value))
             {
                 hash ^= b;
                 hash *= 1099511628211UL;
             }
-            hash ^= (ulong)(uint)salt * 0x9E3779B97F4A7C15UL;
             hash ^= hash >> 30;
             hash *= 0xBF58476D1CE4E5B9UL;
             hash ^= hash >> 27;

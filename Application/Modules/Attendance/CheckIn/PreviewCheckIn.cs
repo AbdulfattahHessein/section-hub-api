@@ -70,6 +70,7 @@ public sealed class PreviewCheckIn(
                 x.OpensAt,
                 x.ExpiresAt,
                 x.RevokedAt,
+                x.PausedAt,
                 SessionId = x.Session.Id,
                 x.Session.SectionId,
                 x.Session.WeekNumber,
@@ -93,8 +94,14 @@ public sealed class PreviewCheckIn(
 
         // An old step is exactly what a forwarded screenshot looks like: the page says the
         // code expired, and asks for a fresh scan rather than a retry.
+        //
+        // A paused window is the exception: the TA stopped the rotation on purpose, so the code
+        // on the projector is the one derived at the instant of the pause. Comparing it against
+        // the clock would expire the very QR the room is looking at, and the student would be
+        // told to ask for a code that is already on screen. SubmitCheckIn already honours this.
         var rotateSeconds = (await settings.GetAsync(ct)).CheckInRotateSeconds;
-        if (!CheckInToken.Matches(code.Token, code.PublicId, rotating, now, rotateSeconds))
+        var comparedAt = code.PausedAt ?? now;
+        if (!CheckInToken.Matches(code.Token, code.PublicId, rotating, comparedAt, rotateSeconds))
             return AttendanceCheckInCode.Errors.Expired();
 
         var me = userContext.UserId;

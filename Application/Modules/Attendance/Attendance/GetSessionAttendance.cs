@@ -23,7 +23,8 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
         string? CheckInIp,
         DateTimeOffset? MarkedAt,
         Guid? MarkerId,
-        DateTimeOffset? CheckedInAt
+        DateTimeOffset? CheckedInAt,
+        AttendanceSource Source
     );
 
     public sealed record Response
@@ -58,6 +59,12 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
 
         /// <summary>The address a QR confirmation came from; null for a row a TA wrote.</summary>
         public string? CheckInIp { get; init; }
+
+        /// <summary>
+        /// Who put the row on the sheet: the TA's own marking, or the student's phone. The badge
+        /// in the sheet draws from this, and so does anything that has to tell the two apart.
+        /// </summary>
+        public AttendanceSource? Source { get; init; }
 
         /// <summary>
         /// True when another student on this sheet confirmed from the same address. Detection,
@@ -100,7 +107,8 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
                 x.CheckInIp,
                 x.UpdatedAt ?? x.CreatedAt,
                 x.UpdatedBy ?? x.CreatedBy,
-                x.CheckedInAt
+                x.CheckedInAt,
+                x.Source
             ))
             .ToDictionaryAsync(x => x.StudentId, ct);
 
@@ -189,6 +197,7 @@ public sealed class GetSessionAttendance(IAppDbContext context, IUserContext use
                         : null,
                 ConfirmedAt = rec?.CheckedInAt,
                 CheckInIp = rec?.CheckInIp,
+                Source = rec?.Source,
                 SharesCheckInIp =
                     rec?.CheckInIp is { Length: > 0 } ip && ipGroups.GetValueOrDefault(ip) > 1,
             };
