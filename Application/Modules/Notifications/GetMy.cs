@@ -1,6 +1,7 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Common.Pagination;
+using Domain.Modules.Identity;
 using Domain.Modules.Sections;
 using Application.Database;
 using Application.Database.Extensions;
@@ -63,6 +64,10 @@ public sealed class GetMy(IAppDbContext context, IUserContext userContext)
             })
             .ToPagedListAsync(query.Page, query.PageSize, ct);
 
+        // An absence warning is about a section: the student opens their own section page, where
+        // the rate and the sessions behind it are; staff open the flagged list they work from.
+        var readerIsStudent = userContext.UserType == UserType.Student;
+
         var items = page
             .Items.Select(n => new Response(
                 n.Id,
@@ -71,7 +76,15 @@ public sealed class GetMy(IAppDbContext context, IUserContext userContext)
                 n.Message,
                 n.RelatedEntityId,
                 n.RelatedEntityType,
-                n.SessionId is { } sessionId ? $"/attendance/{sessionId}" : null,
+                n.SessionId is { } sessionId
+                    ? $"/attendance/{sessionId}"
+                    : n.RelatedEntityType == nameof(Section) && n.RelatedEntityId is { } sectionId
+                        ? (
+                            readerIsStudent
+                                ? $"/my-section/{sectionId}"
+                                : "/attendance/watch"
+                        )
+                        : null,
                 n.IsRead,
                 n.CreatedAtUtc
             ))

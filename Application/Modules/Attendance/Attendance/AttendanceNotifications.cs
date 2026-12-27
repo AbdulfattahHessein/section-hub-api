@@ -2,6 +2,7 @@ using System.Globalization;
 using Application.Common.Academic;
 using Application.Common.Attendance;
 using Application.Database;
+using Application.Modules.Attendance.Warnings;
 using Application.Services.Notifications;
 using Domain.Modules.Academic;
 using Domain.Modules.Attendance;
@@ -137,57 +138,20 @@ internal static class AttendanceNotifications
         if (!crossedWarning && !crossedDenial)
             return;
 
-        // A single mark can jump both lines at once; the severe one is what the student reads.
-        var isDenial = crossedDenial;
+        // A single mark can jump both lines at once; the digest reports the level it landed on.
 
-        var studentName = await context
-            .Users.Where(user => user.Id == record.StudentId)
-            .Select(user => user.Name)
-            .SingleAsync(ct);
-
-        var sectionNumber = session.Section.SectionNumber;
-        var courseLabel = await context
-            .CourseOfferings.Where(o => o.Id == offeringId)
-            .Select(o => o.Course.Code)
-            .SingleAsync(ct);
-        var percent = percentAfter;
-        var message = AttendanceNotificationText.Student(
-            courseLabel, sectionNumber, absentAfter, teachingWeeks, percent, isDenial
-        );
-
-        await notifications.NotifyAsync(
+        // One message per level for the whole student, listing every course they crossed in —
+        // the same digest the weekly pass sends, so a mark and a run cannot say it differently.
+        // The mark this handler is about is not saved yet, so it rides along as the delta.
+        await AbsenceWarningDigest.SendForStudentAsync(
+            context,
+            notifications,
+            settings,
             record.StudentId,
-            NotificationType.Attendance,
-            AttendanceNotificationText.StudentTitle(isDenial),
-            message,
-            record.Id,
-            nameof(AttendanceRecord),
-            ct
-        );
-
-        var staff = await context
-            .SectionStaff.Where(entry => entry.SectionId == session.SectionId)
-            .Select(entry => entry.TA_UserId)
-            .Distinct()
-            .ToListAsync(ct);
-
-        if (staff.Count == 0)
-            return;
-
-        // The TA is a different reader: third person, and the next step named. Pasting the
-        // student's "بلغت نسبة غيابك" at them addressed the wrong person.
-        var staffMessage = AttendanceNotificationText.Staff(
-            studentName, courseLabel, sectionNumber, absentAfter, teachingWeeks, percent, isDenial
-        );
-
-        await notifications.NotifyManyAsync(
-            staff,
-            NotificationType.Attendance,
-            AttendanceNotificationText.StaffTitle(isDenial),
-            staffMessage,
-            record.Id,
-            nameof(AttendanceRecord),
-            ct
+            pendingOfferingId: offeringId,
+            pendingIsNew: isNewRecord,
+            pendingWasAbsent: wasAbsent,
+            ct: ct
         );
     }
 }
