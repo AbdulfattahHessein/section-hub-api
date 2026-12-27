@@ -48,7 +48,7 @@ internal static class DemoUsersSeedData
         ("م. ريم عادل", "ta4@sectionhub.local", Role.Names.TA, UserType.TeachingAssistant, null),
         ("م. كريم عزت", "ta5@sectionhub.local", Role.Names.TA, UserType.TeachingAssistant, null),
         (
-            "طالب تجريبي",
+            "أدهم صابر",
             "student@sectionhub.local",
             Role.Names.Student,
             UserType.Student,

@@ -32,7 +32,17 @@ public sealed class GetStaff(
         DateOnly? PendingAttendanceSessionDate,
         string? PendingAttendanceSessionLabel,
         LastSessionDto? LastSession,
-        int RiskStudentsCount
+        int RiskStudentsCount,
+        // The queue itself, oldest first, so the card can show what the number counts instead
+        // of sending the reader to one session and leaving the rest unnamed.
+        List<PendingSessionDto> PendingAttendanceSessions
+    );
+
+    public sealed record PendingSessionDto(
+        Guid Id,
+        DateOnly Date,
+        string Label,
+        string CourseTitle
     );
 
     public sealed record LastSessionDto(
@@ -65,7 +75,7 @@ public sealed class GetStaff(
             .ToListAsync(ct);
 
         if (sections.Count == 0)
-            return new Response(0, null, null, null, null, 0);
+            return new Response(0, null, null, null, null, 0, []);
 
         var sectionIds = sections.Select(x => x.Id).ToList();
         var today = query.Date ?? DateOnly.FromDateTime(DateTime.Today);
@@ -178,7 +188,16 @@ public sealed class GetStaff(
             firstPending?.Date,
             firstPending is null ? null : $"{firstPending.Code} — {firstPending.SectionNumber}",
             lastSession,
-            riskCount
+            riskCount,
+            pending
+                .Take(6)
+                .Select(x => new PendingSessionDto(
+                    x.Id,
+                    x.Date,
+                    $"{x.Code} — {x.SectionNumber}",
+                    x.Title
+                ))
+                .ToList()
         );
     }
 }
