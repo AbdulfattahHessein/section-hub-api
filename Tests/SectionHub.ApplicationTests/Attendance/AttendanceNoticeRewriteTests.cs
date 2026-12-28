@@ -18,14 +18,15 @@ public sealed class AttendanceNoticeRewriteTests
     {
         var result = AttendanceNoticeRewrite.Rewrite(
             new OldNotice("مريم أحمد", "S3", Absent: 1, TeachingWeeks: 13, WasStaffCopy: true, ClaimedDenial: true),
-            Denial
+            Denial,
+            "CS101"
         );
 
         Assert.Equal(8, result.Percent);
         Assert.True(result.ClaimWithdrawn);
         Assert.Equal("إنذار غياب طالب", result.Title);
         Assert.StartsWith(
-            "بلغت نسبة غياب مريم أحمد في سكشن S3 8٪ من الترم: 1 غياب من 13 أسبوع. راجع كشف الحضور.",
+            "بلغت نسبة غياب مريم أحمد في CS101 — سكشن S3 8٪ من الترم: 1 غياب من 13 أسبوع. راجع كشف الحضور.",
             result.Message
         );
         Assert.Contains("صُحّح هذا الإشعار", result.Message);
@@ -38,13 +39,14 @@ public sealed class AttendanceNoticeRewriteTests
     {
         var result = AttendanceNoticeRewrite.Rewrite(
             new OldNotice("مريم أحمد", "S3", Absent: 1, TeachingWeeks: 13, WasStaffCopy: false, ClaimedDenial: true),
-            Denial
+            Denial,
+            "CS101"
         );
 
         Assert.True(result.ClaimWithdrawn);
         Assert.Equal("تنبيه غياب", result.Title);
         Assert.StartsWith(
-            "بلغت نسبة غيابك في سكشن S3: 1 غياب من 13 أسبوع = 8٪ من الترم.",
+            "بلغت نسبة غيابك في CS101 — سكشن S3: 1 غياب من 13 أسبوع = 8٪ من الترم.",
             result.Message
         );
         Assert.DoesNotContain("مريم أحمد", result.Message);
@@ -56,36 +58,35 @@ public sealed class AttendanceNoticeRewriteTests
     {
         var result = AttendanceNoticeRewrite.Rewrite(
             new OldNotice("أحمد محمود", "S3", Absent: 4, TeachingWeeks: 13, WasStaffCopy: true, ClaimedDenial: true),
-            Denial
+            Denial,
+            "CS101"
         );
 
         Assert.Equal(31, result.Percent);
         Assert.False(result.ClaimWithdrawn);
         Assert.Equal("إنذار حرمان طالب", result.Title);
         Assert.Equal(
-            "وصل أحمد محمود إلى نطاق الحرمان في سكشن S3: 4 غياب من 13 أسبوع = 31٪ من الترم."
+            "وصل أحمد محمود إلى نطاق الحرمان في CS101 — سكشن S3: 4 غياب من 13 أسبوع = 31٪ من الترم."
                 + " راجع كشف الحضور.",
             result.Message
         );
     }
 
     [Fact]
-    public void No_rewritten_notice_carries_a_session_denominator_or_a_latin_digit()
+    public void No_rewritten_notice_carries_a_session_denominator_or_an_arabic_indic_digit()
     {
         foreach (var staff in new[] { true, false })
         {
             var result = AttendanceNoticeRewrite.Rewrite(
                 new OldNotice("مريم أحمد", "S3", Absent: 1, TeachingWeeks: 13, staff, ClaimedDenial: true),
-                Denial
+                Denial,
+                "CS101"
             );
 
             Assert.DoesNotContain("جلسة", result.Message);
             Assert.DoesNotContain("من 2 جلسة", result.Message);
             Assert.Contains("من 13 أسبوع", result.Message);
-            Assert.DoesNotContain(
-                result.Message.Replace("S3", "سكشن"),
-                c => c is >= '0' and <= '9'
-            );
+            Assert.DoesNotContain(result.Message, c => c is >= '\u0660' and <= '\u0669');
         }
     }
 }

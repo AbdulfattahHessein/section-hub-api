@@ -60,6 +60,22 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         public Guid? MakeupForSessionId { get; init; }
     };
 
+    /// <summary>
+    /// The delivery state on a row the selector produced. The list and the single-session read
+    /// both call this, so one session cannot answer "held" on one screen and "upcoming" on the
+    /// next: the rule lives in <see cref="AttendanceStates"/> and the wiring lives here.
+    /// </summary>
+    public static Response WithAttendanceState(Response item, DateOnly today) =>
+        item with
+        {
+            AttendanceState = AttendanceStates.Of(
+                item.Status,
+                item.Date,
+                item.AttendanceClosedAt,
+                today
+            ),
+        };
+
     public static Expression<Func<ActualSectionSession, Response>> Selector =>
         s => new Response
         {
@@ -118,15 +134,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             .Select(item =>
             {
                 if (!byOffering.TryGetValue(item.CourseOfferingId, out var term))
-                    return item with
-                    {
-                        AttendanceState = AttendanceStates.Of(
-                            item.Status,
-                            item.Date,
-                            item.AttendanceClosedAt,
-                            today
-                        ),
-                    };
+                    return WithAttendanceState(item, today);
 
                 var outside = item.Date.ToDateTime(TimeOnly.MinValue) < term.StartDate.Date
                     || item.Date.ToDateTime(TimeOnly.MinValue) > term.EndDate.Date;
@@ -137,11 +145,10 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
                 );
                 var week = (item.Date.DayNumber - DateOnly.FromDateTime(gridStart).DayNumber) / 7 + 1;
 
-                return item with
+                return WithAttendanceState(item, today) with
                 {
                     OutsideTerm = outside,
                     TermWeek = outside ? null : week,
-                    AttendanceState = AttendanceStates.Of(item.Status, item.Date, item.AttendanceClosedAt, today),
                 };
             })
             .ToList();

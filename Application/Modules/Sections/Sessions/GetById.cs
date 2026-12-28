@@ -25,6 +25,9 @@ public sealed class GetById(IAppDbContext context, IUserContext userContext)
         if (session is null)
             return User.Errors.Forbidden();
 
-        return session;
+        // The selector leaves the delivery state at its default; the list fills it afterwards.
+        // A single session used to be handed back unfilled, so a closed past session read
+        // "upcoming" here while the list called the same row "held".
+        return GetAll.WithAttendanceState(session, DateOnly.FromDateTime(DateTime.UtcNow.Date));
     }
 }
