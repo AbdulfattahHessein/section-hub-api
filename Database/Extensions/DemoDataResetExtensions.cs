@@ -144,7 +144,9 @@ public static class DemoDataResetExtensions
 
             Report(
                 $"done; {rows} rows backed up to {backupDirectory}; {seeded} users seeded;"
-                    + $" absence warnings {warnings}"
+                    + $" absence warnings {warnings};"
+                    + " every record got a new id, so links and bookmarks saved before the reset"
+                    + " no longer resolve, and saved UI settings go back to their defaults"
             );
 
             logger.LogWarning(
