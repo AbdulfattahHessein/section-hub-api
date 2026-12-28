@@ -23,7 +23,8 @@ public sealed class PdfService : IPdfService
         string title,
         IReadOnlyList<string> headers,
         IReadOnlyList<IReadOnlyList<string?>> rows,
-        string? footer = null
+        string? footer = null,
+        IReadOnlyList<float>? columnWeights = null
     )
     {
         using var stream = new MemoryStream();
@@ -50,7 +51,15 @@ public sealed class PdfService : IPdfService
                                     table.ColumnsDefinition(columns =>
                                     {
                                         for (var i = 0; i < headers.Count; i++)
-                                            columns.RelativeColumn();
+                                        {
+                                            // A weight per column when the sheet asks for one;
+                                            // equal shares otherwise.
+                                            var weight =
+                                                columnWeights is not null && i < columnWeights.Count
+                                                    ? columnWeights[i]
+                                                    : 1f;
+                                            columns.RelativeColumn(weight);
+                                        }
                                     });
 
                                     table.Header(header =>

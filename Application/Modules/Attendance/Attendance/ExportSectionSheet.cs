@@ -60,13 +60,10 @@ public sealed class ExportSectionSheet(
         if (section is null)
             return Domain.Modules.Identity.User.Errors.Forbidden();
 
-        // The same rule as every other section-scoped read: an admin sees every section, a TA
-        // only the ones they teach.
+        // The same rule as every other section-scoped read: TeachingSectionIds returns null for
+        // an unrestricted reader (an admin), and the sections a TA teaches or leads otherwise.
         var scope = context.TeachingSectionIds(userContext);
-        if (
-            !userContext.IsAdmin
-            && (scope is null || !await scope.AnyAsync(id => id == query.SectionId, ct))
-        )
+        if (scope is not null && !await scope.AnyAsync(id => id == query.SectionId, ct))
             return Domain.Modules.Identity.User.Errors.Forbidden();
 
         var sessions = await context
@@ -116,12 +113,12 @@ public sealed class ExportSectionSheet(
         // The session columns carry the week number and the date, so a printed sheet can be
         // matched to the timetable without the screen in front of you.
         var headers = new List<string> { "الطالب", "الكود" };
+        // Date only: a week number and a date in one narrow cell flips order on paper, and the
+        // dates already line up with the timetable the department reads.
         headers.AddRange(
-            sessions.Select(s =>
-                $"أ{s.WeekNumber} · {s.Date.ToString("dd/MM", CultureInfo.InvariantCulture)}"
-            )
+            sessions.Select(s => s.Date.ToString("dd/MM", CultureInfo.InvariantCulture))
         );
-        headers.AddRange(["حضر", "غاب", "نسبة الغياب", "الحالة"]);
+        headers.AddRange(["حضر", "غاب", "غياب %", "الحالة"]);
 
         var rows = new List<IReadOnlyList<string?>>(roster.Count);
         foreach (var student in roster)
@@ -192,9 +189,46 @@ public sealed class ExportSectionSheet(
             _ => new FileDownloadResult(
                 $"{baseName}.pdf",
                 "application/pdf",
-                pdf.CreateReport(title, headers, rows, footer)
+                pdf.CreateReport(
+                    title,
+                    PdfHeaders(headers),
+                    rows.Select(r =>
+                            (IReadOnlyList<string?>)
+                                new[] { $"{r[0]} — {r[1]}" }.Concat(r.Skip(2)).ToList()
+                        )
+                        .ToList(),
+                    footer,
+                    Weights(sessions.Count)
+                )
             ),
         };
+    }
+
+    /// <summary>
+    /// On paper the name and the code share one cell. Eighteen equal columns on A4 squeezed both
+    /// and split every code across two lines; a workbook keeps them separate, where a reader
+    /// filters by code.
+    /// </summary>
+    private static IReadOnlyList<string> PdfHeaders(IReadOnlyList<string> headers)
+    {
+        var merged = new List<string> { "الطالب · الكود" };
+        merged.AddRange(headers.Skip(2));
+        return merged;
+    }
+
+    /// <summary>
+    /// Column widths for the printed sheet: the name needs to stay on one line, the code needs
+    /// its ten digits, and a tick needs almost nothing. Equal columns squeezed both and wrapped
+    /// every name onto two lines.
+    /// </summary>
+    private static IReadOnlyList<float> Weights(int sessionCount)
+    {
+        var weights = new List<float> { 4.0f };
+        // A dd/MM header is six characters; at 1.45 units it stays on one line, and the four
+        // totals columns need room for their own words.
+        weights.AddRange(Enumerable.Repeat(1.45f, sessionCount));
+        weights.AddRange([1.15f, 1.15f, 1.3f, 1.25f]);
+        return weights;
     }
 
     /// <summary>A cell has room for one glyph, so the sheet uses the letter each status starts with.</summary>
