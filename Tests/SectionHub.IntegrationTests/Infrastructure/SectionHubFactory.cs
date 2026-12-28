@@ -23,7 +23,31 @@ namespace SectionHub.IntegrationTests.Infrastructure;
 /// </remarks>
 public sealed class SectionHubFactory : WebApplicationFactory<Program>
 {
-    private readonly string _database = $"SectionHub_IntegrationTests_{Guid.NewGuid():N}";
+    /// <summary>
+    /// Where the run gets its database. Unset: a throwaway database on the local SQL Server, created
+    /// and dropped by the run. Set (SECTIONHUB_TEST_CONNECTION): that database is used as it is and
+    /// never dropped, so a run can target a server the local machine does not host - and so the
+    /// database survives the run and the suite stays runnable.
+    /// </summary>
+    private static readonly string? ExternalConnection = Environment.GetEnvironmentVariable(
+        "SECTIONHUB_TEST_CONNECTION"
+    );
+
+    private readonly string _database =
+        ExternalConnection is null
+            ? $"SectionHub_IntegrationTests_{Guid.NewGuid():N}"
+            : DatabaseNameOf(ExternalConnection);
+
+    private static string DatabaseNameOf(string connection) =>
+        connection
+            .Split(';', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Split('=', 2))
+            .Where(pair => pair.Length == 2 && pair[0].Trim().Equals("Database", StringComparison.OrdinalIgnoreCase))
+            .Select(pair => pair[1].Trim())
+            .FirstOrDefault()
+        ?? throw new InvalidOperationException(
+            "SECTIONHUB_TEST_CONNECTION has no Database= entry: " + connection
+        );
 
     public const string AdminEmail = "admin@sectionhub.local";
     public const string AdminPassword = "Admin@123456";
@@ -34,7 +58,8 @@ public sealed class SectionHubFactory : WebApplicationFactory<Program>
     {
         Environment.SetEnvironmentVariable(
             "ConnectionStrings__DefaultConnection",
-            $"Server=.;Database={_database};Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true;Pooling=False"
+            ExternalConnection
+                ?? $"Server=.;Database={_database};Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true;Pooling=False"
         );
         Environment.SetEnvironmentVariable("Settings__AutoMigration", "true");
         Environment.SetEnvironmentVariable("Settings__SeedData", "true");
@@ -102,7 +127,9 @@ public sealed class SectionHubFactory : WebApplicationFactory<Program>
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        // Only a database this run created is dropped: an external one belongs to whoever
+        // pointed the run at it and must still be there for the next run.
+        if (disposing && ExternalConnection is null)
         {
             try
             {
