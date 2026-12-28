@@ -24,7 +24,18 @@ public static class DemoDataResetExtensions
     /// <summary>What the last reset did, written where the file manager can read it.</summary>
     public const string ResultFileName = "demo-reset-result.txt";
 
-    public static async Task ApplyDemoDataResetAsync(this IApplicationBuilder app)
+    public static Task<bool> ApplyDemoDataResetAsync(this IApplicationBuilder app) =>
+        app.ApplyDemoDataResetAsync(force: false);
+
+    /// <summary>
+    /// The same wipe and reseed, without the flag file. Only for an admin asking on purpose:
+    /// <paramref name="force"/> is what the one-shot admin endpoint passes, because the flag
+    /// could not be delivered on the host. Returns false when there was nothing to do.
+    /// </summary>
+    public static async Task<bool> ApplyDemoDataResetAsync(
+        this IApplicationBuilder app,
+        bool force
+    )
     {
         var environment = app.ApplicationServices.GetRequiredService<IHostEnvironment>();
 
@@ -35,8 +46,8 @@ public static class DemoDataResetExtensions
             .Select(path => Path.Combine(path!, FlagFileName))
             .ToList();
 
-        var flag = candidates.FirstOrDefault(File.Exists);
-        if (flag is null) return;
+        var flag = force ? null : candidates.FirstOrDefault(File.Exists);
+        if (!force && flag is null) return false;
 
         var resultFile = Path.Combine(environment.ContentRootPath, ResultFileName);
         void Report(string line) =>
@@ -125,10 +136,11 @@ public static class DemoDataResetExtensions
                 logger.LogError(
                     "Demo data was wiped but the seeders put nothing back; the flag is still in place."
                 );
-                return;
+                return false;
             }
 
-            File.Delete(flag);
+            if (flag is not null)
+                File.Delete(flag);
 
             Report(
                 $"done; {rows} rows backed up to {backupDirectory}; {seeded} users seeded;"
@@ -142,12 +154,15 @@ public static class DemoDataResetExtensions
                 tables.Count,
                 seeded
             );
+
+            return true;
         }
         catch (Exception ex)
         {
             // Leave the flag in place so the wipe can be retried, and do not start on half-deleted data.
             Report($"failed: {ex.GetType().Name}: {ex.Message}");
             logger.LogError(ex, "Demo data reset failed; the flag is still in place.");
+            return false;
         }
     }
 
