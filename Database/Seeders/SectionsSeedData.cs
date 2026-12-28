@@ -130,8 +130,11 @@ internal static class SectionsSeedData
                 // different numbers (one section per number per offering), so the number picks
                 // the lab and the three courses in one slot end up in three labs.
                 var lab = labs[(n - 1) % labs.Count];
+                // Any slot at all, not one on this weekday: a section's meeting gets moved by
+                // hand (a clash fix, a room change), and re-adding the seeded one on the next
+                // start would put the very clash back that someone just cleared.
                 var slotExists = await context.SectionScheduleSlots.AnyAsync(
-                    x => x.SectionId == section.Id && x.DayOfWeek == slot.Day,
+                    x => x.SectionId == section.Id,
                     cancellationToken
                 );
                 if (!slotExists)
