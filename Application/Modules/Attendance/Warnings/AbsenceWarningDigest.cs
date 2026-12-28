@@ -44,8 +44,8 @@ public static class AbsenceWarningDigest
         {
             1 => "مقرر واحد",
             2 => "مقررين",
-            <= 10 => $"{ArabicDigits.Of(count)} مقررات",
-            _ => $"{ArabicDigits.Of(count)} مقرراً",
+            <= 10 => $"{DisplayNumber.Of(count)} مقررات",
+            _ => $"{DisplayNumber.Of(count)} مقرراً",
         };
 
     private static string Listing(IEnumerable<FlaggedCourse> courses) =>
@@ -53,7 +53,7 @@ public static class AbsenceWarningDigest
             " · ",
             courses
                 .OrderBy(c => c.CourseCode, StringComparer.Ordinal)
-                .Select(c => $"{c.CourseCode} {ArabicDigits.Of(c.Percent)}٪")
+                .Select(c => $"{c.CourseCode} {DisplayNumber.Of(c.Percent)}٪")
         );
 
     public static string StudentTitle(bool isDenial) =>

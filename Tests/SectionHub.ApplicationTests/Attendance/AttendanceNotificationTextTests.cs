@@ -23,7 +23,7 @@ public sealed class AttendanceNotificationTextTests
 
         Assert.Equal(15, percent);
         Assert.Equal(
-            "بلغت نسبة غيابك في سكشن S3: ٢ غياب من ١٣ أسبوع = ١٥٪ من الترم.",
+            "بلغت نسبة غيابك في سكشن S3: 2 غياب من 13 أسبوع = 15٪ من الترم.",
             AttendanceNotificationText.Student(Section, 2, TeachingWeeks, percent, isDenial: false)
         );
         Assert.Equal("تنبيه غياب", AttendanceNotificationText.StudentTitle(isDenial: false));
@@ -35,7 +35,7 @@ public sealed class AttendanceNotificationTextTests
         var percent = TermWeeks.AbsencePercent(2, TeachingWeeks, 2);
 
         Assert.Equal(
-            "بلغت نسبة غياب أحمد محمود في سكشن S3 ١٥٪ من الترم: ٢ غياب من ١٣ أسبوع. راجع كشف الحضور.",
+            "بلغت نسبة غياب أحمد محمود في سكشن S3 15٪ من الترم: 2 غياب من 13 أسبوع. راجع كشف الحضور.",
             AttendanceNotificationText.Staff(Student, Section, 2, TeachingWeeks, percent, isDenial: false)
         );
         Assert.Equal("إنذار غياب طالب", AttendanceNotificationText.StaffTitle(isDenial: false));
@@ -48,7 +48,7 @@ public sealed class AttendanceNotificationTextTests
 
         Assert.Equal(31, percent);
         Assert.Equal(
-            "بلغت نسبة غيابك في سكشن S3: ٤ غياب من ١٣ أسبوع = ٣١٪ من الترم."
+            "بلغت نسبة غيابك في سكشن S3: 4 غياب من 13 أسبوع = 31٪ من الترم."
                 + " وصلت لنطاق الحرمان — تواصل مع معيد السكشن فوراً.",
             AttendanceNotificationText.Student(Section, 4, TeachingWeeks, percent, isDenial: true)
         );
@@ -61,7 +61,7 @@ public sealed class AttendanceNotificationTextTests
         var percent = TermWeeks.AbsencePercent(4, TeachingWeeks, 4);
 
         Assert.Equal(
-            "وصل أحمد محمود إلى نطاق الحرمان في سكشن S3: ٤ غياب من ١٣ أسبوع = ٣١٪ من الترم."
+            "وصل أحمد محمود إلى نطاق الحرمان في سكشن S3: 4 غياب من 13 أسبوع = 31٪ من الترم."
                 + " راجع كشف الحضور.",
             AttendanceNotificationText.Staff(Student, Section, 4, TeachingWeeks, percent, isDenial: true)
         );
@@ -82,8 +82,8 @@ public sealed class AttendanceNotificationTextTests
         foreach (var text in texts)
         {
             Assert.DoesNotContain("جلسة", text);
-            Assert.DoesNotContain("من ٢ جلسة", text);
-            Assert.Contains("من ١٣ أسبوع", text);
+            Assert.DoesNotContain("من 2 جلسة", text);
+            Assert.Contains("من 13 أسبوع", text);
             // Arabic-Indic digits only: a Latin digit next to an Arabic screen reads as another
             // number. The section label is a name, not a number, so it is set aside first.
             Assert.DoesNotContain(text.Replace(Section, "سكشن"), c => c is >= '0' and <= '9');

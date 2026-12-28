@@ -78,7 +78,7 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
             + $" · خط التحذير {watch.Value.WarningPercent.ToString(CultureInfo.InvariantCulture)}%"
             + $" · خط المنع {watch.Value.DenialPercent.ToString(CultureInfo.InvariantCulture)}%";
 
-        var title = $"متابعة الغياب — {ArabicDate(DateTimeOffset.Now)}";
+        var title = $"متابعة الغياب — {DisplayDate(DateTimeOffset.Now)}";
 
         // The workbook keeps the totals as its last row: a spreadsheet is read by summing
         // columns, and a row is what a reader can select and reuse.
@@ -132,19 +132,6 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
         return System.Text.Encoding.UTF8.GetBytes("\uFEFF" + string.Join("\r\n", lines));
     }
 
-    private static string ArabicDate(DateTimeOffset value) =>
-        ToArabicDigits(value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
-
-    private static string ToArabicDigits(string value)
-    {
-        Span<char> buffer = stackalloc char[value.Length];
-
-        for (var i = 0; i < value.Length; i++)
-        {
-            var c = value[i];
-            buffer[i] = c is >= '0' and <= '9' ? (char)('\u0660' + (c - '0')) : c;
-        }
-
-        return new string(buffer);
-    }
+    private static string DisplayDate(DateTimeOffset value) =>
+        value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 }

@@ -82,7 +82,7 @@ public sealed class ExportSessionReport(
                 r =>
                     r.MarkedAt is null
                         ? null
-                        : $"{ArabicDate(r.MarkedAt.Value.ToLocalTime())} {r.MarkedAt.Value.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)}"
+                        : $"{DisplayDate(r.MarkedAt.Value.ToLocalTime())} {r.MarkedAt.Value.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)}"
 
             ),
             ("ملاحظات", Note),
@@ -134,7 +134,7 @@ public sealed class ExportSessionReport(
         // digits on the 24-hour clock. Mixed scripts in one sheet read as two sources.
         var timeRange = $"\u2066{session.StartTime:HH:mm}-{session.EndTime:HH:mm}\u2069";
         var title =
-            $"كشف حضور {session.CourseTitle} ({session.CourseCode}) — {session.SectionNumber} | الأسبوع {session.WeekNumber} | {ArabicDate(session.Date)} {timeRange} | {session.VenueName} | {session.TaName}";
+            $"كشف حضور {session.CourseTitle} ({session.CourseCode}) — {session.SectionNumber} | الأسبوع {session.WeekNumber} | {DisplayDate(session.Date)} {timeRange} | {session.VenueName} | {session.TaName}";
 
         var baseName =
             $"attendance-{session.CourseCode}-{session.SectionNumber}-W{session.WeekNumber}".Replace(' ', '-');
@@ -154,28 +154,12 @@ public sealed class ExportSessionReport(
         };
     }
 
-    /// <summary>
-    /// dd/MM/yyyy in Arabic-Indic digits. .NET's ar-EG culture does not substitute the digits on
-    /// its own on Linux, so the mapping is explicit rather than hoped for.
-    /// </summary>
-    private static string ArabicDate(DateTimeOffset value) =>
-        ToArabicDigits(value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+    /// <summary>dd/MM/yyyy in Latin digits, the only digit shape the site uses.</summary>
+    private static string DisplayDate(DateTimeOffset value) =>
+        value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
-    private static string ArabicDate(DateOnly value) =>
-        ToArabicDigits(value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
-
-    private static string ToArabicDigits(string value)
-    {
-        Span<char> buffer = stackalloc char[value.Length];
-
-        for (var i = 0; i < value.Length; i++)
-        {
-            var c = value[i];
-            buffer[i] = c is >= '0' and <= '9' ? (char)('\u0660' + (c - '0')) : c;
-        }
-
-        return new string(buffer);
-    }
+    private static string DisplayDate(DateOnly value) =>
+        value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
     private static string StatusText(AttendanceStatus? status) =>
         status switch

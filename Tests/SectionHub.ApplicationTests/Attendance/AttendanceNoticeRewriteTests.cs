@@ -25,7 +25,7 @@ public sealed class AttendanceNoticeRewriteTests
         Assert.True(result.ClaimWithdrawn);
         Assert.Equal("إنذار غياب طالب", result.Title);
         Assert.StartsWith(
-            "بلغت نسبة غياب مريم أحمد في سكشن S3 ٨٪ من الترم: ١ غياب من ١٣ أسبوع. راجع كشف الحضور.",
+            "بلغت نسبة غياب مريم أحمد في سكشن S3 8٪ من الترم: 1 غياب من 13 أسبوع. راجع كشف الحضور.",
             result.Message
         );
         Assert.Contains("صُحّح هذا الإشعار", result.Message);
@@ -44,7 +44,7 @@ public sealed class AttendanceNoticeRewriteTests
         Assert.True(result.ClaimWithdrawn);
         Assert.Equal("تنبيه غياب", result.Title);
         Assert.StartsWith(
-            "بلغت نسبة غيابك في سكشن S3: ١ غياب من ١٣ أسبوع = ٨٪ من الترم.",
+            "بلغت نسبة غيابك في سكشن S3: 1 غياب من 13 أسبوع = 8٪ من الترم.",
             result.Message
         );
         Assert.DoesNotContain("مريم أحمد", result.Message);
@@ -63,7 +63,7 @@ public sealed class AttendanceNoticeRewriteTests
         Assert.False(result.ClaimWithdrawn);
         Assert.Equal("إنذار حرمان طالب", result.Title);
         Assert.Equal(
-            "وصل أحمد محمود إلى نطاق الحرمان في سكشن S3: ٤ غياب من ١٣ أسبوع = ٣١٪ من الترم."
+            "وصل أحمد محمود إلى نطاق الحرمان في سكشن S3: 4 غياب من 13 أسبوع = 31٪ من الترم."
                 + " راجع كشف الحضور.",
             result.Message
         );
@@ -80,8 +80,8 @@ public sealed class AttendanceNoticeRewriteTests
             );
 
             Assert.DoesNotContain("جلسة", result.Message);
-            Assert.DoesNotContain("من ٢ جلسة", result.Message);
-            Assert.Contains("من ١٣ أسبوع", result.Message);
+            Assert.DoesNotContain("من 2 جلسة", result.Message);
+            Assert.Contains("من 13 أسبوع", result.Message);
             Assert.DoesNotContain(
                 result.Message.Replace("S3", "سكشن"),
                 c => c is >= '0' and <= '9'

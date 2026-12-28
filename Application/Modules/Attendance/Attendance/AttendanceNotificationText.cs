@@ -24,8 +24,8 @@ public static class AttendanceNotificationText
     /// so "سكشن S1" alone could be any of them.</summary>
     /// <summary>The shape the absence page uses: ٢ غياب من ١٣ أسبوع = ١٥٪ من الترم.</summary>
     public static string Fraction(int absent, int teachingWeeks, int percent) =>
-        $"{ArabicDigits.Of(absent)} غياب من {ArabicDigits.Of(teachingWeeks)} أسبوع"
-        + $" = {ArabicDigits.Of(percent)}٪ من الترم";
+        $"{DisplayNumber.Of(absent)} غياب من {DisplayNumber.Of(teachingWeeks)} أسبوع"
+        + $" = {DisplayNumber.Of(percent)}٪ من الترم";
 
     /// <summary>What the student reads: second person, their own rate, and the next step if it is severe.</summary>
     public static string Student(
@@ -54,7 +54,7 @@ public static class AttendanceNotificationText
             ? $"وصل {studentName} إلى نطاق الحرمان في {courseLabel} — سكشن {sectionNumber}:"
                 + $" {Fraction(absent, teachingWeeks, percent)}. راجع كشف الحضور."
             : $"بلغت نسبة غياب {studentName} في {courseLabel} — سكشن {sectionNumber}"
-                + $" {ArabicDigits.Of(percent)}٪ من الترم:"
-                + $" {ArabicDigits.Of(absent)} غياب من {ArabicDigits.Of(teachingWeeks)} أسبوع."
+                + $" {DisplayNumber.Of(percent)}٪ من الترم:"
+                + $" {DisplayNumber.Of(absent)} غياب من {DisplayNumber.Of(teachingWeeks)} أسبوع."
                 + " راجع كشف الحضور.";
 }
