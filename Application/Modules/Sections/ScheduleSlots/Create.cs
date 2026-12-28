@@ -1,6 +1,7 @@
 using Application.Authentication;
 using Application.Common.Academic;
 using Application.Common.CQRS;
+using Application.Common.Sections;
 using Application.Common.Venues;
 using Application.Database;
 using Application.Database.Extensions;
@@ -14,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Modules.Sections.ScheduleSlots;
 
 public sealed class Create(IAppDbContext context, IUserContext userContext)
-    : IResultRequestHandler<Create.Command, BaseResponse>
+    : IResultRequestHandler<Create.Command, SlotSaveResponse>
 {
     public sealed record Command(
         Guid SectionId,
@@ -22,7 +23,7 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
         DayOfWeek DayOfWeek,
         TimeOnly StartTime,
         TimeOnly EndTime
-    ) : IResultRequest<BaseResponse>, IGuardArchivedYear
+    ) : IResultRequest<SlotSaveResponse>, IGuardArchivedYear
     {
         public Task<Guid?> ResolveAcademicYearIdAsync(IAppDbContext db, CancellationToken ct) =>
             AcademicYearResolver.FromSectionAsync(db, SectionId, ct);
@@ -41,7 +42,10 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
         }
     }
 
-    public async Task<Result<BaseResponse>> Handle(Command command, CancellationToken ct = default)
+    public async Task<Result<SlotSaveResponse>> Handle(
+        Command command,
+        CancellationToken ct = default
+    )
     {
         if (!await context.Sections.AnyAsync(x => x.Id == command.SectionId, ct))
             return Section.Errors.NotFound(command.SectionId);
@@ -53,16 +57,15 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
         if (!await context.Venues.AnyAsync(x => x.Id == command.VenueId, ct))
             return Venue.Errors.NotFound(command.VenueId);
 
-        if (
-            await context.HasSlotConflictAsync(
-                command.VenueId,
-                command.DayOfWeek,
-                command.StartTime,
-                command.EndTime,
-                ct: ct
-            )
-        )
-            return SectionScheduleSlot.Errors.VenueConflict();
+        // A clash is reported, not refused: see SlotClashes for why the guard became a warning.
+        var clashes = await context.FindSlotClashesAsync(
+            command.SectionId,
+            command.VenueId,
+            command.DayOfWeek,
+            command.StartTime,
+            command.EndTime,
+            ct: ct
+        );
 
         var slot = new SectionScheduleSlot
         {
@@ -76,6 +79,6 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
         context.SectionScheduleSlots.Add(slot);
         await context.SaveChangesAsync(ct);
 
-        return new BaseResponse(slot.Id);
+        return new SlotSaveResponse(slot.Id, clashes);
     }
 }

@@ -20,18 +20,18 @@ public sealed class ScheduleSlotsController(IMediator mediator) : ApiController(
 
     [HasPermission(Permissions.ScheduleSlots.Create)]
     [HttpPost]
-    public async Task<ActionResult<BaseResponse>> CreateSlot(
+    public async Task<ActionResult<SlotSaveResponse>> CreateSlot(
         Create.Command command,
         CancellationToken ct
     ) => await HandleAsync(command, ct);
 
     [HasPermission(Permissions.ScheduleSlots.Update)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult> UpdateSlot(
+    public async Task<ActionResult<SlotSaveResponse>> UpdateSlot(
         Guid id,
         Update.Command command,
         CancellationToken ct
-    ) => await HandleNoContentAsync(command with { Id = id }, ct);
+    ) => await HandleAsync(command with { Id = id }, ct);
 
     [HasPermission(Permissions.ScheduleSlots.Delete)]
     [HttpDelete("{id:guid}")]

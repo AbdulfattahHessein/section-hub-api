@@ -81,6 +81,7 @@ internal static class SectionsSeedData
             .ToListAsync(cancellationToken);
 
         var sectionIndex = 0;
+        var offeringIndex = 0;
         foreach (var offering in offerings)
         {
             for (var n = 1; n <= SectionsPerOffering; n++)
@@ -120,8 +121,15 @@ internal static class SectionsSeedData
                     );
                 }
 
-                var slot = Slots[sectionIndex % Slots.Length];
-                var lab = labs[sectionIndex % labs.Count];
+                // A student is enrolled in the same section number of every offering (the split
+                // below is round-robin over one ordered list), so the slot has to depend on the
+                // offering as well: with sectionIndex alone, three of a student's six sections
+                // landed on Monday 10:00 and three on Thursday 12:00.
+                var slot = Slots[(offeringIndex + n - 1) % Slots.Length];
+                // Same idea for the room: two sections can only share a slot when they carry
+                // different numbers (one section per number per offering), so the number picks
+                // the lab and the three courses in one slot end up in three labs.
+                var lab = labs[(n - 1) % labs.Count];
                 var slotExists = await context.SectionScheduleSlots.AnyAsync(
                     x => x.SectionId == section.Id && x.DayOfWeek == slot.Day,
                     cancellationToken
@@ -144,6 +152,7 @@ internal static class SectionsSeedData
                 sectionIndex++;
             }
 
+            offeringIndex++;
             await context.SaveChangesAsync(cancellationToken);
 
             // Split all students across this offering's sections (round-robin).
