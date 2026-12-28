@@ -70,6 +70,31 @@ public sealed class AttendanceController(IMediator mediator) : ApiController(med
     public async Task<ActionResult> DownloadReportExcel(Guid sessionId, CancellationToken ct) =>
         await ReportFile(sessionId, ExportSessionReport.ReportFormat.Excel, ct);
 
+    /// <summary>The whole-term sheet for one section, as a printable file.</summary>
+    [HasPermission(Permissions.Attendance.View)]
+    [HttpGet("sections/{sectionId:guid}/sheet.pdf")]
+    public async Task<ActionResult> DownloadSectionSheetPdf(Guid sectionId, CancellationToken ct) =>
+        await SectionSheetFile(sectionId, ExportSectionSheet.ReportFormat.Pdf, ct);
+
+    /// <summary>The same sheet as a workbook, for a TA who keeps their own totals.</summary>
+    [HasPermission(Permissions.Attendance.View)]
+    [HttpGet("sections/{sectionId:guid}/sheet.xlsx")]
+    public async Task<ActionResult> DownloadSectionSheetExcel(Guid sectionId, CancellationToken ct) =>
+        await SectionSheetFile(sectionId, ExportSectionSheet.ReportFormat.Excel, ct);
+
+    private async Task<ActionResult> SectionSheetFile(
+        Guid sectionId,
+        ExportSectionSheet.ReportFormat format,
+        CancellationToken ct
+    )
+    {
+        var result = await Mediator.Send(new ExportSectionSheet.Query(sectionId, format), ct);
+        if (result.IsFailed)
+            return ApiResult(Result.Failure(result.Error));
+
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+    }
+
     private async Task<ActionResult> ReportFile(
         Guid sessionId,
         ExportSessionReport.ReportFormat format,
