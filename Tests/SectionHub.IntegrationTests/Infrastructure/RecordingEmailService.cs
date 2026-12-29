@@ -23,6 +23,9 @@ public sealed class RecordingEmailService : IEmailService
 
     public string SupportEmail => "support@sectionhub.local";
 
+    /// <summary>The tests exercise the staging and the flush, so the channel counts as wired.</summary>
+    public bool IsConfigured => true;
+
     public Task SendAsync(
         string to,
         string subject,

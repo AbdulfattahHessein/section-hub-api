@@ -1,13 +1,18 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Services.Emails;
 using Domain.Common;
 using Domain.Modules.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Notifications;
 
-public sealed class GetMySettings(IAppDbContext context, IUserContext userContext)
+public sealed class GetMySettings(
+    IAppDbContext context,
+    IUserContext userContext,
+    IEmailService email
+)
     : IResultRequestHandler<GetMySettings.Query, GetMySettings.Response>
 {
     public sealed record Query() : IResultRequest<Response>;
@@ -20,7 +25,9 @@ public sealed class GetMySettings(IAppDbContext context, IUserContext userContex
         bool SendInSystem,
         bool SendViaEmail,
         bool SendViaSms,
-        string? NotificationEmail
+        string? NotificationEmail,
+        /// <summary>Whether the deployment can deliver mail at all. The screen is built from it.</summary>
+        bool EmailAvailable
     );
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
@@ -42,7 +49,8 @@ public sealed class GetMySettings(IAppDbContext context, IUserContext userContex
             settings.SendInSystem,
             settings.SendViaEmail,
             settings.SendViaSms,
-            settings.NotificationEmail
+            settings.NotificationEmail,
+            email.IsConfigured
         );
     }
 }

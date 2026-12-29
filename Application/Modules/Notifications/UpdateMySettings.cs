@@ -1,6 +1,7 @@
 using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Services.Emails;
 using Domain.Common;
 using Domain.Modules.Identity;
 using Domain.Modules.Notifications;
@@ -8,7 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Notifications;
 
-public sealed class UpdateMySettings(IAppDbContext context, IUserContext userContext)
+public sealed class UpdateMySettings(
+    IAppDbContext context,
+    IUserContext userContext,
+    IEmailService email
+)
     : IResultRequestHandler<UpdateMySettings.Command>
 {
     public sealed record Command(
@@ -47,13 +52,17 @@ public sealed class UpdateMySettings(IAppDbContext context, IUserContext userCon
                 return User.Errors.InvalidNotificationEmail();
         }
 
+        // Email is a promise until the deployment can deliver it: an old screen, or a hand-made
+        // request, cannot switch on a channel that would never send. The stored value stands.
+        var sendViaEmail = email.IsConfigured ? command.SendViaEmail : settings.SendViaEmail;
+
         settings.Update(
             command.NotifySession,
             command.NotifyAttendance,
             command.NotifyCurriculum,
             command.NotifyGrades,
             command.SendInSystem,
-            command.SendViaEmail,
+            sendViaEmail,
             command.SendViaSms
         );
         settings.SetNotificationEmail(address);

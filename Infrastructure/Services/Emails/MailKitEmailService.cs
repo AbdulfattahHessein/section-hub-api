@@ -16,6 +16,16 @@ public sealed class MailKitEmailService(
     private readonly EmailSettingsOptions settings = options.Value;
     public string SupportEmail => settings.SupportEmail;
 
+    /// <summary>
+    /// The repository's own defaults are placeholders ("CHANGE_ME", empty password), and a
+    /// placeholder credential is the same as none: the channel is declared but not connected.
+    /// </summary>
+    public bool IsConfigured =>
+        !string.IsNullOrWhiteSpace(settings.SmtpServer)
+        && !string.IsNullOrWhiteSpace(settings.SmtpUser)
+        && !string.Equals(settings.SmtpUser, "CHANGE_ME", StringComparison.Ordinal)
+        && !string.IsNullOrWhiteSpace(settings.SmtpPass);
+
     public async Task SendAsync(
         string to,
         string subject,
