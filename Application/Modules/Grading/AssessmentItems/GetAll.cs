@@ -1,13 +1,15 @@
 using System.Linq.Expressions;
+using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Grading;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Grading.AssessmentItems;
 
-public sealed class GetAll(IAppDbContext context)
+public sealed class GetAll(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetAll.Query, List<GetAll.Response>>
 {
     public sealed record Query(Guid? CourseOfferingId) : IResultRequest<List<Response>>;
@@ -35,12 +37,20 @@ public sealed class GetAll(IAppDbContext context)
             MaxScore = a.MaxScore,
         };
 
-    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default) =>
-        await context
-            .AssessmentItems.ApplyFilters(query)
-            .OrderBy(x => x.Title)
-            .Select(Selector)
-            .ToListAsync(ct);
+    public async Task<Result<List<Response>>> Handle(Query query, CancellationToken ct = default)
+    {
+        var items = context.AssessmentItems.ApplyFilters(query);
+
+        // Same row scope as the sections listing: an item belongs to an offering, and a caller
+        // reaches only the offerings they lead, staff, or are enrolled in. Without this, the
+        // optional courseOfferingId was the only thing between a TA and the gradebook structure of
+        // every other course in the term.
+        var scope = context.RelatedOfferingIds(userContext);
+        if (scope is not null)
+            items = items.Where(x => scope.Contains(x.CourseOfferingId));
+
+        return await items.OrderBy(x => x.Title).Select(Selector).ToListAsync(ct);
+    }
 }
 
 file static class Filter
