@@ -26,7 +26,7 @@ public sealed class AttendanceNoticeRewriteTests
         Assert.True(result.ClaimWithdrawn);
         Assert.Equal("إنذار غياب طالب", result.Title);
         Assert.StartsWith(
-            "بلغت نسبة غياب مريم أحمد في CS101 — سكشن S3 8٪ من الترم: 1 غياب من 13 أسبوع. راجع كشف الحضور.",
+            "بلغت نسبة غياب مريم أحمد في CS101 — سكشن S3 8% من الترم: 1 غياب من 13 أسبوع. راجع كشف الحضور.",
             result.Message
         );
         Assert.Contains("صُحّح هذا الإشعار", result.Message);
@@ -46,7 +46,7 @@ public sealed class AttendanceNoticeRewriteTests
         Assert.True(result.ClaimWithdrawn);
         Assert.Equal("تنبيه غياب", result.Title);
         Assert.StartsWith(
-            "بلغت نسبة غيابك في CS101 — سكشن S3: 1 غياب من 13 أسبوع = 8٪ من الترم.",
+            "بلغت نسبة غيابك في CS101 — سكشن S3: 1 غياب من 13 أسبوع = 8% من الترم.",
             result.Message
         );
         Assert.DoesNotContain("مريم أحمد", result.Message);
@@ -66,7 +66,7 @@ public sealed class AttendanceNoticeRewriteTests
         Assert.False(result.ClaimWithdrawn);
         Assert.Equal("إنذار حرمان طالب", result.Title);
         Assert.Equal(
-            "وصل أحمد محمود إلى نطاق الحرمان في CS101 — سكشن S3: 4 غياب من 13 أسبوع = 31٪ من الترم."
+            "وصل أحمد محمود إلى نطاق الحرمان في CS101 — سكشن S3: 4 غياب من 13 أسبوع = 31% من الترم."
                 + " راجع كشف الحضور.",
             result.Message
         );

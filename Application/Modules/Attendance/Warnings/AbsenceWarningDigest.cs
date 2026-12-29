@@ -53,7 +53,7 @@ public static class AbsenceWarningDigest
             " · ",
             courses
                 .OrderBy(c => c.CourseCode, StringComparer.Ordinal)
-                .Select(c => $"{c.CourseCode} {DisplayNumber.Of(c.Percent)}٪")
+                .Select(c => $"{c.CourseCode} {DisplayNumber.Of(c.Percent)}%")
         );
 
     public static string StudentTitle(bool isDenial) =>

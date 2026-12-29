@@ -66,7 +66,7 @@ public static class AttendanceNoticeRewrite
         if (withdrawn)
             message +=
                 $" صُحّح هذا الإشعار: النسبة القديمة كانت على الجلسات المنعقدة،"
-                + $" والنسبة على أسابيع الترم {DisplayNumber.Of(percent)}٪، ولم تبلغ حد الحرمان.";
+                + $" والنسبة على أسابيع الترم {DisplayNumber.Of(percent)}%، ولم تبلغ حد الحرمان.";
 
         return new RewrittenNotice(title, message, withdrawn, percent);
     }

@@ -27,7 +27,7 @@ public sealed class AttendanceNotificationTextTests
 
         Assert.Equal(15, percent);
         Assert.Equal(
-            "بلغت نسبة غيابك في CS101 — سكشن S3: 2 غياب من 13 أسبوع = 15٪ من الترم.",
+            "بلغت نسبة غيابك في CS101 — سكشن S3: 2 غياب من 13 أسبوع = 15% من الترم.",
             AttendanceNotificationText.Student(Course, Section, 2, TeachingWeeks, percent, isDenial: false)
         );
         Assert.Equal("تنبيه غياب", AttendanceNotificationText.StudentTitle(isDenial: false));
@@ -39,7 +39,7 @@ public sealed class AttendanceNotificationTextTests
         var percent = TermWeeks.AbsencePercent(2, TeachingWeeks, 2);
 
         Assert.Equal(
-            "بلغت نسبة غياب أحمد محمود في CS101 — سكشن S3 15٪ من الترم: 2 غياب من 13 أسبوع. راجع كشف الحضور.",
+            "بلغت نسبة غياب أحمد محمود في CS101 — سكشن S3 15% من الترم: 2 غياب من 13 أسبوع. راجع كشف الحضور.",
             AttendanceNotificationText.Staff(Student, Course, Section, 2, TeachingWeeks, percent, isDenial: false)
         );
         Assert.Equal("إنذار غياب طالب", AttendanceNotificationText.StaffTitle(isDenial: false));
@@ -52,7 +52,7 @@ public sealed class AttendanceNotificationTextTests
 
         Assert.Equal(31, percent);
         Assert.Equal(
-            "بلغت نسبة غيابك في CS101 — سكشن S3: 4 غياب من 13 أسبوع = 31٪ من الترم."
+            "بلغت نسبة غيابك في CS101 — سكشن S3: 4 غياب من 13 أسبوع = 31% من الترم."
                 + " وصلت لنطاق الحرمان — تواصل مع معيد السكشن فوراً.",
             AttendanceNotificationText.Student(Course, Section, 4, TeachingWeeks, percent, isDenial: true)
         );
@@ -65,7 +65,7 @@ public sealed class AttendanceNotificationTextTests
         var percent = TermWeeks.AbsencePercent(4, TeachingWeeks, 4);
 
         Assert.Equal(
-            "وصل أحمد محمود إلى نطاق الحرمان في CS101 — سكشن S3: 4 غياب من 13 أسبوع = 31٪ من الترم."
+            "وصل أحمد محمود إلى نطاق الحرمان في CS101 — سكشن S3: 4 غياب من 13 أسبوع = 31% من الترم."
                 + " راجع كشف الحضور.",
             AttendanceNotificationText.Staff(Student, Course, Section, 4, TeachingWeeks, percent, isDenial: true)
         );
