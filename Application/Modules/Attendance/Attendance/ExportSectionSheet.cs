@@ -52,6 +52,7 @@ public sealed class ExportSectionSheet(
             {
                 s.Id,
                 s.SectionNumber,
+                s.MaxCapacity,
                 CourseTitle = s.CourseOffering.Course.Title,
                 CourseCode = s.CourseOffering.Course.Code,
             })
@@ -153,8 +154,12 @@ public sealed class ExportSectionSheet(
             .Distinct()
             .ToList();
 
+        // The printed sheet states the section's size the way the screen does: seated, capacity and
+        // what is left. A department reads this on paper, where nothing can be hovered.
+        var freeSeats = Math.Max(0, section.MaxCapacity - roster.Count);
         var title =
             $"كشف حضور القسم — {section.CourseTitle} ({section.CourseCode}) · سكشن {section.SectionNumber}"
+            + $" · {roster.Count} مشغول من {section.MaxCapacity} · متاح {freeSeats} مقعد"
             + (taNames.Count > 0 ? $" · {string.Join("، ", taNames)}" : string.Empty)
             + $" | {sessions.Count} جلسة · {teachingWeeks} أسبوع في الترم"
             + $" | خط التحذير {settings.WarningAbsencePercent}% · خط المنع {settings.DenialAbsencePercent}%";
