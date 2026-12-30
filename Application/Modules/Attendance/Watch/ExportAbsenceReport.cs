@@ -1,9 +1,12 @@
 using System.Globalization;
 using Application.Common;
 using Application.Common.CQRS;
+using Application.Database;
 using Application.Services.Reports;
 using Domain.Common;
+using Domain.Modules.Academic;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Attendance.Watch;
 
@@ -16,7 +19,12 @@ namespace Application.Modules.Attendance.Watch;
 /// disagree about who is on the list, and the scope rules stay in the one place that owns
 /// them — an administrator's report covers the faculty, a TA's covers their own sections.
 /// </remarks>
-public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelService excel)
+public sealed class ExportAbsenceReport(
+    ISender sender,
+    IAppDbContext context,
+    IPdfService pdf,
+    IExcelService excel
+)
     : IResultRequestHandler<ExportAbsenceReport.Query, FileDownloadResult>
 {
     public enum ReportFormat
@@ -43,7 +51,7 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
             "الكود",
             "المقرر",
             "السكشن",
-            "محسوب",
+            "جلسات معتمدة",
             "الغياب",
             "نسبة الغياب",
             "حضور الجلسات المنعقدة",
@@ -76,9 +84,15 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
         var totals =
             $"الإجمالي: {watch.Value.Students.Count} طالب — إنذار {watch.Value.Students.Count - denial} · حرمان {denial}"
             + $" · خط الإنذار {watch.Value.WarningPercent.ToString(CultureInfo.InvariantCulture)}%"
-            + $" · خط المنع {watch.Value.DenialPercent.ToString(CultureInfo.InvariantCulture)}%";
+            + $" · خط الحرمان {watch.Value.DenialPercent.ToString(CultureInfo.InvariantCulture)}%";
 
-        var title = $"متابعة الغياب — {DisplayDate(DateTimeOffset.Now)}";
+        // A printed list with only a date cannot be told apart from another term's copy, so the
+        // title states the year and the term the rows came from — the same words the app uses.
+        var termLabel = await TermLabelOfAsync(watch.Value.Students.Select(s => s.SectionId), ct);
+        var title =
+            "متابعة الغياب"
+            + (termLabel.Length > 0 ? $" — {termLabel}" : string.Empty)
+            + $" — {DisplayDate(DateTimeOffset.Now)}";
 
         // The workbook keeps the totals as its last row: a spreadsheet is read by summing
         // columns, and a row is what a reader can select and reuse.
@@ -134,4 +148,39 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
 
     private static string DisplayDate(DateTimeOffset value) =>
         value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// «2026/2027 — ترم اول» for the terms the listed sections sit in. One term is the normal
+    /// case; a list that really spans terms names them all rather than picking one and lying.
+    /// </summary>
+    private async Task<string> TermLabelOfAsync(IEnumerable<Guid> sectionIds, CancellationToken ct)
+    {
+        var ids = sectionIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return string.Empty;
+
+        var terms = await context
+            .Sections.AsNoTracking()
+            .Where(s => ids.Contains(s.Id))
+            .Select(s => new
+            {
+                Year = s.CourseOffering.Term.AcademicYear.Name,
+                s.CourseOffering.Term.TermType,
+            })
+            .Distinct()
+            .ToListAsync(ct);
+
+        return string.Join(
+            " · ",
+            terms.Select(t => $"{t.Year} — {TermName(t.TermType)}").Distinct()
+        );
+    }
+
+    private static string TermName(TermType type) =>
+        type switch
+        {
+            TermType.Spring => "ترم ثاني",
+            TermType.Summer => "ترم صيفي",
+            _ => "ترم اول",
+        };
 }
