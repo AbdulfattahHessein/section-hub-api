@@ -67,15 +67,15 @@ public sealed class ExportAbsenceReport(ISender sender, IPdfService pdf, IExcelS
                         // A fraction, not a bare percentage: 0% next to a 15% absence figure
                         // reads as "never showed up", which is a different claim.
                         $"{s.Attended.ToString(CultureInfo.InvariantCulture)} من {s.Marked.ToString(CultureInfo.InvariantCulture)} جلسة",
-                        s.Level == "denial" ? "منع" : "تحذير",
+                        s.Level == "denial" ? "حرمان" : "إنذار",
                     }
             )
             .ToList();
 
         var denial = watch.Value.Students.Count(s => s.Level == "denial");
         var totals =
-            $"الإجمالي: {watch.Value.Students.Count} طالب — تحذير {watch.Value.Students.Count - denial} · منع {denial}"
-            + $" · خط التحذير {watch.Value.WarningPercent.ToString(CultureInfo.InvariantCulture)}%"
+            $"الإجمالي: {watch.Value.Students.Count} طالب — إنذار {watch.Value.Students.Count - denial} · حرمان {denial}"
+            + $" · خط الإنذار {watch.Value.WarningPercent.ToString(CultureInfo.InvariantCulture)}%"
             + $" · خط المنع {watch.Value.DenialPercent.ToString(CultureInfo.InvariantCulture)}%";
 
         var title = $"متابعة الغياب — {DisplayDate(DateTimeOffset.Now)}";

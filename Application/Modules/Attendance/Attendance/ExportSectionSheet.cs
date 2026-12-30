@@ -125,10 +125,19 @@ public sealed class ExportSectionSheet(
         // Date only: a week number and a date in one narrow cell flips order on paper, and the
         // dates already line up with the timetable the department reads. The star marks a session
         // whose attendance is not signed off yet, which is what keeps it out of the percentage.
+        // A 21-session term does not fit "dd/MM" on a landscape page next to the name and the
+        // totals, so past sixteen columns the date is stacked: day over month in the same narrow
+        // column, which keeps every date readable without dropping a session or a name.
+        var stackedDates = sessions.Count > 16;
         headers.AddRange(
             sessions.Select(s =>
-                s.Date.ToString("dd/MM", CultureInfo.InvariantCulture)
-                + (s.AttendanceClosedAt is null ? "*" : string.Empty)
+                (
+                    stackedDates
+                        ? s.Date.ToString("dd", CultureInfo.InvariantCulture)
+                            + "\n"
+                            + s.Date.ToString("MM", CultureInfo.InvariantCulture)
+                        : s.Date.ToString("dd/MM", CultureInfo.InvariantCulture)
+                ) + (s.AttendanceClosedAt is null ? "*" : string.Empty)
             )
         );
         headers.AddRange(["حضر", "غاب", "غياب %", "الحالة"]);
@@ -178,7 +187,7 @@ public sealed class ExportSectionSheet(
             + $" · {roster.Count} مشغول من {section.MaxCapacity} · متاح {freeSeats} مقعد"
             + (taNames.Count > 0 ? $" · {string.Join("، ", taNames)}" : string.Empty)
             + $" | {sessions.Count} جلسة · {approvedCount} معتمدة · {teachingWeeks} أسبوع في الترم"
-            + $" | خط التحذير {settings.WarningAbsencePercent}% · خط المنع {settings.DenialAbsencePercent}%"
+            + $" | خط الإنذار {settings.WarningAbsencePercent}% · خط الحرمان {settings.DenialAbsencePercent}%"
             + (approvedCount < sessions.Count
                 ? " | * جلسة لم يُعتمد حضورها بعد — لا تدخل في النسبة"
                 : string.Empty);
@@ -187,7 +196,7 @@ public sealed class ExportSectionSheet(
         // would make the sheet lie about how many students it lists.
         var footer =
             $"الإجمالي: {roster.Count} طالب · {sessions.Count} جلسة"
-            + $" · تحذير {rows.Count(r => r[^1] == "تحذير")} · منع {rows.Count(r => r[^1] == "منع")}";
+            + $" · إنذار {rows.Count(r => r[^1] == "إنذار")} · حرمان {rows.Count(r => r[^1] == "حرمان")}";
 
         var baseName =
             $"section-sheet-{section.CourseCode}-{section.SectionNumber}".Replace(' ', '-');
@@ -247,6 +256,16 @@ public sealed class ExportSectionSheet(
     /// </summary>
     private static IReadOnlyList<float> Weights(int sessionCount)
     {
+        // Past sixteen sessions the date is stacked over two short lines, so each column needs
+        // far less width and the name keeps more of it.
+        if (sessionCount > 16)
+        {
+            var wide = new List<float> { 3.4f };
+            wide.AddRange(Enumerable.Repeat(0.85f, sessionCount));
+            wide.AddRange([1.0f, 1.0f, 1.15f, 1.1f]);
+            return wide;
+        }
+
         var weights = new List<float> { 4.0f };
         // A dd/MM header is six characters; at 1.45 units it stays on one line, and the four
         // totals columns need room for their own words.
@@ -268,8 +287,8 @@ public sealed class ExportSectionSheet(
 
     private static string LevelText(int absencePercent, AttendanceSettings settings) =>
         absencePercent >= settings.DenialAbsencePercent
-            ? "منع"
+            ? "حرمان"
             : absencePercent >= settings.WarningAbsencePercent
-                ? "تحذير"
+                ? "إنذار"
                 : "—";
 }
