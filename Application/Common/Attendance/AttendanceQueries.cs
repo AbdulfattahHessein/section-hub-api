@@ -13,5 +13,13 @@ public static class AttendanceQueries
 {
     public static IQueryable<AttendanceRecord> Countable(
         this IQueryable<AttendanceRecord> records
-    ) => records.Where(r => r.Session.Status != SessionStatus.Cancelled);
+    ) =>
+        records.Where(r =>
+            r.Session.Status != SessionStatus.Cancelled
+            // A mark on a sheet nobody has signed off is a draft: it shows on that session's own
+            // sheet, and it starts counting toward the rate the moment the session is approved.
+            // Before this, a single Absent tapped on an open session moved a student's percentage
+            // and could put him on the warning list before the session was even closed.
+            && r.Session.AttendanceClosedAt != null
+        );
 }
