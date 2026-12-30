@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.Attendance;
 using Application.Common.CQRS;
 using Application.Database;
@@ -60,7 +61,9 @@ public sealed class GetMySection(
         int WarningPercent,
         int DenialPercent,
         int TotalSessions,
-        int Unmarked
+        int Unmarked,
+        /// <summary>The term's teaching weeks — the denominator behind the percentage, as everywhere else.</summary>
+        int TeachingWeeks
     );
 
     public sealed record Response(
@@ -171,7 +174,11 @@ public sealed class GetMySection(
         var marked = present + absent + late + excused;
         var attended = present + late + excused;
         var rate = AttendancePolicy.AttendancePercent(attended, marked);
-        var absencePercent = (int)Math.Round(AttendancePolicy.AbsencePercent(absent, marked));
+        // Absence is measured against the term's teaching weeks, the same rule the student's home
+        // card and the printed sheet use: dividing by the sessions marked so far put this page at
+        // 25% while the card said 23% on the same morning, and the two levels disagreed.
+        var teachingWeeks = await context.ForSectionsAsync([section.Id], ct);
+        var absencePercent = TermWeeks.AbsencePercent(absent, teachingWeeks, marked);
         var level =
             absencePercent >= settings.DenialAbsencePercent
                 ? "denial"
@@ -200,7 +207,8 @@ public sealed class GetMySection(
                 settings.WarningAbsencePercent,
                 settings.DenialAbsencePercent,
                 totalSessions,
-                Math.Max(0, totalSessions - marked)
+                Math.Max(0, totalSessions - marked),
+                teachingWeeks
             ),
             sessionRows
         );

@@ -119,7 +119,29 @@ public sealed class GetStudent(
         // Absence is measured against the term's teaching weeks, not the sessions
         // held so far: one absence in a 13-week term is 8%, not 33% after three weeks.
         var teachingWeeks = await context.ForSectionsAsync(sectionIds, ct);
-        var absencePercent = TermWeeks.AbsencePercent(absent, teachingWeeks, marked);
+        // Absence is a per-section figure and cannot be summed: 18 absences across six sections
+        // against one term's 13 weeks reads 100%, which is why this used to answer denial next to
+        // 18 absences out of 72 marks. The card shows the section the student is worst in, which
+        // is the one a warning would name.
+        var perSection = await context
+            .AttendanceRecords.Countable()
+            .Where(r =>
+                r.StudentId == me
+                && (
+                    sectionIds.Contains(r.Session.SectionId)
+                    || (r.HomeSectionId != null && sectionIds.Contains(r.HomeSectionId.Value))
+                )
+            )
+            .GroupBy(r => r.HomeSectionId ?? r.Session.SectionId)
+            .Select(g => new
+            {
+                Absent = g.Count(x => x.Status == AttendanceStatus.Absent),
+                Marked = g.Count(),
+            })
+            .ToListAsync(ct);
+        var absencePercent = perSection.Count == 0
+            ? 0
+            : perSection.Max(x => TermWeeks.AbsencePercent(x.Absent, teachingWeeks, x.Marked));
         var absenceLevel =
             absencePercent >= settings.DenialAbsencePercent
                 ? "denial"
