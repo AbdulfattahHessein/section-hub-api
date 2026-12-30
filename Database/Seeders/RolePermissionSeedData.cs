@@ -79,6 +79,10 @@ internal static class RolePermissionSeedData
         Notifications.View,
         Notifications.Update,
         Swaps.View,
+        // A TA reviews the swap requests his students raise: the queue to see them and the
+        // approve/decline pair to act on them. The permission check itself is unchanged.
+        Swaps.ViewAll,
+        Swaps.Review,
     };
 
     private static readonly IReadOnlyList<string> Student = new[]
