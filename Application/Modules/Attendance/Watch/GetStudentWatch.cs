@@ -40,6 +40,12 @@ public sealed class GetStudentWatch(
         public int TeachingWeeks { get; init; }
         public int AbsencePercent { get; init; }
 
+        /// <summary>
+        /// The section's TA, so the warning names who the student should go to instead of
+        /// telling them to find out for themselves.
+        /// </summary>
+        public string? TaName { get; init; }
+
         /// <summary>none | warning | denial — the UI decides the words and the colour.</summary>
         public required string Level { get; init; }
     }
@@ -69,6 +75,7 @@ public sealed class GetStudentWatch(
 
         // A guest row counts for the section the student actually belongs to, the same
         // attribution the dashboard and the profile already use.
+        var sectionIds = enrolled.Select(e => e.SectionId).ToList();
         var marks = await context
             .AttendanceRecords.AsNoTracking()
             .Countable()
@@ -85,6 +92,25 @@ public sealed class GetStudentWatch(
                     Absent: g.Count(x => x.Status == AttendanceStatus.Absent),
                     Attended: g.Count(x => x.Status != AttendanceStatus.Absent)
                 )
+            );
+
+        // The primary TA is the one a student is told to see; a section with several staff
+        // falls back to the first, so the line never names nobody.
+        var staff = await context
+            .SectionStaff.AsNoTracking()
+            .Where(st => sectionIds.Contains(st.SectionId))
+            .Select(st => new
+            {
+                st.SectionId,
+                st.IsPrimary,
+                Name = st.TA.Name,
+            })
+            .ToListAsync(ct);
+        var taBySection = staff
+            .GroupBy(x => x.SectionId)
+            .ToDictionary(
+                g => g.Key,
+                g => (g.FirstOrDefault(x => x.IsPrimary) ?? g.First()).Name
             );
 
         var rows = new List<SectionAbsence>(enrolled.Count);
@@ -106,6 +132,7 @@ public sealed class GetStudentWatch(
                     Rate = AttendancePolicy.AttendancePercent(stat.Attended, stat.Marked),
                     TeachingWeeks = teachingWeeks,
                     AbsencePercent = percent,
+                    TaName = taBySection.GetValueOrDefault(section.SectionId),
                     Level = LevelOf(percent, settings),
                 }
             );

@@ -76,6 +76,7 @@ public sealed class ExportSectionSheet(
                 s.Id,
                 s.WeekNumber,
                 s.Date,
+                s.AttendanceClosedAt,
                 TaName = s.EffectiveTA.Name,
             })
             .ToListAsync(ct);
@@ -111,13 +112,24 @@ public sealed class ExportSectionSheet(
         var teachingWeeks = await context.ForSectionsAsync([query.SectionId], ct);
         var settings = await settingsStore.GetAsync(ct);
 
-        // The session columns carry the week number and the date, so a printed sheet can be
-        // matched to the timetable without the screen in front of you.
+        // The rate rule counts a mark only once its session is signed off, so the sheet's totals
+        // count the same way: a column for an unapproved session is still printed (the mark is
+        // real) but carries a star, and the header says how many sessions are approved.
+        var approvedCount = sessions.Count(s => s.AttendanceClosedAt is not null);
+        var approvedIds = sessions
+            .Where(s => s.AttendanceClosedAt is not null)
+            .Select(s => s.Id)
+            .ToHashSet();
+
         var headers = new List<string> { "الطالب", "الكود" };
         // Date only: a week number and a date in one narrow cell flips order on paper, and the
-        // dates already line up with the timetable the department reads.
+        // dates already line up with the timetable the department reads. The star marks a session
+        // whose attendance is not signed off yet, which is what keeps it out of the percentage.
         headers.AddRange(
-            sessions.Select(s => s.Date.ToString("dd/MM", CultureInfo.InvariantCulture))
+            sessions.Select(s =>
+                s.Date.ToString("dd/MM", CultureInfo.InvariantCulture)
+                + (s.AttendanceClosedAt is null ? "*" : string.Empty)
+            )
         );
         headers.AddRange(["حضر", "غاب", "غياب %", "الحالة"]);
 
@@ -133,10 +145,14 @@ public sealed class ExportSectionSheet(
                 var status = byCell.TryGetValue((session.Id, student.StudentId), out var s)
                     ? s
                     : (AttendanceStatus?)null;
-                if (status is AttendanceStatus.Present or AttendanceStatus.Late)
-                    present++;
-                if (status is AttendanceStatus.Absent)
-                    absent++;
+                // Only a signed-off session counts, exactly like the student's own card.
+                if (approvedIds.Contains(session.Id))
+                {
+                    if (status is AttendanceStatus.Present or AttendanceStatus.Late)
+                        present++;
+                    if (status is AttendanceStatus.Absent)
+                        absent++;
+                }
                 row.Add(Symbol(status));
             }
 
@@ -161,8 +177,11 @@ public sealed class ExportSectionSheet(
             $"كشف حضور القسم — {section.CourseTitle} ({section.CourseCode}) · سكشن {section.SectionNumber}"
             + $" · {roster.Count} مشغول من {section.MaxCapacity} · متاح {freeSeats} مقعد"
             + (taNames.Count > 0 ? $" · {string.Join("، ", taNames)}" : string.Empty)
-            + $" | {sessions.Count} جلسة · {teachingWeeks} أسبوع في الترم"
-            + $" | خط التحذير {settings.WarningAbsencePercent}% · خط المنع {settings.DenialAbsencePercent}%";
+            + $" | {sessions.Count} جلسة · {approvedCount} معتمدة · {teachingWeeks} أسبوع في الترم"
+            + $" | خط التحذير {settings.WarningAbsencePercent}% · خط المنع {settings.DenialAbsencePercent}%"
+            + (approvedCount < sessions.Count
+                ? " | * جلسة لم يُعتمد حضورها بعد — لا تدخل في النسبة"
+                : string.Empty);
 
         // The summary belongs under the table, never in it: a totals row counted as a student
         // would make the sheet lie about how many students it lists.
