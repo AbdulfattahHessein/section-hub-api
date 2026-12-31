@@ -48,12 +48,20 @@ public static class AbsenceWarningDigest
             _ => $"{DisplayNumber.Of(count)} مقرراً",
         };
 
+    /// <summary>
+    /// Course and section, then the rate: a course with several groups leaves the reader guessing
+    /// which sheet to open unless the section is named, and the percent sign is the same one the
+    /// pages and the printed sheet use.
+    /// </summary>
     private static string Listing(IEnumerable<FlaggedCourse> courses) =>
         string.Join(
             " · ",
             courses
                 .OrderBy(c => c.CourseCode, StringComparer.Ordinal)
-                .Select(c => $"{c.CourseCode} {DisplayNumber.Of(c.Percent)}%")
+                .ThenBy(c => c.SectionNumber, StringComparer.Ordinal)
+                .Select(c =>
+                    $"{c.CourseCode} — {c.SectionNumber} {DisplayNumber.Of(c.Percent)}%"
+                )
         );
 
     public static string StudentTitle(bool isDenial) =>
