@@ -13,8 +13,20 @@ namespace Application.Modules.Notifications;
 public sealed class GetMy(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetMy.Query, PagedList<GetMy.Response>>
 {
-    public sealed record Query(string? SearchTerm, bool? IsRead, NotificationType? Type)
-        : PagedRequest<Response>;
+    /// <param name="ExcludePinned">
+    /// Leave out the unread attendance alerts, which the page shows in a pinned block above the
+    /// list: one item in one place, and the page, the range and the rows then count one set.
+    /// </param>
+    /// <param name="ExcludeLogin">
+    /// Leave out sign-in notices, which the page collapses into a single expandable row.
+    /// </param>
+    public sealed record Query(
+        string? SearchTerm,
+        bool? IsRead,
+        NotificationType? Type,
+        bool ExcludePinned = false,
+        bool ExcludeLogin = false
+    ) : PagedRequest<Response>;
 
     public sealed record Response(
         Guid Id,
@@ -110,6 +122,10 @@ file static class Filter
         // attendance alerts or only the sign-ins.
         if (q.Type.HasValue)
             query = query.Where(x => x.Type == q.Type.Value);
+        if (q.ExcludePinned)
+            query = query.Where(x => x.Type != NotificationType.Attendance || x.IsRead);
+        if (q.ExcludeLogin)
+            query = query.Where(x => x.Type != NotificationType.Login);
         return query;
     }
 }
