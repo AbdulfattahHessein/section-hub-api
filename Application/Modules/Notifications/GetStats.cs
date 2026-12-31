@@ -14,7 +14,16 @@ public sealed class GetStats(IAppDbContext context, IUserContext userContext)
     public sealed record Query(bool ExcludePinned = false, bool ExcludeLogin = false)
         : IResultRequest<Response>;
 
-    public sealed record Response(int Total = 0, int UnreadCount = 0, int ReadCount = 0);
+    /// <summary>
+    /// ByType carries one count per notification kind for the whole inbox, so the chips can show
+    /// where the notices are before the reader clicks through them.
+    /// </summary>
+    public sealed record Response(
+        int Total = 0,
+        int UnreadCount = 0,
+        int ReadCount = 0,
+        IReadOnlyDictionary<int, int>? ByType = null
+    );
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
@@ -26,15 +35,21 @@ public sealed class GetStats(IAppDbContext context, IUserContext userContext)
         if (query.ExcludeLogin)
             mine = mine.Where(n => n.Type != NotificationType.Login);
 
+        var byType = await context
+            .Notifications.Where(n => n.UserId == userId)
+            .GroupBy(n => (int)n.Type)
+            .Select(g => new { Type = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Type, x => x.Count, ct);
+
         var total = await mine.CountAsync(ct);
 
         if (total == 0)
-            return new Response();
+            return new Response(0, 0, 0, byType);
 
         // Same rule as the badge: a login notice never counts as something waiting for the
         // reader, so the tile and the bell cannot disagree.
         var unread = await mine.CountAsync(n => !n.IsRead && n.Type != NotificationType.Login, ct);
 
-        return new Response(total, unread, total - unread);
+        return new Response(total, unread, total - unread, byType);
     }
 }
