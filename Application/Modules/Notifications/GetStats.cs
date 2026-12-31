@@ -2,6 +2,7 @@ using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
+using Domain.Modules.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Notifications;
@@ -22,8 +23,10 @@ public sealed class GetStats(IAppDbContext context, IUserContext userContext)
         if (total == 0)
             return new Response();
 
+        // Same rule as the badge: a login notice never counts as something waiting for the
+        // reader, so the tile and the bell cannot disagree.
         var unread = await context.Notifications.CountAsync(
-            n => n.UserId == userId && !n.IsRead,
+            n => n.UserId == userId && !n.IsRead && n.Type != NotificationType.Login,
             ct
         );
 

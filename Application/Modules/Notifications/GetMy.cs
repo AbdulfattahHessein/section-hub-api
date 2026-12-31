@@ -13,7 +13,8 @@ namespace Application.Modules.Notifications;
 public sealed class GetMy(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetMy.Query, PagedList<GetMy.Response>>
 {
-    public sealed record Query(string? SearchTerm, bool? IsRead) : PagedRequest<Response>;
+    public sealed record Query(string? SearchTerm, bool? IsRead, NotificationType? Type)
+        : PagedRequest<Response>;
 
     public sealed record Response(
         Guid Id,
@@ -82,7 +83,7 @@ public sealed class GetMy(IAppDbContext context, IUserContext userContext)
                         ? (
                             readerIsStudent
                                 ? $"/my-section/{sectionId}"
-                                : "/attendance/watch"
+                                : $"/sections/{sectionId}"
                         )
                         : null,
                 n.IsRead,
@@ -105,6 +106,10 @@ file static class Filter
             query = query.SearchBy(q.SearchTerm, x => x.Title, x => x.Message);
         if (q.IsRead.HasValue)
             query = query.Where(x => x.IsRead == q.IsRead.Value);
+        // The list filters by what a notification is about, so a reader can see only the
+        // attendance alerts or only the sign-ins.
+        if (q.Type.HasValue)
+            query = query.Where(x => x.Type == q.Type.Value);
         return query;
     }
 }
