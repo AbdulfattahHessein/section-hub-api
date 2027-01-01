@@ -40,7 +40,7 @@ file static class Filter
 {
     public static IQueryable<User> ApplyFilters(this IQueryable<User> q, GetPeople.Query query)
     {
-        q = q.Where(x => x.IsActive);
+        q = q.Where(x => x.IsActive && x.DeletedAtUtc == null);
 
         if (query.UserType is not null)
             q = q.Where(x => x.UserType == query.UserType);

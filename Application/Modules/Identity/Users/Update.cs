@@ -30,9 +30,19 @@ public sealed class Update(IAppDbContext context) : IResultRequestHandler<Update
 
     public async Task<Result> Handle(Command command, CancellationToken ct = default)
     {
-        var user = await context.Users.GetByIdAsync(command.Id, ct);
+        var user = await context
+            .Users.Include(x => x.UserRoles)
+                .ThenInclude(x => x.Role)
+            .SingleOrDefaultAsync(x => x.Id == command.Id, ct);
 
-        var newType = command.UserType ?? user.UserType;
+        if (user is null)
+            return User.Errors.NotFound(command.Id);
+
+        // The role the account holds decides its type; the form no longer offers the two apart.
+        var roleName = user.UserRoles.Select(x => x.Role.Name).FirstOrDefault() ?? Role.Names.Student;
+        var newType = User.TypeForRole(roleName);
+        if (command.UserType is { } requested && requested != newType)
+            return User.Errors.TypeMustMatchRole(roleName);
 
         string? code = command.UniversityCode?.Trim();
         if (string.IsNullOrWhiteSpace(code) && newType == UserType.Student)

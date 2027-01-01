@@ -35,7 +35,11 @@ public sealed class GetStaff(
         int RiskStudentsCount,
         // The queue itself, oldest first, so the card can show what the number counts instead
         // of sending the reader to one session and leaving the rest unnamed.
-        List<PendingSessionDto> PendingAttendanceSessions
+        List<PendingSessionDto> PendingAttendanceSessions,
+        // How many sections this account teaches, read from the same scope every other number
+        // in this response is computed from. The staff home shows one empty state when it is
+        // zero, instead of four separate "nothing here" cards.
+        int SectionsCount
     );
 
     public sealed record PendingSessionDto(
@@ -75,7 +79,7 @@ public sealed class GetStaff(
             .ToListAsync(ct);
 
         if (sections.Count == 0)
-            return new Response(0, null, null, null, null, 0, []);
+            return new Response(0, null, null, null, null, 0, [], 0);
 
         var sectionIds = sections.Select(x => x.Id).ToList();
         var today = query.Date ?? DateOnly.FromDateTime(DateTime.Today);
@@ -197,7 +201,8 @@ public sealed class GetStaff(
                     $"{x.Code} — {x.SectionNumber}",
                     x.Title
                 ))
-                .ToList()
+                .ToList(),
+            sections.Count
         );
     }
 }

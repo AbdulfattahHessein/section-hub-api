@@ -186,6 +186,8 @@ public sealed class StudentRosterTests
     [Theory]
     [InlineData("Email")]
     [InlineData("NotificationEmail")]
+    // Exactly what the downloaded template prints.
+    [InlineData("NotificationEmail (بريد التنبيهات)")]
     [InlineData("البريد الإلكتروني")]
     [InlineData("الايميل")]
     public void A_real_address_in_the_optional_email_column_travels_with_the_row(string header)

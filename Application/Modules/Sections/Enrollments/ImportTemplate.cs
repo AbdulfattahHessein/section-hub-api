@@ -12,9 +12,11 @@ public sealed class ImportTemplate(IExcelService excel)
 
     public Task<Result<FileDownloadResult>> Handle(Query query, CancellationToken ct = default)
     {
+        // Same column, same meaning as the users import: the mailbox notices are copied to, never
+        // the sign-in address, which is always the code at the placeholder domain.
         var content = excel.CreateWorkbook(
             "Students",
-            ["Name", "UniversityCode", "Email"],
+            ["Name", "UniversityCode", "NotificationEmail (بريد التنبيهات)"],
             [
                 ["أحمد محمود", "20260001", ""],
                 ["منى خالد", "20260002", ""],

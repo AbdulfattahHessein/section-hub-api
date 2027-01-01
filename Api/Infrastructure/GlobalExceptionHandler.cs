@@ -49,8 +49,11 @@ internal sealed class GlobalExceptionHandler(
             .Errors.GroupBy(x => x.PropertyName.Camelize())
             .ToDictionary(g => g.Key, g => g.Select(x => x.ErrorMessage));
 
+        // The title is read by the person who sent the request, so it is Arabic like every other
+        // sentence the API returns; "Validation failed" over Arabic field messages was the one
+        // response that spoke two languages at once.
         await httpContext.Response.WriteAsJsonAsync(
-            new ValidationErrorResponse("Validation failed", errors),
+            new ValidationErrorResponse("بيانات الطلب غير صحيحة.", errors),
             cancellationToken
         );
     }

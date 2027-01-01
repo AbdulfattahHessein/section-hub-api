@@ -24,11 +24,17 @@ public sealed class ImportPreview(IAppDbContext context, IExcelService excel)
     public sealed record Command(byte[] FileContent, string FileName) : IResultRequest<Response>;
 
     /// <summary>One data row of the sheet: what it holds and what the import would do with it.</summary>
+    /// <param name="Email">The sign-in address, generated from the code.</param>
+    /// <param name="NotificationEmail">
+    /// The mailbox the sheet named for notices, shown beside the generated one so the uploader can
+    /// see both before saving and know which is which.
+    /// </param>
     public sealed record PreviewRow(
         int Row,
         string Name,
         string UniversityCode,
         string Email,
+        string? NotificationEmail,
         bool WillCreate,
         string? Reason
     );
@@ -111,7 +117,15 @@ public sealed class ImportPreview(IAppDbContext context, IExcelService excel)
                 willCreate++;
 
             preview.Add(
-                new PreviewRow(row.Row, row.Name, row.Code, row.Email, reason is null, reason)
+                new PreviewRow(
+                    row.Row,
+                    row.Name,
+                    row.Code,
+                    row.Email,
+                    row.NotificationEmail,
+                    reason is null,
+                    reason
+                )
             );
         }
 
@@ -124,6 +138,7 @@ public sealed class ImportPreview(IAppDbContext context, IExcelService excel)
                     error.Name ?? string.Empty,
                     error.UniversityCode ?? string.Empty,
                     string.Empty,
+                    null,
                     false,
                     error.Reason
                 )

@@ -223,6 +223,8 @@ public static class AbsenceWarningDigest
 
         var sent = 0;
         var alreadyWarned = 0;
+        var studentSent = false;
+        var studentStanding = false;
 
         foreach (var level in new[] { false, true })
         {
@@ -234,6 +236,7 @@ public static class AbsenceWarningDigest
             if (sentKeys.Contains((studentId, title)))
             {
                 alreadyWarned++;
+                studentStanding = true;
                 continue;
             }
 
@@ -256,6 +259,7 @@ public static class AbsenceWarningDigest
 
             sentKeys.Add((studentId, title));
             sent++;
+            studentSent = true;
         }
 
         var staff = await context
@@ -312,7 +316,9 @@ public static class AbsenceWarningDigest
             sent,
             alreadyWarned,
             flagged.Any(f => f.IsDenial),
-            flagged.Any(f => !f.IsDenial)
+            flagged.Any(f => !f.IsDenial),
+            studentSent,
+            studentStanding
         );
     }
 }
@@ -323,7 +329,11 @@ public sealed record StudentDigest(
     int Sent,
     int AlreadyWarned,
     bool OverDenial,
-    bool OverWarning
+    bool OverWarning,
+    /// <summary>The student's own message went out in this pass.</summary>
+    bool StudentSent = false,
+    /// <summary>The student's own message was already standing.</summary>
+    bool StudentStanding = false
 )
 {
     public static readonly StudentDigest Empty = new([], 0, 0, false, false);

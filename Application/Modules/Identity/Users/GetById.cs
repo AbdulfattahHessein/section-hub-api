@@ -35,7 +35,7 @@ public sealed class GetById(IAppDbContext context)
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
         var user = await context
-            .Users.Where(x => x.Id == query.Id)
+            .Users.Where(x => x.Id == query.Id && x.DeletedAtUtc == null)
             .Select(Selector)
             .SingleOrDefaultAsync(ct);
 

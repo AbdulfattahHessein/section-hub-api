@@ -94,6 +94,9 @@ file static class Filter
 {
     public static IQueryable<User> ApplyFilters(this IQueryable<User> query, GetAll.Query q)
     {
+        // A deleted account is gone from every list and search; its records stay where they are.
+        query = query.Where(x => x.DeletedAtUtc == null);
+
         if (q.SearchTerm is not null)
             query = query.SearchBy(q.SearchTerm, x => x.Name, x => x.Email, x => x.UniversityCode!);
 

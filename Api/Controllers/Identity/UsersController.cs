@@ -54,6 +54,15 @@ public sealed class UsersController(IMediator mediator) : ApiController(mediator
     public async Task<ActionResult> Deactivate(Guid id, CancellationToken ct) =>
         await HandleNoContentAsync(new Deactivate.Command(id), ct);
 
+    /// <summary>
+    /// Deletes an account and frees its email and university code, so the same person can be
+    /// created again. The records it is attached to stay.
+    /// </summary>
+    [HasPermission(Permissions.Users.Delete)]
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult> DeleteUser(Guid id, CancellationToken ct) =>
+        await HandleNoContentAsync(new Delete.Command(id), ct);
+
     [HasPermission(Permissions.Users.Update)]
     [HttpPut("{id:guid}/password")]
     public async Task<ActionResult> ResetPassword(

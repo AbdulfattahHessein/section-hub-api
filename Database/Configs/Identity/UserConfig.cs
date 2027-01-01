@@ -21,6 +21,12 @@ internal sealed class UserConfig : IEntityTypeConfiguration<User>
             .HasConversion(v => v.ToString(), v => Enum.Parse<UserType>(v))
             .HasMaxLength(32);
 
+        builder.Property(x => x.OriginalEmail).HasMaxLength(320);
+        builder.Property(x => x.OriginalUniversityCode).HasMaxLength(50);
+        // A deleted account is found by the address it used to hold, so the trail needs its own
+        // index: the live Email index only ever sees the freed value.
+        builder.HasIndex(x => x.OriginalEmail);
+
         builder.HasIndex(x => x.Email).IsUnique();
         builder
             .HasIndex(x => x.UniversityCode)

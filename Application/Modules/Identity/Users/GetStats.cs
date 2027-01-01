@@ -22,15 +22,16 @@ public sealed class GetStats(IAppDbContext context)
 
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
-        var total = await context.Users.CountAsync(ct);
+        var visible = context.Users.Where(x => x.DeletedAtUtc == null);
+        var total = await visible.CountAsync(ct);
 
         if (total == 0)
             return new Response();
 
-        var active = await context.Users.CountAsync(x => x.IsActive, ct);
+        var active = await visible.CountAsync(x => x.IsActive, ct);
 
-        var userTypeCountsDic = await context
-            .Users.GroupBy(x => x.UserType)
+        var userTypeCountsDic = await visible
+            .GroupBy(x => x.UserType)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Status, x => x.Count, ct);
 

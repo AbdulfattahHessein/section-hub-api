@@ -26,11 +26,20 @@ public sealed class RecomputeAbsenceWarnings(
 {
     public sealed record Command(Guid? CourseOfferingId = null) : IResultRequest<Response>;
 
+    /// <summary>
+    /// The answer the page has to speak in people: how many students crossed a line, over how many
+    /// course-sections, and whether any of them heard about it for the first time in this pass.
+    /// WarningsSent and AlreadyWarned count messages, which is why the page no longer shows them.
+    /// </summary>
     public sealed record Response(
         int StudentsOverWarning,
         int StudentsOverDenial,
         int WarningsSent,
-        int AlreadyWarned
+        int AlreadyWarned,
+        int StudentsOverLine = 0,
+        int CoursesOverLine = 0,
+        int StudentsSent = 0,
+        int StudentsAlreadyWarned = 0
     );
 
     public async Task<Result<Response>> Handle(Command command, CancellationToken ct = default)
@@ -52,6 +61,10 @@ public sealed class RecomputeAbsenceWarnings(
 
         var overWarning = 0;
         var overDenial = 0;
+        var overLine = 0;
+        var coursesOverLine = 0;
+        var studentsSent = 0;
+        var studentsAlreadyWarned = 0;
         var sent = 0;
         var alreadyWarned = 0;
 
@@ -70,6 +83,16 @@ public sealed class RecomputeAbsenceWarnings(
             if (digest.OverDenial)
                 overDenial++;
 
+            if (digest.OverWarning || digest.OverDenial)
+            {
+                overLine++;
+                coursesOverLine += digest.Flagged.Count;
+                if (digest.StudentSent)
+                    studentsSent++;
+                else if (digest.StudentStanding)
+                    studentsAlreadyWarned++;
+            }
+
             sent += digest.Sent;
             alreadyWarned += digest.AlreadyWarned;
         }
@@ -78,6 +101,15 @@ public sealed class RecomputeAbsenceWarnings(
         // without this line the pass reports what it sent and nothing is ever written.
         await context.SaveChangesAsync(ct);
 
-        return new Response(overWarning, overDenial, sent, alreadyWarned);
+        return new Response(
+            overWarning,
+            overDenial,
+            sent,
+            alreadyWarned,
+            overLine,
+            coursesOverLine,
+            studentsSent,
+            studentsAlreadyWarned
+        );
     }
 }

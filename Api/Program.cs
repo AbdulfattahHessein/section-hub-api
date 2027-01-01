@@ -105,7 +105,10 @@ app.MapFallback(
     "/api/{**slug}",
     () =>
         Results.Json(
-            ApiResponse.Failure("المسار غير موجود."),
+            // The address itself is wrong, which is a different answer from a domain 404 saying a
+            // record does not exist. The code carries that difference; the sentence says it too,
+            // so a wrong route is not read as a missing record.
+            ApiResponse.Failure("المسار المطلوب غير موجود — تأكد من العنوان.", "Route.NotFound"),
             statusCode: StatusCodes.Status404NotFound
         )
 );

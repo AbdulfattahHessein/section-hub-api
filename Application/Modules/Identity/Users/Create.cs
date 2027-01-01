@@ -16,7 +16,7 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
         string Email,
         string Password,
         string RoleName,
-        UserType UserType,
+        UserType? UserType,
         string? UniversityCode
     ) : IResultRequest<BaseResponse>;
 
@@ -44,8 +44,13 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
         if (role is null)
             return Role.Errors.NotFoundByName(command.RoleName);
 
+        // The role decides the type; a request that says otherwise is a client bug, not a choice.
+        var type = User.TypeForRole(role.Name);
+        if (command.UserType is { } requested && requested != type)
+            return User.Errors.TypeMustMatchRole(role.Name);
+
         string? code = command.UniversityCode?.Trim();
-        if (string.IsNullOrWhiteSpace(code) && command.UserType == UserType.Student)
+        if (string.IsNullOrWhiteSpace(code) && type == UserType.Student)
         {
             return new ValidationError(
                 "User.UniversityCodeRequired",
@@ -65,7 +70,7 @@ public sealed class Create(IAppDbContext context, IPasswordService passwords)
             PasswordHash = string.Empty,
             UniversityCode = string.IsNullOrWhiteSpace(code) ? null : code,
             IsActive = true,
-            UserType = command.UserType,
+            UserType = type,
         };
         user.PasswordHash = passwords.HashPassword(user, command.Password);
         user.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = role.Id });

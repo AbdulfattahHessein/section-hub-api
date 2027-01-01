@@ -41,7 +41,7 @@ public abstract class ApiController(IMediator mediator) : ControllerBase
     [NonAction]
     private ObjectResult OnError(Error error)
     {
-        var response = ApiResponse.Failure(error.Description ?? error.Code);
+        var response = ApiResponse.Failure(error.Description ?? error.Code, error.Code);
 
         return error switch
         {

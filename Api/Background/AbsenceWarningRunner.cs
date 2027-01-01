@@ -96,7 +96,11 @@ public sealed class AbsenceWarningRunner(
                 AlreadyWarned: value.AlreadyWarned,
                 LastRunOn: today,
                 NextRunAt: AbsenceWarningSchedule.NextRun(now),
-                TermActive: termActive
+                TermActive: termActive,
+                StudentsOverLine: value.StudentsOverLine,
+                CoursesOverLine: value.CoursesOverLine,
+                StudentsSent: value.StudentsSent,
+                StudentsAlreadyWarned: value.StudentsAlreadyWarned
             );
         }
         finally
@@ -105,6 +109,11 @@ public sealed class AbsenceWarningRunner(
         }
     }
 
+    /// <summary>
+    /// The pass as the page reports it. Sent and AlreadyWarned count messages; the student fields
+    /// are the ones a reader can act on, and they travel with the outcome so both the manual pass
+    /// and the scheduled one can say the same sentence.
+    /// </summary>
     public sealed record RunOutcome(
         bool Ran,
         string Reason,
@@ -112,7 +121,11 @@ public sealed class AbsenceWarningRunner(
         int AlreadyWarned,
         DateOnly? LastRunOn,
         DateTimeOffset NextRunAt,
-        bool TermActive
+        bool TermActive,
+        int StudentsOverLine = 0,
+        int CoursesOverLine = 0,
+        int StudentsSent = 0,
+        int StudentsAlreadyWarned = 0
     );
 
     private string MarkerPath => Path.Combine(environment.ContentRootPath, MarkerFileName);

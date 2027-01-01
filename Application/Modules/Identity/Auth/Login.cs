@@ -54,7 +54,16 @@ public sealed class Login(
             .SingleOrDefaultAsync(x => x.Email == email, ct);
 
         if (user is null)
-            return User.Errors.InvalidCredentials();
+        {
+            // The address a deleted account used to hold still answers, and says what happened:
+            // "wrong password" would send the person round in circles forever.
+            var wasDeleted = await context.Users.AsNoTracking()
+                .AnyAsync(x => x.OriginalEmail == email && x.DeletedAtUtc != null, ct);
+            return wasDeleted ? User.Errors.Deleted() : User.Errors.InvalidCredentials();
+        }
+
+        if (user.DeletedAtUtc is not null)
+            return User.Errors.Deleted();
 
         if (!user.IsActive)
             return User.Errors.Inactive();

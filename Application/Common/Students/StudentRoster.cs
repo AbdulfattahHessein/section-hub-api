@@ -52,6 +52,9 @@ public static class StudentRoster
     private static readonly string[] EmailHeaders = Aliases(
         "Email",
         "NotificationEmail",
+        // What the downloaded template prints: the same column, named so nobody reads it as the
+        // sign-in address. Old sheets headed "Email" keep working.
+        "NotificationEmail (بريد التنبيهات)",
         "Mail",
         "البريد الإلكتروني",
         "البريد الالكتروني",
@@ -218,17 +221,16 @@ public static class StudentRoster
     }
 
     /// <summary>
-    /// Case, spaces and underscores are how a header is typed, not what it means — and both sides
-    /// of the comparison have to be read the same way. The aliases used to be listed pre-collapsed
-    /// ("universitycode") while the sheet's header was collapsed before comparing: the English
-    /// pairs survived it, the multi-word Arabic ones never matched, so a sheet headed
-    /// «الكود الجامعي» was refused with "missing columns".
+    /// Case, spaces, underscores and the brackets a header is decorated with are how it is typed,
+    /// not what it means — and both sides of the comparison have to be read the same way. The
+    /// aliases used to be listed pre-collapsed ("universitycode") while the sheet's header was
+    /// collapsed before comparing: the English pairs survived it, the multi-word Arabic ones never
+    /// matched, so a sheet headed «الكود الجامعي» was refused with "missing columns".
     /// </summary>
     private static string[] Aliases(params string[] aliases) => aliases.Select(Normalize).ToArray();
 
     private static string Normalize(string value) =>
-        string.Concat(value.Where(character => !char.IsWhiteSpace(character) && character != '_'))
-            .ToLowerInvariant();
+        string.Concat(value.Where(char.IsLetterOrDigit)).ToLowerInvariant();
 
     private static string Cell(IReadOnlyList<string> cells, int index) =>
         index < cells.Count ? cells[index].Trim() : string.Empty;

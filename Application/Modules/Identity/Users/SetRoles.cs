@@ -52,6 +52,9 @@ public sealed class SetRoles(IAppDbContext context, IUserContext userContext)
         foreach (var role in roles)
             user.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = role.Id });
 
+        // Changing the role changes what kind of account this is, or the two drift apart again.
+        user.UserType = User.TypeForRole(roles[0].Name);
+
         await context.SaveChangesAsync(ct);
 
         return Result.Success();

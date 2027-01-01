@@ -33,6 +33,9 @@ internal static class AdminSeedData
             Email = email.ToLowerInvariant(),
             PasswordHash = string.Empty,
             IsActive = true,
+            // Without this the seeded admin carried the enum's zero, which is not a user type at
+            // all — the one account on the site whose type and role disagreed.
+            UserType = User.TypeForRole(Role.Names.Admin),
         };
         admin.PasswordHash = passwords.HashPassword(admin, password);
         admin.UserRoles.Add(new UserRole { UserId = admin.Id, RoleId = adminRole.Id });
