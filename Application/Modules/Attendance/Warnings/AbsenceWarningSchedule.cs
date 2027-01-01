@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,22 +25,11 @@ public static class AbsenceWarningSchedule
     /// The clock the hour is read in. Cairo is where the people using this system are, and a
     /// server in another zone must not turn "Friday morning" into Thursday night.
     /// </summary>
-    public static readonly TimeZoneInfo Zone = ResolveZone();
-
-    private static TimeZoneInfo ResolveZone()
-    {
-        foreach (var id in new[] { "Africa/Cairo", "Egypt Standard Time" })
-        {
-            try
-            {
-                return TimeZoneInfo.FindSystemTimeZoneById(id);
-            }
-            catch (TimeZoneNotFoundException) { }
-            catch (InvalidTimeZoneException) { }
-        }
-
-        return TimeZoneInfo.Utc;
-    }
+    /// <remarks>
+    /// The zone itself lives in <see cref="FacultyClock"/>: the check-in late line reads the same
+    /// clock, and two copies of a timezone lookup is one copy too many.
+    /// </remarks>
+    public static readonly TimeZoneInfo Zone = FacultyClock.Zone;
 
     /// <summary>The local wall clock at an instant.</summary>
     public static DateTimeOffset ToLocal(DateTimeOffset now) =>
