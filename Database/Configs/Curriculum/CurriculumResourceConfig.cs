@@ -16,5 +16,11 @@ internal sealed class CurriculumResourceConfig : IEntityTypeConfiguration<Curric
         builder.Property(x => x.IsPublic).IsRequired().HasDefaultValue(true);
 
         builder.HasIndex(x => x.CurriculumWeekId);
+
+        // One row per link and one row per name inside a week. A week that lists the same file
+        // twice cannot be read: the student sees two identical buttons. Cross-week repeats stay
+        // allowed on purpose, because one chapter can legitimately serve two weeks.
+        builder.HasIndex(x => new { x.CurriculumWeekId, x.Url }).IsUnique();
+        builder.HasIndex(x => new { x.CurriculumWeekId, x.Title }).IsUnique();
     }
 }
