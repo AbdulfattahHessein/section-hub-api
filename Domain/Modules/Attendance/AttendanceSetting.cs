@@ -25,6 +25,13 @@ public sealed partial class AttendanceSetting : Entity
     public int CheckInRotateSeconds { get; set; } = DefaultCheckInRotateSeconds;
 
     /// <summary>
+    /// How long after a session's start a QR confirmation still counts as on time. A scan inside
+    /// this many minutes records "present"; a later one records "late". Policy for the whole
+    /// installation, and the TA can still change any single row by hand on the sheet.
+    /// </summary>
+    public int CheckInLateGraceMinutes { get; set; } = DefaultCheckInLateGraceMinutes;
+
+    /// <summary>
     /// Whether the absence notices go out by email. The in-system notification is the record;
     /// the mailbox is a second copy, so an administrator can stop the copies without touching
     /// the rows or the thresholds.
@@ -40,6 +47,11 @@ public sealed partial class AttendanceSetting
     public const int DefaultRiskPercent = 75;
     public const int DefaultCheckInWindowMinutes = 20;
     public const int DefaultCheckInRotateSeconds = 30;
+    public const int DefaultCheckInLateGraceMinutes = 15;
+
+    /// <summary>The range the settings screen accepts for the late line.</summary>
+    public const int MinCheckInLateGraceMinutes = 0;
+    public const int MaxCheckInLateGraceMinutes = 120;
 
     /// <summary>The range the settings screen accepts for the rotation.</summary>
     public const int MinCheckInRotateSeconds = 15;
