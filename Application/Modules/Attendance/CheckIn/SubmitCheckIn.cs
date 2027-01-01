@@ -17,9 +17,10 @@ namespace Application.Modules.Attendance.CheckIn;
 /// sign-off as a row the TA typed — the only difference is <see cref="AttendanceRecord.Source"/>.
 /// </summary>
 /// <remarks>
-/// The mark is always <c>Present</c>. Deciding "late" from a clock would need a grace period
-/// nobody has agreed on yet, and a TA can flip the row in the sheet; a student is not offered a
-/// status they could choose wrongly.
+/// The status is the clock's answer, not the student's: a scan inside the session's grace window
+/// records <c>Present</c>, anything later records <c>Late</c>. The line is policy, so an
+/// administrator moves it in settings without a deployment, and a TA can still flip any single
+/// row in the sheet. A student is never offered a status they could choose wrongly.
 /// </remarks>
 public sealed class SubmitCheckIn(
     IAppDbContext context,
@@ -85,10 +86,18 @@ public sealed class SubmitCheckIn(
 
         // Only this step or the one before it: a code carried over from an earlier minute is
         // a forwarded screenshot, not a student at the door.
-        var rotateSeconds = (await settings.GetAsync(ct)).CheckInRotateSeconds;
+        var policy = await settings.GetAsync(ct);
         // A paused window keeps the code it had when the TA stopped the rotation.
         var comparedAt = code.PausedAt ?? now;
-        if (!CheckInToken.Matches(code.Token, code.PublicId, rotating, comparedAt, rotateSeconds))
+        if (
+            !CheckInToken.Matches(
+                code.Token,
+                code.PublicId,
+                rotating,
+                comparedAt,
+                policy.CheckInRotateSeconds
+            )
+        )
             return AttendanceCheckInCode.Errors.Expired();
 
         if (code.IsRevoked)
@@ -177,11 +186,18 @@ public sealed class SubmitCheckIn(
         if (markedElsewhere)
             return AttendanceRecord.Errors.DuplicateWeekAttendance();
 
+        // On time or late is measured from the session's own start, not from when the window was
+        // opened: a TA who opens the code twenty minutes late does not turn the room into late
+        // arrivals, and a student who scans at minute sixteen does not get away with "present".
+        var startsAt = FacultyClock.At(session.Date, session.StartTime);
+        var lateAfter = startsAt.AddMinutes(policy.CheckInLateGraceMinutes);
+        var status = now <= lateAfter ? AttendanceStatus.Present : AttendanceStatus.Late;
+
         record = new AttendanceRecord
         {
             ActualSectionSessionId = session.Id,
             StudentId = me,
-            Status = AttendanceStatus.Present,
+            Status = status,
             IsGuest = false,
             Source = AttendanceSource.Qr,
             CheckedInAt = now,
@@ -199,4 +215,4 @@ public sealed class SubmitCheckIn(
             SectionNumber = session.Section.SectionNumber,
         };
     }
-}
+    }
