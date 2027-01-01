@@ -50,12 +50,31 @@ public sealed class Create(IAppDbContext context, IUserContext userContext)
         if (!await context.Sections.CanAccessOfferingAsync(context, userContext, offeringId.Value, ct))
             return User.Errors.Forbidden();
 
+        var url = command.Url.Trim();
+        var title = command.Title.Trim();
+
+        // A duplicate row in the same week is a data error, not a second material: the weekly
+        // page would show the same link twice. Checked here and enforced by a unique index.
+        var duplicateUrl = await context.CurriculumResources.AnyAsync(
+            x => x.CurriculumWeekId == command.CurriculumWeekId && x.Url == url,
+            ct
+        );
+        if (duplicateUrl)
+            return CurriculumResource.Errors.DuplicateUrl(url);
+
+        var duplicateTitle = await context.CurriculumResources.AnyAsync(
+            x => x.CurriculumWeekId == command.CurriculumWeekId && x.Title == title,
+            ct
+        );
+        if (duplicateTitle)
+            return CurriculumResource.Errors.DuplicateTitle(title);
+
         var resource = new CurriculumResource
         {
             CurriculumWeekId = command.CurriculumWeekId,
-            Title = command.Title.Trim(),
+            Title = title,
             ResourceType = command.ResourceType,
-            Url = command.Url.Trim(),
+            Url = url,
             IsPublic = command.IsPublic,
         };
 

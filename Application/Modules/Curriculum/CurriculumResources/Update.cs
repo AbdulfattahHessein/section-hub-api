@@ -4,6 +4,7 @@ using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
 using Domain.Common;
+using Domain.Modules.Curriculum;
 using Domain.Modules.Identity;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -48,9 +49,34 @@ public sealed class Update(IAppDbContext context, IUserContext userContext)
         if (!await context.Sections.CanAccessOfferingAsync(context, userContext, offeringId, ct))
             return User.Errors.Forbidden();
 
-        resource.Title = command.Title.Trim();
+        var url = command.Url.Trim();
+        var title = command.Title.Trim();
+
+        // Same rule as create: one row per link and one row per name inside a week. The row
+        // being edited is excluded so re-saving an unchanged row is not a conflict.
+        var duplicateUrl = await context.CurriculumResources.AnyAsync(
+            x =>
+                x.CurriculumWeekId == resource.CurriculumWeekId
+                && x.Id != resource.Id
+                && x.Url == url,
+            ct
+        );
+        if (duplicateUrl)
+            return CurriculumResource.Errors.DuplicateUrl(url);
+
+        var duplicateTitle = await context.CurriculumResources.AnyAsync(
+            x =>
+                x.CurriculumWeekId == resource.CurriculumWeekId
+                && x.Id != resource.Id
+                && x.Title == title,
+            ct
+        );
+        if (duplicateTitle)
+            return CurriculumResource.Errors.DuplicateTitle(title);
+
+        resource.Title = title;
         resource.ResourceType = command.ResourceType;
-        resource.Url = command.Url.Trim();
+        resource.Url = url;
         resource.IsPublic = command.IsPublic;
 
         await context.SaveChangesAsync(ct);
