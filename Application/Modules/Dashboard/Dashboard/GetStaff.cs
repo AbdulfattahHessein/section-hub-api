@@ -193,8 +193,10 @@ public sealed class GetStaff(
             firstPending is null ? null : $"{firstPending.Code} — {firstPending.SectionNumber}",
             lastSession,
             riskCount,
+            // Five: the number the cards draw. It used to be six here and five on the admin
+            // card, so the same queue looked different on two screens.
             pending
-                .Take(6)
+                .Take(5)
                 .Select(x => new PendingSessionDto(
                     x.Id,
                     x.Date,
