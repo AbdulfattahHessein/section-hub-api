@@ -27,9 +27,16 @@ rates and are attributed to the student's home section (`AttendanceQueries.cs`).
 a written reason, and a sheet with an unmarked enrolled student cannot be signed off.
 
 ### Notification channels
-In-system delivery is implemented (outbox + SignalR). Email/SMS toggles exist in
-`UserNotificationSettings` but nothing delivers them yet; the email service
-(`MailKitEmailService`) is registered and unused.
+In-system delivery is implemented (outbox + SignalR). Email rides the same intent: the
+notification handler stages a mail for each recipient who opted in
+(`UserNotificationSettings.SendViaEmail`, off by default and off for everyone in a seeded or
+imported account), `EmailPushes` holds it until the batch commits, and only then does
+`MailKitEmailService` send it. An address is the recipient's own `NotificationEmail`, falling
+back to the login address only when that is a real mailbox - the roster import's
+generated `code@sectionhub.local` login is a placeholder, and a mail sent there would be a
+silent bounce. Every mail leaves in one wrapper (`NotificationEmailTemplate`): Arabic, right to
+left, under the faculty's header. SMS has a toggle in `UserNotificationSettings` and nothing
+delivers it.
 
 ### PDF service
 `PdfService` is implemented and registered but no endpoint uses it. Either wire it to an export
