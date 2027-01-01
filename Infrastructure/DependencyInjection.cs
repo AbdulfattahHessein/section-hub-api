@@ -203,13 +203,18 @@ public static class DependencyInjection
                     )
             );
 
-            // Match the unified error shape ({ message }) used by the rest of the API.
+            // The same envelope every other failure uses: a sentence the screen can show as it
+            // is, and a code so the client can tell a throttle from a broken request.
             options.OnRejected = (context, ct) =>
             {
                 context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
                 return new ValueTask(
                     context.HttpContext.Response.WriteAsJsonAsync(
-                        new { message = "too many requests, please slow down" },
+                        new
+                        {
+                            message = "الطلبات كثيرة جدًا — استنى لحظة وجرّب تاني.",
+                            code = "RateLimit.Exceeded",
+                        },
                         ct
                     )
                 );
@@ -226,6 +231,21 @@ public static class DependencyInjection
                 if (path == "/health" || path.StartsWithSegments("/hubs"))
                     return RateLimitPartition.GetNoLimiter("unthrottled");
 
+                // Only the API is throttled. The shell, the bundle and the lazy chunks are what
+                // the browser needs to draw a page: counting them meant a reload during fast
+                // navigation was answered with this limiter's JSON instead of the application,
+                // and the browser showed the sentence as plain text on a white page.
+                if (!path.StartsWithSegments("/api"))
+                    return RateLimitPartition.GetNoLimiter("not-api");
+
+                // Reading is cheap and constant — a single screen makes a dozen calls, and a
+                // person clicking through the app can pass a hundred a minute without trying.
+                // Writing is the half worth a tighter ceiling: it is what changes data.
+                var isRead =
+                    HttpMethods.IsGet(context.Request.Method)
+                    || HttpMethods.IsHead(context.Request.Method)
+                    || HttpMethods.IsOptions(context.Request.Method);
+
                 // Partition per signed-in user once we know who it is. An IP window
                 // is the wrong unit here: a campus puts every user behind one NAT
                 // address, so one busy screen consumed the budget for everyone and
@@ -233,13 +253,15 @@ public static class DependencyInjection
                 // everything that arrives before authentication) still goes by IP.
                 var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+                var who = userId is null
+                    ? $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}"
+                    : $"user:{userId}";
+
                 return RateLimitPartition.GetFixedWindowLimiter(
-                    partitionKey: userId is null
-                        ? $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}"
-                        : $"user:{userId}",
+                    partitionKey: $"{who}:{(isRead ? "read" : "write")}",
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 100,
+                        PermitLimit = isRead ? 600 : 100,
                         Window = TimeSpan.FromMinutes(1),
                         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                         QueueLimit = 0,
