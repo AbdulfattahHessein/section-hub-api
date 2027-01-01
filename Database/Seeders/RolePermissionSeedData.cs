@@ -95,8 +95,6 @@ internal static class RolePermissionSeedData
     /// </summary>
     private static readonly IReadOnlyList<string> Student = new[]
     {
-        ScheduleSlots.View,
-        CurriculumResources.View,
         Notifications.View,
         Notifications.Update,
         Swaps.Create,
