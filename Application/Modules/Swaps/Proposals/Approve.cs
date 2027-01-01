@@ -1,9 +1,12 @@
+using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Database;
+using Application.Database.Extensions;
 using Application.Modules.Sections.Enrollments;
 using Application.Modules.Swaps.Common;
 using Application.Services.Notifications;
 using Domain.Common;
+using Domain.Modules.Identity;
 using Domain.Modules.Swaps;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,7 +23,11 @@ namespace Application.Modules.Swaps.Proposals;
 /// simultaneous approvals impossible, and a delete or insert that loses the race
 /// surfaces as a concurrency exception mapped to a domain error.
 /// </remarks>
-public sealed class Approve(IAppDbContext context, INotificationDispatcher notifications)
+public sealed class Approve(
+    IAppDbContext context,
+    IUserContext userContext,
+    INotificationDispatcher notifications
+)
     : IResultRequestHandler<Approve.Command>
 {
     public sealed record Command(Guid ProposalId) : IResultRequest;
@@ -38,6 +45,18 @@ public sealed class Approve(IAppDbContext context, INotificationDispatcher notif
 
         if (proposal is null)
             return SwapProposal.Errors.NotFound(command.ProposalId);
+
+        // Approving moves students: it needs the same course scope as writing a grade there.
+        // The permission says a TA may review swaps; this says whose.
+        if (
+            !await context.Sections.CanAccessOfferingAsync(
+                context,
+                userContext,
+                proposal.CourseOfferingId,
+                ct
+            )
+        )
+            return User.Errors.Forbidden();
 
         if (proposal.Status != SwapProposalStatus.AwaitingAdmin)
             return SwapProposal.Errors.NotAwaitingAdmin();

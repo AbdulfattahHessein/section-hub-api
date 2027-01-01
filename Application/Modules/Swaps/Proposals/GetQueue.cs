@@ -1,14 +1,16 @@
+using Application.Authentication;
 using Application.Common.CQRS;
 using Application.Common.Pagination;
 using Application.Database;
+using Application.Database.Extensions;
 using Domain.Common;
 using Domain.Modules.Swaps;
 using Microsoft.EntityFrameworkCore;
 
 namespace Application.Modules.Swaps.Proposals;
 
-/// <summary>The administrator queue: proposals with their participants and sections.</summary>
-public sealed class GetQueue(IAppDbContext context)
+/// <summary>The review queue: proposals in the courses the caller teaches.</summary>
+public sealed class GetQueue(IAppDbContext context, IUserContext userContext)
     : IResultRequestHandler<GetQueue.Query, PagedList<GetQueue.Response>>
 {
     public sealed record Query(SwapProposalStatus? Status) : PagedRequest<Response>;
@@ -42,6 +44,13 @@ public sealed class GetQueue(IAppDbContext context)
     )
     {
         var proposals = context.SwapProposals.AsQueryable();
+
+        // A review queue is a teaching tool, not a faculty-wide feed: a TA reviews the swaps of
+        // his own sections, and the offering lead those of his course. Only an administrator
+        // (scope null) sees every proposal.
+        var scope = context.TeachingOfferingIds(userContext);
+        if (scope is not null)
+            proposals = proposals.Where(p => scope.Contains(p.CourseOfferingId));
 
         if (query.Status.HasValue)
             proposals = proposals.Where(p => p.Status == query.Status.Value);
