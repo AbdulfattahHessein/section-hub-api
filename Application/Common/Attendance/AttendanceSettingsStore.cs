@@ -22,6 +22,7 @@ public sealed class AttendanceSettingsStore(IAppDbContext context, AttendanceSet
                 RiskAttendancePercent = x.RiskAttendancePercent,
                 CheckInWindowMinutes = x.CheckInWindowMinutes,
                 CheckInRotateSeconds = x.CheckInRotateSeconds,
+                CheckInLateGraceMinutes = x.CheckInLateGraceMinutes,
                 EmailNotificationsEnabled = x.EmailNotificationsEnabled,
             })
             .FirstOrDefaultAsync(ct);
