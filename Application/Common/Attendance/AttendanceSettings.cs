@@ -23,6 +23,12 @@ public sealed record AttendanceSettings
     public int CheckInRotateSeconds { get; init; } = 30;
 
     /// <summary>
+    /// How long after a session's start a scan still counts as on time, in minutes. Past it the
+    /// row is written as "late" instead of "present".
+    /// </summary>
+    public int CheckInLateGraceMinutes { get; init; } = 15;
+
+    /// <summary>
     /// Whether absence notices are also sent by email. The in-system row is the record; this
     /// switch stops the copies for the whole installation without touching anyone's own toggle.
     /// </summary>
