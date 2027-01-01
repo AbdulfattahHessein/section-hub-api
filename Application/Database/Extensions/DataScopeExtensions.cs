@@ -57,6 +57,30 @@ public static class DataScopeExtensions
     }
 
     /// <summary>
+    /// Offerings the caller teaches or leads: their own lead rows plus the offerings of the
+    /// sections they staff. Enrolled-only offerings are deliberately absent — being a student of
+    /// a course is not a teaching relationship. Null = unrestricted (admin).
+    /// </summary>
+    public static IQueryable<Guid>? TeachingOfferingIds(
+        this IAppDbContext context,
+        IUserContext user
+    )
+    {
+        if (user.IsAdmin)
+            return null;
+
+        var me = user.UserId;
+
+        var led = context.CourseOfferings.Where(o => o.LeadInstructorId == me).Select(o => o.Id);
+
+        var staffed = context
+            .SectionStaff.Where(s => s.TA_UserId == me)
+            .Select(s => s.Section.CourseOfferingId);
+
+        return led.Concat(staffed).Distinct();
+    }
+
+    /// <summary>
     /// Sections the caller teaches or leads (no enrolled-only rows).
     /// Null = unrestricted (admin).
     /// </summary>
