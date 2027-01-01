@@ -46,7 +46,7 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         );
 
         return await context
-            .CurriculumResources.ApplyFilters(query, canViewPrivate)
+            .CurriculumResources.ApplyFilters(query, canViewPrivate, context, userContext)
             .OrderBy(x => x.Title)
             .Select(Selector)
             .ToListAsync(ct);
@@ -58,7 +58,9 @@ file static class Filter
     public static IQueryable<CurriculumResource> ApplyFilters(
         this IQueryable<CurriculumResource> resources,
         GetAll.Query q,
-        bool canViewPrivate
+        bool canViewPrivate,
+        IAppDbContext context,
+        IUserContext userContext
     )
     {
         if (q.CurriculumWeekId.HasValue)
@@ -67,6 +69,21 @@ file static class Filter
             resources = resources.Where(x => x.IsPublic == q.IsPublic.Value);
         else if (!canViewPrivate)
             resources = resources.Where(x => x.IsPublic);
+
+        // A resource belongs to a week, and the week belongs to an offering: the same relation
+        // scope the weeks themselves use, so a course's material is not readable from another
+        // course just because the caller can name its week id.
+        var scope = context.RelatedOfferingIds(userContext);
+        if (scope is not null)
+            resources = resources.Where(x => scope.Contains(x.CurriculumWeek.CourseOfferingId));
+
+        // Material of an unpublished week is staff material, like the week itself.
+        var teaching = context.TeachingOfferingIds(userContext);
+        if (teaching is not null)
+            resources = resources.Where(x =>
+                x.CurriculumWeek.IsPublished || teaching.Contains(x.CurriculumWeek.CourseOfferingId)
+            );
+
         return resources;
     }
 }
