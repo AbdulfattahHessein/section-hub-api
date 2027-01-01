@@ -355,9 +355,21 @@ public static class DependencyInjection
 
     private static IServiceCollection AddAuthorizationInternal(this IServiceCollection services)
     {
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            // The student's own surface (/api/me/*) is guarded by who is calling, not by what
+            // they hold: see StudentOnly for why a permission cannot answer that question.
+            options.AddPolicy(
+                StudentOnly.PolicyName,
+                policy =>
+                    policy
+                        .RequireAuthenticatedUser()
+                        .AddRequirements(new StudentOnlyRequirement())
+            );
+        });
         services.AddScoped<PermissionProvider>();
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, StudentOnlyHandler>();
         services.AddSingleton<
             IAuthorizationPolicyProvider,
             PermissionAuthorizationPolicyProvider
