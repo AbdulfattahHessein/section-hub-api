@@ -473,10 +473,21 @@ internal static class CurriculumSeedData
             if (w.Number == 1)
                 week1 = week;
 
+            // The demo seed fills empty weeks and never augments one that already has material.
+            // Matching on title or URL is not enough: once a week's real material replaced the
+            // placeholders, a restart used to re-add the whole demo set beside it.
+            if (await context.CurriculumResources.AnyAsync(x => x.CurriculumWeekId == week.Id, cancellationToken))
+                continue;
+
             foreach (var (title, type, url, isPublic) in w.Resources)
             {
+                // Title alone is not enough: the same file used to arrive twice with two
+                // different titles (the English "Slides - Week 2" and the Arabic slides row), and
+                // the week ended up listing one PDF twice. URL is the identity of a resource.
                 var exists = await context.CurriculumResources.AnyAsync(
-                    x => x.CurriculumWeekId == week.Id && x.Title == title,
+                    x =>
+                        x.CurriculumWeekId == week.Id
+                        && (x.Title == title || x.Url == url),
                     cancellationToken
                 );
                 if (exists)
