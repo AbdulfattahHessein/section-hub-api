@@ -569,6 +569,12 @@ namespace Database.Migrations
 
                     b.HasIndex("CurriculumWeekId");
 
+                    b.HasIndex("CurriculumWeekId", "Title")
+                        .IsUnique();
+
+                    b.HasIndex("CurriculumWeekId", "Url")
+                        .IsUnique();
+
                     b.ToTable("CurriculumResources", (string)null);
                 });
 
