@@ -8,9 +8,15 @@ using Microsoft.EntityFrameworkCore;
 namespace Database.Seeders;
 
 /// <summary>
-/// Demo sessions (week 1, Scheduled) for S1/S2 plus Present attendance for
-/// enrolled students. Idempotent: skips existing sessions/records.
+/// Demo sessions for every section that has staff and a slot, one per week the term has already
+/// reached. Idempotent: skips existing sessions and their rows.
 /// </summary>
+/// <remarks>
+/// History carries marks and a sign-off, because the absence percentages, the warnings and the
+/// risk list are all computed from those rows. Each section's latest meeting is left open and
+/// empty on purpose: that is the session a TA opens for a QR demo, and it has to start at
+/// «0 من 8» for a scan to show anything.
+/// </remarks>
 internal static class SessionsSeedData
 {
     public static async Task SeedAsync(
@@ -51,33 +57,28 @@ internal static class SessionsSeedData
                 .Select(x => x.StudentId)
                 .ToListAsync(cancellationToken);
 
-            // How many weeks this section's term runs to: the sign-off line is drawn from the
-            // end of it, not from today, so a finished term still leaves its last week open.
-            var totalWeeks = 0;
-            for (var w = 1; ; w++)
-            {
-                var start = gridStart.AddDays((w - 1) * 7);
-                var startDate = DateOnly.FromDateTime(start);
-                if (startDate > today || startDate > DateOnly.FromDateTime(termEnd))
-                    break;
-                totalWeeks = w;
-            }
-
+            // The weeks this section has actually reached, oldest first. A meeting in the future
+            // has no attendance to show, so the list stops at today.
+            var weeks = new List<(int Week, DateOnly Date)>();
+            var termEndDate = DateOnly.FromDateTime(termEnd);
             for (var week = 1; ; week++)
             {
                 var weekStart = gridStart.AddDays((week - 1) * 7);
-                var weekEnd = weekStart.AddDays(6);
-
                 var weekStartDate = DateOnly.FromDateTime(weekStart);
-                var termEndDate = DateOnly.FromDateTime(termEnd);
 
-                // Past weeks only: a session in the future has no attendance to show.
                 if (weekStartDate > today || weekStartDate > termEndDate)
                     break;
 
                 var date = weekStartDate > termEndDate ? termEndDate : weekStartDate;
                 if (date > today)
                     break;
+
+                weeks.Add((week, date));
+            }
+
+            for (var index = 0; index < weeks.Count; index++)
+            {
+                var (week, date) = weeks[index];
 
                 var exists = await context.ActualSectionSessions.AnyAsync(
                     x =>
@@ -88,6 +89,11 @@ internal static class SessionsSeedData
                 );
                 if (exists)
                     continue;
+
+                // The section's most recent meeting is the one a TA opens on stage: open, empty,
+                // and unsigned, so the QR panel reads «0 من 8» and the counter moves as students
+                // scan. Everything before it is history.
+                var isDemoSession = index == weeks.Count - 1;
 
                 var session = new ActualSectionSession
                 {
@@ -103,11 +109,9 @@ internal static class SessionsSeedData
                     ChangeReason = null,
                 };
 
-                // Sign-off history: a demo where every session is still open reads as a system
-                // nobody ever used. Everything older than the last fortnight is signed off; the
-                // two most recent weeks stay open, which is the queue a TA actually works through.
-                var signedOff = week <= totalWeeks - 1;
-                if (signedOff)
+                // A signed sheet is what makes its marks count, so the past weeks are signed off.
+                // The demo session is not: nobody has approved it yet, and its rows do not exist.
+                if (!isDemoSession)
                 {
                     session.AttendanceClosedAt = new DateTimeOffset(
                         date.ToDateTime(new TimeOnly(18, 0)),
@@ -115,8 +119,12 @@ internal static class SessionsSeedData
                     );
                     session.AttendanceClosedBy_Id = primary.TA_UserId;
                 }
+
                 await context.ActualSectionSessions.AddAsync(session, cancellationToken);
                 await context.SaveChangesAsync(cancellationToken);
+
+                if (isDemoSession)
+                    continue;
 
                 // Marks that agree with the absence numbers: mostly present, and the same few
                 // students absent often enough that the watch list has something true to show.
