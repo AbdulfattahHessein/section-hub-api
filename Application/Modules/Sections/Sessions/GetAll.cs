@@ -16,7 +16,13 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
         Guid? SectionId,
         Guid? TermId,
         int? WeekNumber,
-        SessionStatus? Status
+        SessionStatus? Status,
+        /// <summary>
+        /// Only the sessions whose sheet is still waiting for approval: dated before today, not
+        /// cancelled, never closed. The same rule the dashboard's counter uses, so the number and
+        /// the list behind it cannot disagree.
+        /// </summary>
+        bool? PendingApproval = null
     ) : IResultRequest<List<Response>>;
 
     public sealed record Response
@@ -172,6 +178,18 @@ file static class Filter
             sessions = sessions.Where(x => x.WeekNumber == q.WeekNumber.Value);
         if (q.Status.HasValue)
             sessions = sessions.Where(x => x.Status == q.Status.Value);
+
+        if (q.PendingApproval == true)
+        {
+            // DateTime.Today, the same reading the dashboard counter takes: a session dated today
+            // is not late until tomorrow, and the card and its list must not disagree about it.
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            sessions = sessions.Where(x =>
+                x.AttendanceClosedAt == null
+                && x.Status != SessionStatus.Cancelled
+                && x.Date < today
+            );
+        }
 
         // Relation-based scope: sections I belong to (staff/enrolled/lead) — no role names.
         var scope = context.RelatedSectionIds(userContext);
