@@ -18,6 +18,15 @@ public static class FacultyClock
     public static readonly TimeZoneInfo Zone = ResolveZone();
 
     /// <summary>
+    /// The faculty's own date right now. Every rule that asks "has this session's day passed?"
+    /// reads it from here: the host runs on UTC, so its date is still yesterday until 02:00 in
+    /// Cairo (03:00 under daylight saving), and a session that ended last night would still be
+    /// counted as today's.
+    /// </summary>
+    public static DateOnly Today(DateTimeOffset now) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, Zone).DateTime);
+
+    /// <summary>
     /// Midnight of the faculty's current day, as an instant: the boundary a daily record is
     /// counted from. Taken from the zone, not from the server's clock — a host runs on UTC, so
     /// its "today" closes at 03:00 in Cairo and a sign-in at one in the morning would be filed
