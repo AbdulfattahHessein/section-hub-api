@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -28,6 +29,8 @@ public sealed class GetById(IAppDbContext context, IUserContext userContext)
         // The selector leaves the delivery state at its default; the list fills it afterwards.
         // A single session used to be handed back unfilled, so a closed past session read
         // "upcoming" here while the list called the same row "held".
-        return GetAll.WithAttendanceState(session, DateOnly.FromDateTime(DateTime.UtcNow.Date));
+        // The faculty's date, so the single session and the list agree on what "passed" means
+        // in the two hours after Cairo midnight, when the host is still on yesterday.
+        return GetAll.WithAttendanceState(session, FacultyClock.Today(DateTimeOffset.UtcNow));
     }
 }
