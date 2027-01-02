@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -134,7 +135,9 @@ public sealed class GetAll(IAppDbContext context, IUserContext userContext)
             })
             .ToListAsync(ct);
         var byOffering = terms.ToDictionary(x => x.Id);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
+        // The faculty's date: on a UTC host the rows of a list opened just after Cairo midnight
+        // read "upcoming" for sessions that had already passed.
+        var today = FacultyClock.Today(DateTimeOffset.UtcNow);
 
         return items
             .Select(item =>
@@ -181,9 +184,10 @@ file static class Filter
 
         if (q.PendingApproval == true)
         {
-            // DateTime.Today, the same reading the dashboard counter takes: a session dated today
-            // is not late until tomorrow, and the card and its list must not disagree about it.
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            // The same reading the dashboard counter takes, from the faculty's clock: a session
+            // dated today is not late until tomorrow there, and the card and its list must not
+            // disagree about which day it is.
+            var today = FacultyClock.Today(DateTimeOffset.UtcNow);
             sessions = sessions.Where(x =>
                 x.AttendanceClosedAt == null
                 && x.Status != SessionStatus.Cancelled
