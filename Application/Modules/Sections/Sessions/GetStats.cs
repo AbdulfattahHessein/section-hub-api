@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Application.Database.Extensions;
@@ -46,7 +47,9 @@ public sealed class GetStats(IAppDbContext context, IUserContext userContext)
         if (total == 0)
             return new Response();
 
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        // The faculty's date, the same reading the list and the dashboard take: no screen reads
+        // this endpoint today, and an exception left here would be the one that disagreed later.
+        var today = FacultyClock.Today(DateTimeOffset.UtcNow);
 
         var cancelled = await sessions.CountAsync(x => x.Status == SessionStatus.Cancelled, ct);
         var held = await sessions.CountAsync(
