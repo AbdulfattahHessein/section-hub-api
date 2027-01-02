@@ -1,4 +1,5 @@
 using Application.Authentication;
+using Application.Common.Academic;
 using Application.Common.CQRS;
 using Application.Database;
 using Domain.Common;
@@ -31,7 +32,9 @@ public sealed class GetMyTimetable(IAppDbContext context, IUserContext userConte
     public async Task<Result<Response>> Handle(Query query, CancellationToken ct = default)
     {
         var me = userContext.UserId;
-        var start = query.Start ?? DateOnly.FromDateTime(DateTime.Now);
+        // The faculty's date: a host on UTC still reads yesterday until 02:00 in Cairo, and the
+        // timetable opened on the day before the one the reader is living in.
+        var start = query.Start ?? FacultyClock.Today(DateTimeOffset.UtcNow);
 
         // Strictly the caller's own sections: the same scope the day agenda uses.
         var scope = context
