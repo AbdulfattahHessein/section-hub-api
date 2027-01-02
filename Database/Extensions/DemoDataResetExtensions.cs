@@ -1,17 +1,21 @@
 using System.Text.Json;
+using Application.Common.Deployment;
 using Application.Database;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace Database.Extensions;
 
 /// <summary>
-/// Wipes the demo data and lets the seeders rebuild it, on purpose and only on purpose: the file
-/// <c>RESET-DEMO-DATA.flag</c> in the content root is the switch. The file is deleted once the wipe
-/// has run, so a restart cannot repeat it, and a backup of every table is written beside it first.
+/// Wipes the demo data and lets the seeders rebuild it, on purpose and only on purpose. Two things
+/// have to agree: the file <c>RESET-DEMO-DATA.flag</c> in the content root is the request, and
+/// <c>Settings:AllowDemoReset</c> is the permission — false by default, and never enough in
+/// Production. The file is deleted once the wipe has run, so a restart cannot repeat it, and a
+/// backup of every table is written beside it first.
 /// </summary>
 /// <remarks>
 /// Schema and migration history are left alone — only rows go — so the site comes back on the same
@@ -38,6 +42,14 @@ public static class DemoDataResetExtensions
     )
     {
         var environment = app.ApplicationServices.GetRequiredService<IHostEnvironment>();
+        var configuration = app.ApplicationServices.GetRequiredService<IConfiguration>();
+        var allowDemoReset =
+            string.Equals(
+                configuration[DemoResetDecision.AllowSettingKey],
+                "true",
+                StringComparison.OrdinalIgnoreCase
+            );
+        var startupLogger = app.ApplicationServices.GetRequiredService<ILogger<IAppDbContext>>();
 
         // The content root is where the app runs from; the web root is where the files were
         // uploaded to. Either one holding the flag means "do it".
@@ -47,7 +59,28 @@ public static class DemoDataResetExtensions
             .ToList();
 
         var flag = force ? null : candidates.FirstOrDefault(File.Exists);
-        if (!force && flag is null) return false;
+
+        // A file on the host is a request, not a permission. Without the setting — and never in
+        // Production, whatever the setting says — the file is left where it is and nothing is
+        // deleted; the warning is the only trace, so it has to be loud.
+        var decision = DemoResetDecision.Decide(
+            allowSetting: allowDemoReset,
+            flagPresent: force || flag is not null,
+            isProduction: environment.IsProduction()
+        );
+
+        if (decision.ShouldWarn)
+            startupLogger.LogWarning(
+                "Demo reset refused ({Reason}): {Flag} is present at {Path}, AllowDemoReset={AllowDemoReset}, environment={Environment}. Nothing was deleted; remove the file if the request was a mistake.",
+                decision.Reason,
+                FlagFileName,
+                flag ?? candidates[0],
+                allowDemoReset,
+                environment.EnvironmentName
+            );
+
+        if (!decision.Allowed)
+            return false;
 
         var resultFile = Path.Combine(environment.ContentRootPath, ResultFileName);
         void Report(string line) =>
