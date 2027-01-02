@@ -31,20 +31,50 @@ public sealed class NotificationRequestedHandler(
         if (recipients.Count == 0)
             return;
 
-        var rows = recipients
-            .Select(id =>
-                Notification.Create(
-                    id,
-                    notification.Type,
-                    notification.Title,
-                    notification.Message,
-                    notification.RelatedEntityId,
-                    notification.RelatedEntityType
-                )
-            )
-            .ToList();
+        var rows = new List<Notification>(recipients.Count);
 
-        context.Notifications.AddRange(rows);
+        // A sign-in is a record, not news: one row per person per day that counts itself, instead
+        // of a row per login. Yesterday's row is history and stays where it is.
+        var signInDayStart = notification.Type == NotificationType.Login ? LocalDayStart() : default;
+
+        foreach (var id in recipients)
+        {
+            if (notification.Type == NotificationType.Login)
+            {
+                var today = await context
+                    .Notifications.Where(n =>
+                        n.UserId == id
+                        && n.Type == NotificationType.Login
+                        && n.CreatedAtUtc >= signInDayStart
+                    )
+                    .OrderByDescending(n => n.CreatedAtUtc)
+                    .FirstOrDefaultAsync(ct);
+
+                if (today is not null)
+                {
+                    today.Bump();
+                    rows.Add(today);
+                    continue;
+                }
+            }
+
+            var (title, message) =
+                notification.Type == NotificationType.Login
+                    ? Notification.LoginSummary(1)
+                    : (notification.Title, notification.Message);
+
+            var row = Notification.Create(
+                id,
+                notification.Type,
+                title,
+                message,
+                notification.RelatedEntityId,
+                notification.RelatedEntityType
+            );
+
+            context.Notifications.Add(row);
+            rows.Add(row);
+        }
 
         // No SaveChangesAsync on purpose: the pump owns the transaction, so these rows are
         // written in the same commit as the message's Processed status.
@@ -65,6 +95,16 @@ public sealed class NotificationRequestedHandler(
             );
 
         await StageEmailsAsync(notification, recipients, ct);
+    }
+
+    /// <summary>
+    /// Midnight of the day the reader is living in, not UTC's: a sign-in at one in the morning
+    /// belongs to the evening it followed, not to a fresh row.
+    /// </summary>
+    private static DateTimeOffset LocalDayStart()
+    {
+        var today = DateTime.Today;
+        return new DateTimeOffset(today, TimeZoneInfo.Local.GetUtcOffset(today));
     }
 
     /// <summary>
