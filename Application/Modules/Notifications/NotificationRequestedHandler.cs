@@ -1,3 +1,4 @@
+using Application.Common.Academic;
 using Application.Common.Attendance;
 using Application.Common.Students;
 using Application.Database;
@@ -35,7 +36,10 @@ public sealed class NotificationRequestedHandler(
 
         // A sign-in is a record, not news: one row per person per day that counts itself, instead
         // of a row per login. Yesterday's row is history and stays where it is.
-        var signInDayStart = notification.Type == NotificationType.Login ? LocalDayStart() : default;
+        var signInDayStart =
+            notification.Type == NotificationType.Login
+                ? FacultyClock.DayStart(DateTimeOffset.UtcNow)
+                : default;
 
         foreach (var id in recipients)
         {
@@ -95,16 +99,6 @@ public sealed class NotificationRequestedHandler(
             );
 
         await StageEmailsAsync(notification, recipients, ct);
-    }
-
-    /// <summary>
-    /// Midnight of the day the reader is living in, not UTC's: a sign-in at one in the morning
-    /// belongs to the evening it followed, not to a fresh row.
-    /// </summary>
-    private static DateTimeOffset LocalDayStart()
-    {
-        var today = DateTime.Today;
-        return new DateTimeOffset(today, TimeZoneInfo.Local.GetUtcOffset(today));
     }
 
     /// <summary>

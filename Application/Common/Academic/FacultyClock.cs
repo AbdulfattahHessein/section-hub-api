@@ -17,6 +17,18 @@ public static class FacultyClock
     /// </summary>
     public static readonly TimeZoneInfo Zone = ResolveZone();
 
+    /// <summary>
+    /// Midnight of the faculty's current day, as an instant: the boundary a daily record is
+    /// counted from. Taken from the zone, not from the server's clock — a host runs on UTC, so
+    /// its "today" closes at 03:00 in Cairo and a sign-in at one in the morning would be filed
+    /// under the day that had already ended there.
+    /// </summary>
+    public static DateTimeOffset DayStart(DateTimeOffset now)
+    {
+        var local = TimeZoneInfo.ConvertTime(now, Zone);
+        return new DateTimeOffset(local.Date, local.Offset);
+    }
+
     /// <summary>The instant a session starts, carrying the offset that day actually has.</summary>
     public static DateTimeOffset At(DateOnly date, TimeOnly time)
     {
