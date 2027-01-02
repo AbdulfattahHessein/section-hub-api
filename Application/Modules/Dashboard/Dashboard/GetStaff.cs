@@ -82,7 +82,9 @@ public sealed class GetStaff(
             return new Response(0, null, null, null, null, 0, [], 0);
 
         var sectionIds = sections.Select(x => x.Id).ToList();
-        var today = query.Date ?? DateOnly.FromDateTime(DateTime.Today);
+        // The faculty's date, not the host's: on a UTC host, "today" is still yesterday until
+        // 02:00 in Cairo, and a sheet that went unapproved last night did not appear as waiting.
+        var today = query.Date ?? FacultyClock.Today(DateTimeOffset.UtcNow);
 
         // 1) Sessions whose date has passed and whose sheet is still open — the queue the TA
         //    has to clear. Approval stays a manual click on purpose (a signed-off sheet freezes
